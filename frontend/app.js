@@ -420,9 +420,7 @@ function navigate(id, btn) {
   document.getElementById('topbar').style.display = isAuth ? 'none' : 'flex';
   document.getElementById('main-footer').style.display = isAuth ? 'none' : 'flex';
   // Sin sesión iniciada (login / registro) no se pueden cambiar los ajustes.
-  const fab = document.getElementById('settingsFab');
   const cfg = document.getElementById('configPanel');
-  if (fab) fab.style.display = isAuth ? 'none' : '';
   if (cfg) { if (isAuth) cfg.classList.remove('open'); cfg.style.display = isAuth ? 'none' : ''; }
   document.getElementById('breadcrumb').innerHTML = `gympro / <span>${id}</span>`;
   document.getElementById('topbar-title').textContent = pages[id] || id;

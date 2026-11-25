@@ -250,11 +250,6 @@ body{font-family:var(--font);background:#f0f4f8;color:var(--gray-800);min-height
 .btn-dark{padding:11px;background:linear-gradient(135deg,var(--gym-accent),#c0392b);color:white;border:none;border-radius:var(--radius-sm);font-size:13px;font-weight:700;cursor:pointer;font-family:var(--font);width:100%;}
 .btn-border{padding:10px;background:transparent;color:var(--gray-700);border:1.5px solid var(--gray-300);border-radius:var(--radius-sm);font-size:13px;font-weight:600;cursor:pointer;font-family:var(--font);width:100%;}
 
-/* FAB */
-.fab{position:fixed;bottom:28px;right:28px;z-index:150;width:48px;height:48px;border-radius:50%;background:white;border:1.5px solid var(--gray-200);box-shadow:var(--shadow-md);display:grid;place-items:center;cursor:pointer;transition:background .15s;}
-.fab:hover{background:var(--gray-50);}
-.fab svg{width:22px;height:22px;color:var(--gray-600);}
-
 /* BOTONES DE CIERRE (X): se ponen rojos al pasar el mouse para indicar claramente "cerrar" */
 .icon-btn.close-btn{transition:background .15s,border-color .15s,transform .1s;}
 body .icon-btn.close-btn:hover,
@@ -312,7 +307,7 @@ body.theme-dark{
   --gray-600:#cbd5e1;--gray-700:#e2e8f0;--gray-800:#f1f5f9;--gray-900:#f8fafc;
   --red-100:#4a1d24;--green-100:#16352a;--surface:#1e293b;
 }
-body.theme-dark :is(.card,.stat-card,.chart-card,.profile-card,.config-panel,.modal-box,.auth-page,.form-input,.icon-btn,.fab){background:var(--surface);}
+body.theme-dark :is(.card,.stat-card,.chart-card,.profile-card,.config-panel,.modal-box,.auth-page,.form-input,.icon-btn){background:var(--surface);}
 body.theme-dark :is(.card,.stat-card,.chart-card,.profile-card,.project-card){border-color:var(--gray-200);}
 body.theme-dark .topbar{background:rgba(15,23,42,.9);}
 body.theme-dark :is(.period-btn.active,.profile-tab.active){background:var(--gray-200);color:var(--gray-800);}
@@ -754,11 +749,6 @@ html{scroll-padding-top:env(safe-area-inset-top,0px);}
     </div>
   </footer>
 </div>
-
-<!-- FAB -->
-<button class="fab" id="settingsFab" onclick="document.getElementById('configPanel').classList.toggle('open')" aria-label="Configuración">
-  <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><circle cx="12" cy="12" r="3"/></svg>
-</button>
 
 <!-- CONFIGURATOR -->
 <aside class="config-panel" id="configPanel">
@@ -1408,9 +1398,7 @@ function navigate(id, btn) {
   document.getElementById('topbar').style.display = isAuth ? 'none' : 'flex';
   document.getElementById('main-footer').style.display = isAuth ? 'none' : 'flex';
   // Sin sesión iniciada (login / registro) no se pueden cambiar los ajustes.
-  const fab = document.getElementById('settingsFab');
   const cfg = document.getElementById('configPanel');
-  if (fab) fab.style.display = isAuth ? 'none' : '';
   if (cfg) { if (isAuth) cfg.classList.remove('open'); cfg.style.display = isAuth ? 'none' : ''; }
   document.getElementById('breadcrumb').innerHTML = `gympro / <span>${id}</span>`;
   document.getElementById('topbar-title').textContent = pages[id] || id;

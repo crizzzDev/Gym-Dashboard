@@ -241,11 +241,6 @@ body{font-family:var(--font);background:#f0f4f8;color:var(--gray-800);min-height
 .btn-dark{padding:11px;background:linear-gradient(135deg,var(--gym-accent),#c0392b);color:white;border:none;border-radius:var(--radius-sm);font-size:13px;font-weight:700;cursor:pointer;font-family:var(--font);width:100%;}
 .btn-border{padding:10px;background:transparent;color:var(--gray-700);border:1.5px solid var(--gray-300);border-radius:var(--radius-sm);font-size:13px;font-weight:600;cursor:pointer;font-family:var(--font);width:100%;}
 
-/* FAB */
-.fab{position:fixed;bottom:28px;right:28px;z-index:150;width:48px;height:48px;border-radius:50%;background:white;border:1.5px solid var(--gray-200);box-shadow:var(--shadow-md);display:grid;place-items:center;cursor:pointer;transition:background .15s;}
-.fab:hover{background:var(--gray-50);}
-.fab svg{width:22px;height:22px;color:var(--gray-600);}
-
 /* BOTONES DE CIERRE (X): se ponen rojos al pasar el mouse para indicar claramente "cerrar" */
 .icon-btn.close-btn{transition:background .15s,border-color .15s,transform .1s;}
 body .icon-btn.close-btn:hover,
@@ -303,7 +298,7 @@ body.theme-dark{
   --gray-600:#cbd5e1;--gray-700:#e2e8f0;--gray-800:#f1f5f9;--gray-900:#f8fafc;
   --red-100:#4a1d24;--green-100:#16352a;--surface:#1e293b;
 }
-body.theme-dark :is(.card,.stat-card,.chart-card,.profile-card,.config-panel,.modal-box,.auth-page,.form-input,.icon-btn,.fab){background:var(--surface);}
+body.theme-dark :is(.card,.stat-card,.chart-card,.profile-card,.config-panel,.modal-box,.auth-page,.form-input,.icon-btn){background:var(--surface);}
 body.theme-dark :is(.card,.stat-card,.chart-card,.profile-card,.project-card){border-color:var(--gray-200);}
 body.theme-dark .topbar{background:rgba(15,23,42,.9);}
 body.theme-dark :is(.period-btn.active,.profile-tab.active){background:var(--gray-200);color:var(--gray-800);}
