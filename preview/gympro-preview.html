@@ -255,6 +255,24 @@ body{font-family:var(--font);background:#f0f4f8;color:var(--gray-800);min-height
 .fab:hover{background:var(--gray-50);}
 .fab svg{width:22px;height:22px;color:var(--gray-600);}
 
+/* BOTONES DE CIERRE (X): se ponen rojos al pasar el mouse para indicar claramente "cerrar" */
+.icon-btn.close-btn{transition:background .15s,border-color .15s,transform .1s;}
+body .icon-btn.close-btn:hover,
+body .icon-btn.close-btn:focus-visible{background:#ef4444;border-color:#ef4444;outline:none;}
+body .icon-btn.close-btn:hover svg,
+body .icon-btn.close-btn:focus-visible svg{color:white;}
+.icon-btn.close-btn:active{transform:scale(.94);}
+
+/* X del menú lateral: solo visible cuando el menú es un panel deslizable (móvil) */
+.sidebar-header{display:flex;align-items:center;justify-content:space-between;}
+.sidebar-close{display:none;background:transparent;border-color:rgba(255,255,255,.25);}
+.sidebar-close svg{color:rgba(255,255,255,.85);}
+body.theme-dark .sidebar-close{background:transparent;}
+body.theme-light .sidebar:not(.tinted) .sidebar-close{background:white;border-color:var(--gray-200);}
+body.theme-light .sidebar:not(.tinted) .sidebar-close svg{color:var(--gray-500);}
+body.theme-light .sidebar:not(.tinted) .sidebar-close:is(:hover,:focus-visible){background:#ef4444;border-color:#ef4444;}
+body.theme-light .sidebar:not(.tinted) .sidebar-close:is(:hover,:focus-visible) svg{color:white;}
+
 /* MOBILE */
 .menu-btn{display:none;}
 @media(max-width:768px){
@@ -267,6 +285,7 @@ body{font-family:var(--font);background:#f0f4f8;color:var(--gray-800);min-height
   .profile-grid{grid-template-columns:1fr;}
   .projects-grid{grid-template-columns:1fr 1fr;}
   .menu-btn{display:grid;}
+  .sidebar-close{display:grid;}
   .auth-img-side{display:none;}
 }
 
@@ -318,7 +337,8 @@ body.theme-light .sidebar:not(.tinted) .sidebar-brand{color:var(--gray-900);}
 body.theme-light .sidebar:not(.tinted) .sidebar-section-title{color:var(--gray-400);}
 body.theme-light .sidebar:not(.tinted) .nav-item{color:var(--gray-600);}
 body.theme-light .sidebar:not(.tinted) .nav-item:hover{background:var(--gray-100);color:var(--gray-900);}
-body.theme-light .sidebar:not(.tinted) .nav-item.active{color:white;}
+body.theme-light .sidebar:not(.tinted) .nav-item.active,
+body.theme-light .sidebar:not(.tinted) .nav-item.active:hover{background:linear-gradient(195deg,var(--gym-accent),#c0392b);color:white;}
 body.theme-light .sidebar:not(.tinted) :is(.sidebar-header,.sidebar-footer){border-color:var(--gray-200);}
 body.theme-light .sidebar:not(.tinted) .user-name{color:var(--gray-800);}
 body.theme-light .sidebar:not(.tinted) .user-role{color:var(--gray-500);}
@@ -345,6 +365,9 @@ html{scroll-padding-top:env(safe-area-inset-top,0px);}
       </div>
       <span class="sidebar-brand">Gym<span>Pro</span></span>
     </a>
+    <button class="icon-btn close-btn sidebar-close" onclick="document.getElementById('sidebar').classList.remove('open')" aria-label="Cerrar menú">
+      <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+    </button>
   </div>
   <nav class="sidebar-nav">
     <button class="nav-item active" onclick="navigate('home',this)">
@@ -741,7 +764,7 @@ html{scroll-padding-top:env(safe-area-inset-top,0px);}
 <aside class="config-panel" id="configPanel">
   <div class="config-header">
     <div><div class="config-title">Configuración</div><div class="config-sub">Personaliza el panel.</div></div>
-    <button class="icon-btn" onclick="document.getElementById('configPanel').classList.remove('open')" aria-label="Cerrar">
+    <button class="icon-btn close-btn" onclick="document.getElementById('configPanel').classList.remove('open')" aria-label="Cerrar configuración">
       <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
     </button>
   </div>

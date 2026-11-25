@@ -19,6 +19,9 @@
       </div>
       <span class="sidebar-brand">Gym<span>Pro</span></span>
     </a>
+    <button class="icon-btn close-btn sidebar-close" onclick="document.getElementById('sidebar').classList.remove('open')" aria-label="Cerrar menú">
+      <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+    </button>
   </div>
   <nav class="sidebar-nav">
     <button class="nav-item active" onclick="navigate('home',this)">
@@ -415,7 +418,7 @@
 <aside class="config-panel" id="configPanel">
   <div class="config-header">
     <div><div class="config-title">Configuración</div><div class="config-sub">Personaliza el panel.</div></div>
-    <button class="icon-btn" onclick="document.getElementById('configPanel').classList.remove('open')" aria-label="Cerrar">
+    <button class="icon-btn close-btn" onclick="document.getElementById('configPanel').classList.remove('open')" aria-label="Cerrar configuración">
       <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
     </button>
   </div>
