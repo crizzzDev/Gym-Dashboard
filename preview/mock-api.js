@@ -1,0 +1,160 @@
+// ── API SIMULADA (solo para la vista previa) ──────────────────
+// Reemplaza a frontend/api.js: mismos métodos, pero los datos viven en el navegador.
+// Replica las reglas del backend: email único (409), validación y 404.
+(function () {
+  const KEY = 'gympro-preview-v1';
+  const PALETTE = ['#e94560', '#0891b2', '#059669', '#d97706', '#7c3aed', '#be123c'];
+  const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
+  const INVALID = 'Datos inválidos: revisa el nombre y que el correo tenga formato nombre@dominio.com';
+
+  const SEED = {
+    members: [
+      { id: 1, initials: 'LC', color: '#e94560', name: 'Laura Castro',    email: 'laura@gmail.com',  plan: ['Premium', 'CrossFit'], active: true,  date: '12/01/25' },
+      { id: 2, initials: 'JR', color: '#0891b2', name: 'Juan Rodríguez',  email: 'juan@gmail.com',   plan: ['Básico',  'Pesas'],    active: true,  date: '03/03/25' },
+      { id: 3, initials: 'AM', color: '#059669', name: 'Andrés Mejía',    email: 'andres@gmail.com', plan: ['Premium', 'Spinning'], active: false, date: '18/11/24' },
+      { id: 4, initials: 'VG', color: '#d97706', name: 'Valentina Gómez', email: 'vale@gmail.com',   plan: ['Premium', 'Yoga'],     active: true,  date: '05/02/25' },
+      { id: 5, initials: 'DR', color: '#7c3aed', name: 'Diego Ruiz',      email: 'diego@gmail.com',  plan: ['Básico',  'Cardio'],   active: false, date: '22/09/24' },
+      { id: 6, initials: 'SM', color: '#be123c', name: 'Sofía Martínez',  email: 'sofia@gmail.com',  plan: ['Premium', 'Pilates'],  active: true,  date: '30/04/25' },
+    ],
+    programs: [
+      { id: 1, logo: 'CF', color: '#e94560', name: 'CrossFit Élite',    members: ['A', 'B', 'C'], budget: '$2,800,000', completion: 80 },
+      { id: 2, logo: 'YO', color: '#059669', name: 'Yoga & Meditación', members: ['D', 'E'],      budget: '$950,000',   completion: 60 },
+      { id: 3, logo: 'SP', color: '#0891b2', name: 'Spinning Pro',      members: ['F', 'G', 'H'], budget: '$1,200,000', completion: 100 },
+      { id: 4, logo: 'PL', color: '#7c3aed', name: 'Pilates Reforma',   members: ['I', 'J'],      budget: '$800,000',   completion: 45 },
+      { id: 5, logo: 'BO', color: '#d97706', name: 'Boxeo Funcional',   members: ['K'],           budget: '$1,500,000', completion: 30 },
+      { id: 6, logo: 'NA', color: '#0891b2', name: 'Natación Adultos',  members: ['L', 'M'],      budget: 'No asignado', completion: 10 },
+    ],
+  };
+
+  const clone = (o) => JSON.parse(JSON.stringify(o));
+
+  function load() {
+    try {
+      const raw = localStorage.getItem(KEY);
+      if (raw) return JSON.parse(raw);
+    } catch (_) { /* sin almacenamiento: se trabaja en memoria */ }
+    return clone(SEED);
+  }
+  const db = load();
+  function save() {
+    try { localStorage.setItem(KEY, JSON.stringify(db)); } catch (_) { /* ignorar */ }
+  }
+
+  const nextId = (list) => list.reduce((mx, x) => Math.max(mx, x.id), 0) + 1;
+  const pad = (n) => String(n).padStart(2, '0');
+  const today = () => { const d = new Date(); return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${pad(d.getFullYear() % 100)}`; };
+  const initialsFrom = (name) => {
+    const parts = name.trim().split(/\s+/).filter(Boolean);
+    if (!parts.length) return '??';
+    return (parts.length === 1 ? parts[0].slice(0, 2) : parts[0][0] + parts[1][0]).toUpperCase();
+  };
+  const emailTaken = (email, exceptId) => db.members.some((m) => m.email === email && m.id !== exceptId);
+  const reply = (v) => new Promise((resolve) => setTimeout(() => resolve(v === undefined ? v : clone(v)), 60));
+  const fail = (msg) => new Promise((_, reject) => setTimeout(() => reject(new Error(msg)), 60));
+
+  window.api = {
+    members: {
+      list: (q = '') => {
+        const s = q.trim().toLowerCase();
+        const list = s ? db.members.filter((m) => m.name.toLowerCase().includes(s) || m.email.toLowerCase().includes(s)) : db.members;
+        return reply([...list].sort((a, b) => a.id - b.id));
+      },
+      create: (data) => {
+        const name = String(data.name || '').trim();
+        const email = String(data.email || '').trim().toLowerCase();
+        if (!name || name.length > 120 || !EMAIL_RE.test(email) || email.length > 160) return fail(INVALID);
+        if (emailTaken(email)) return fail('Ya existe un miembro con ese email');
+        const plan = Array.isArray(data.plan) && data.plan.length ? data.plan : ['Básico', 'General'];
+        const member = {
+          id: nextId(db.members),
+          initials: initialsFrom(name),
+          color: PALETTE[db.members.length % PALETTE.length],
+          name, email,
+          plan: [plan[0] || 'Básico', plan[1] || 'General'],
+          active: data.active !== false,
+          date: today(),
+        };
+        db.members.push(member);
+        save();
+        return reply(member);
+      },
+      update: (id, data) => {
+        const m = db.members.find((x) => x.id === id);
+        if (!m) return fail('Miembro no encontrado');
+        if (data.name !== undefined) {
+          const name = String(data.name).trim();
+          if (!name) return fail(INVALID);
+          m.name = name;
+          m.initials = initialsFrom(name);
+        }
+        if (data.email !== undefined) {
+          const email = String(data.email).trim().toLowerCase();
+          if (!EMAIL_RE.test(email)) return fail(INVALID);
+          if (emailTaken(email, id)) return fail('Ya existe un miembro con ese email');
+          m.email = email;
+        }
+        if (Array.isArray(data.plan) && data.plan.length) {
+          m.plan = [data.plan[0], data.plan[1] !== undefined ? data.plan[1] : m.plan[1]];
+        }
+        if (data.active !== undefined) m.active = !!data.active;
+        save();
+        return reply(m);
+      },
+      remove: (id) => {
+        const i = db.members.findIndex((x) => x.id === id);
+        if (i < 0) return fail('Miembro no encontrado');
+        db.members.splice(i, 1);
+        save();
+        return reply(null);
+      },
+    },
+    programs: {
+      list: () => reply([...db.programs].sort((a, b) => a.id - b.id)),
+      create: (data) => {
+        const name = String(data.name || '').trim();
+        if (!name) return fail('Datos inválidos: el programa necesita un nombre');
+        const p = {
+          id: nextId(db.programs),
+          logo: String(data.logo || name.slice(0, 2)).toUpperCase(),
+          color: data.color || '#0891b2',
+          name,
+          members: data.members || [],
+          budget: data.budget || 'No asignado',
+          completion: Math.min(100, Math.max(0, Number(data.completion) || 0)),
+        };
+        db.programs.push(p);
+        save();
+        return reply(p);
+      },
+      update: (id, data) => {
+        const p = db.programs.find((x) => x.id === id);
+        if (!p) return fail('Programa no encontrado');
+        Object.keys(data).forEach((k) => { if (data[k] !== undefined && k in p && k !== 'id') p[k] = data[k]; });
+        p.completion = Math.min(100, Math.max(0, Number(p.completion) || 0));
+        save();
+        return reply(p);
+      },
+      remove: (id) => {
+        const i = db.programs.findIndex((x) => x.id === id);
+        if (i < 0) return fail('Programa no encontrado');
+        db.programs.splice(i, 1);
+        save();
+        return reply(null);
+      },
+    },
+    stats: {
+      get: () => {
+        const total = db.members.length;
+        const active = db.members.filter((m) => m.active).length;
+        const avg = db.programs.length ? db.programs.reduce((s, p) => s + p.completion, 0) / db.programs.length : 0;
+        return reply({
+          total_members: total,
+          active_members: active,
+          inactive_members: total - active,
+          total_programs: db.programs.length,
+          avg_completion: Math.round(avg * 10) / 10,
+        });
+      },
+    },
+  };
+})();

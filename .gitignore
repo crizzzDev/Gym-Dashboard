@@ -4,4 +4,5 @@ __pycache__/
 .env
 .DS_Store
 ._*
-
+# Base SQLite local: se genera sola en el primer arranque, no se versiona
+backend/gympro.db

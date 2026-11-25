@@ -1,6 +1,7 @@
 from datetime import date as _date
 from typing import List, Optional
 from fastapi import APIRouter, Depends, HTTPException, Query, status
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from ..database import get_db
@@ -50,7 +51,7 @@ def list_members(
 ):
     query = db.query(Member)
     if q:
-        like = f"%{q.lower()}%"
+        like = f"%{q.strip()}%"
         query = query.filter(
             (Member.name.ilike(like)) | (Member.email.ilike(like))
         )
@@ -79,7 +80,12 @@ def create_member(payload: MemberCreate, db: Session = Depends(get_db)):
         date=payload.date or _today_short(),
     )
     db.add(member)
-    db.commit()
+    try:
+        db.commit()
+    except IntegrityError:
+        # Dos altas simultáneas con el mismo email: gana la primera.
+        db.rollback()
+        raise HTTPException(status_code=409, detail="Ya existe un miembro con ese email")
     db.refresh(member)
     return _to_out(member)
 
@@ -93,7 +99,14 @@ def update_member(member_id: int, payload: MemberUpdate, db: Session = Depends(g
     if payload.name is not None:
         member.name = payload.name
         member.initials = _initials_from(payload.name)
-    if payload.email is not None:
+    if payload.email is not None and payload.email != member.email:
+        taken = (
+            db.query(Member)
+            .filter(Member.email == payload.email, Member.id != member_id)
+            .first()
+        )
+        if taken:
+            raise HTTPException(status_code=409, detail="Ya existe un miembro con ese email")
         member.email = payload.email
     if payload.plan is not None and len(payload.plan) > 0:
         member.plan_tier = payload.plan[0]
@@ -102,7 +115,11 @@ def update_member(member_id: int, payload: MemberUpdate, db: Session = Depends(g
     if payload.active is not None:
         member.active = payload.active
 
-    db.commit()
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(status_code=409, detail="Ya existe un miembro con ese email")
     db.refresh(member)
     return _to_out(member)
 

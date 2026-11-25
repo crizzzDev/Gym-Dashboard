@@ -1,0 +1,20 @@
+# Blueprint de Render: web service + Postgres gestionado.
+# Revísalo en el panel de Render antes de aplicarlo (planes y regiones pueden cambiar).
+services:
+  - type: web
+    name: gympro
+    runtime: python
+    plan: free
+    buildCommand: pip install -r backend/requirements.txt
+    startCommand: cd backend && python run.py
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.11.9
+      - key: DATABASE_URL
+        fromDatabase:
+          name: gympro-db
+          property: connectionString
+
+databases:
+  - name: gympro-db
+    plan: free

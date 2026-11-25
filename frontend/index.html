@@ -6,9 +6,9 @@
 <title>Gym Analytics — Panel Administrativo</title>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet"/>
 <link rel="stylesheet" href="styles.css"/>
-<script src="https://cdn.jsdelivr.net/npm/apexcharts"></script>
+<script src="https://cdn.jsdelivr.net/npm/apexcharts@3.54.1/dist/apexcharts.min.js"></script>
 </head>
-<body>
+<body class="theme-dark">
 
 <!-- SIDEBAR -->
 <aside class="sidebar" id="sidebar">
@@ -106,7 +106,7 @@
         </div>
         <div class="stat-body">
           <div class="stat-label">Miembros Activos</div>
-          <div class="stat-value" id="stat-active-members">1,284</div>
+          <div class="stat-value" id="stat-active-members">—</div>
           <div class="stat-footer"><strong class="text-green">+8%</strong> vs mes pasado</div>
         </div>
       </div>
@@ -407,7 +407,7 @@
 </div>
 
 <!-- FAB -->
-<button class="fab" onclick="document.getElementById('configPanel').classList.toggle('open')" aria-label="Configuración">
+<button class="fab" id="settingsFab" onclick="document.getElementById('configPanel').classList.toggle('open')" aria-label="Configuración">
   <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><circle cx="12" cy="12" r="3"/></svg>
 </button>
 
@@ -427,15 +427,13 @@
       <div class="swatch" style="background:#16a34a;" onclick="setSidenavColor(this,'#14532d','#16a34a')" data-tooltip="Verde"></div>
       <div class="swatch" style="background:#0891b2;" onclick="setSidenavColor(this,'#0e7490','#0891b2')" data-tooltip="Azul"></div>
       <div class="swatch" style="background:#d97706;" onclick="setSidenavColor(this,'#92400e','#d97706')" data-tooltip="Naranja"></div>
-      <div class="swatch" style="background:#e5e7eb;border:1.5px solid #d1d5db;" onclick="setSidenavColor(this,'#e5e7eb','#f9fafb')" data-tooltip="Claro"></div>
     </div>
   </div>
   <div class="config-section" style="border-top:1px solid var(--gray-100);padding-top:16px;">
     <div class="config-section-title">Tipo de Menú</div>
     <div class="config-btn-group">
-      <button class="config-btn active" onclick="setSidenavType(this,'dark')">Oscuro</button>
-      <button class="config-btn" onclick="setSidenavType(this,'transparent')">Transparente</button>
-      <button class="config-btn" onclick="setSidenavType(this,'white')">Claro</button>
+      <button class="config-btn active" data-theme="dark" onclick="setSidenavType(this,'dark')">Oscuro</button>
+      <button class="config-btn" data-theme="light" onclick="setSidenavType(this,'light')">Claro</button>
     </div>
   </div>
   <div class="config-section" style="border-top:1px solid var(--gray-100);padding-top:4px;">
@@ -445,6 +443,35 @@
     </div>
   </div>
 </aside>
+
+<!-- Modal: editar / eliminar miembro -->
+<div class="modal-backdrop" id="editModal" role="dialog" aria-modal="true" aria-labelledby="editModalTitle">
+  <div class="modal-box">
+    <h3 id="editModalTitle">Editar miembro</h3>
+    <form id="editForm" novalidate>
+      <div class="form-group"><label class="form-label" for="editName">Nombre completo</label><input class="form-input" type="text" id="editName" maxlength="120" required/></div>
+      <div class="form-group"><label class="form-label" for="editEmail">Correo electrónico</label><input class="form-input" type="email" id="editEmail" maxlength="160" required/></div>
+      <div class="form-group" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+        <div><label class="form-label" for="editPlan">Plan</label>
+          <select class="form-input" id="editPlan"><option value="Básico">Básico</option><option value="Premium">Premium</option></select>
+        </div>
+        <div><label class="form-label" for="editActivity">Disciplina</label>
+          <select class="form-input" id="editActivity"><option>CrossFit</option><option>Pesas</option><option>Spinning</option><option>Yoga</option><option>Pilates</option><option>Cardio</option></select>
+        </div>
+      </div>
+      <div class="form-group"><label class="form-label" for="editActive">Estado</label>
+        <select class="form-input" id="editActive"><option value="true">Activo</option><option value="false">Inactivo</option></select>
+      </div>
+      <div class="form-feedback" id="editFeedback"></div>
+      <div class="modal-actions">
+        <button type="button" class="btn-danger" id="editDelete">Eliminar</button>
+        <span style="flex:1"></span>
+        <button type="button" class="btn-border" id="editCancel">Cancelar</button>
+        <button type="submit" class="btn-dark">Guardar</button>
+      </div>
+    </form>
+  </div>
+</div>
 
 <script src="api.js"></script>
 <script src="app.js"></script>

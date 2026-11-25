@@ -1,0 +1,1467 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+<meta name="color-scheme" content="light"/>
+<title>Gym Analytics — Panel Administrativo</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet"/>
+<style>
+:root {
+  --blue-50:#eff6ff;--blue-100:#dbeafe;--blue-400:#60a5fa;--blue-500:#3b82f6;--blue-600:#2563eb;--blue-700:#1d4ed8;
+  --gray-50:#f9fafb;--gray-100:#f3f4f6;--gray-200:#e5e7eb;--gray-300:#d1d5db;--gray-400:#9ca3af;--gray-500:#6b7280;--gray-600:#4b5563;--gray-700:#374151;--gray-800:#1f2937;--gray-900:#111827;
+  --green-100:#dcfce7;--green-500:#22c55e;--green-600:#16a34a;--green-700:#15803d;
+  --red-100:#fee2e2;--red-500:#ef4444;--red-600:#dc2626;
+  --orange-100:#ffedd5;--orange-500:#f97316;--orange-600:#ea580c;
+  --gym-1:#1a1a2e;--gym-2:#16213e;--gym-accent:#e94560;
+  --sidebar-w:280px;
+  --font:'Plus Jakarta Sans',sans-serif;
+  --radius:12px;--radius-sm:8px;--radius-xs:6px;
+  --shadow:0 1px 3px rgba(0,0,0,.08),0 1px 2px rgba(0,0,0,.04);
+  --shadow-md:0 4px 12px rgba(0,0,0,.1),0 2px 4px rgba(0,0,0,.06);
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{font-family:var(--font);background:#f0f4f8;color:var(--gray-800);min-height:100vh;display:flex;}
+
+/* SIDEBAR */
+.sidebar{width:var(--sidebar-w);min-height:100vh;position:fixed;top:0;left:0;z-index:100;background:linear-gradient(195deg,var(--gym-2),var(--gym-1));border-radius:0 var(--radius) var(--radius) 0;display:flex;flex-direction:column;transition:transform .3s ease;overflow:hidden;}
+.sidebar-header{padding:20px 24px 16px;border-bottom:1px solid rgba(255,255,255,.08);}
+.sidebar-logo{display:flex;align-items:center;gap:10px;text-decoration:none;}
+.sidebar-logo-icon{width:36px;height:36px;background:linear-gradient(135deg,var(--gym-accent),#c0392b);border-radius:var(--radius-sm);display:grid;place-items:center;}
+.sidebar-logo-icon svg{width:20px;height:20px;fill:white;}
+.sidebar-brand{font-size:15px;font-weight:700;color:white;letter-spacing:.3px;}
+.sidebar-brand span{color:var(--gym-accent);}
+.sidebar-nav{flex:1;padding:16px 12px;overflow-y:auto;}
+.sidebar-section-title{font-size:10px;font-weight:700;color:rgba(255,255,255,.4);letter-spacing:1.2px;text-transform:uppercase;padding:12px 12px 6px;}
+.nav-item{display:flex;align-items:center;gap:12px;padding:10px 14px;border-radius:var(--radius-sm);cursor:pointer;text-decoration:none;color:rgba(255,255,255,.7);font-size:13px;font-weight:500;transition:all .2s;margin-bottom:2px;border:none;background:transparent;width:100%;text-align:left;}
+.nav-item:hover{background:rgba(255,255,255,.1);color:white;}
+.nav-item.active{background:linear-gradient(195deg,var(--gym-accent),#c0392b);color:white;box-shadow:0 4px 12px rgba(233,69,96,.4);}
+.nav-item svg{width:18px;height:18px;flex-shrink:0;}
+.sidebar-footer{padding:16px;border-top:1px solid rgba(255,255,255,.08);}
+.sidebar-user{display:flex;align-items:center;gap:10px;}
+.avatar-sm{width:36px;height:36px;border-radius:50%;object-fit:cover;border:2px solid rgba(255,255,255,.3);}
+.avatar-sm.placeholder{background:linear-gradient(135deg,var(--gym-accent),#c0392b);display:grid;place-items:center;font-size:13px;font-weight:700;color:white;}
+.user-name{font-size:13px;font-weight:600;color:white;}
+.user-role{font-size:11px;color:rgba(255,255,255,.5);}
+
+/* MAIN */
+.main{margin-left:var(--sidebar-w);flex:1;min-height:100vh;display:flex;flex-direction:column;}
+.topbar{background:rgba(255,255,255,.9);backdrop-filter:blur(12px);border-bottom:1px solid var(--gray-200);padding:12px 24px;display:flex;align-items:center;gap:16px;position:sticky;top:0;z-index:50;}
+.breadcrumb{font-size:12px;color:var(--gray-400);}
+.breadcrumb span{color:var(--gray-700);font-weight:500;}
+.topbar-title{font-size:15px;font-weight:700;color:var(--gray-800);}
+.topbar-right{margin-left:auto;display:flex;align-items:center;gap:8px;}
+.search-box{display:flex;align-items:center;gap:8px;background:var(--gray-100);border:1px solid var(--gray-200);border-radius:var(--radius-sm);padding:7px 12px;font-size:13px;color:var(--gray-500);}
+.search-box svg{width:15px;height:15px;flex-shrink:0;}
+.search-box input{background:transparent;border:none;outline:none;font-size:13px;color:var(--gray-700);width:160px;font-family:var(--font);}
+.icon-btn{width:36px;height:36px;border-radius:var(--radius-xs);border:1px solid var(--gray-200);background:white;cursor:pointer;display:grid;place-items:center;position:relative;transition:background .15s;}
+.icon-btn:hover{background:var(--gray-50);}
+.icon-btn svg{width:18px;height:18px;color:var(--gray-500);}
+.badge-dot{position:absolute;top:7px;right:7px;width:7px;height:7px;background:var(--red-500);border-radius:50%;border:1.5px solid white;}
+.content{padding:24px;flex:1;}
+
+/* PAGES */
+.page{display:none;}
+.page.active{display:block;}
+
+/* CARDS */
+.card{background:white;border-radius:var(--radius);box-shadow:var(--shadow);border:1px solid var(--gray-100);}
+.card-header{padding:16px 20px;border-bottom:1px solid var(--gray-100);}
+.card-body{padding:16px 20px;}
+
+/* STAT CARDS */
+.stat-cards{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:24px;}
+.stat-card{background:white;border-radius:var(--radius);box-shadow:var(--shadow);border:1px solid var(--gray-100);padding:16px 20px 14px;display:flex;align-items:flex-start;gap:14px;}
+.stat-icon{width:52px;height:52px;border-radius:var(--radius-sm);display:grid;place-items:center;flex-shrink:0;margin-top:-28px;box-shadow:var(--shadow-md);}
+.stat-icon svg{width:24px;height:24px;fill:white;}
+.stat-body{flex:1;text-align:right;}
+.stat-label{font-size:12px;color:var(--gray-400);font-weight:500;margin-bottom:4px;}
+.stat-value{font-size:22px;font-weight:700;color:var(--gray-800);}
+.stat-footer{border-top:1px solid var(--gray-100);margin-top:12px;padding-top:10px;font-size:12px;color:var(--gray-500);}
+.stat-footer strong{font-weight:600;}
+.text-green{color:var(--green-600);}
+.text-red{color:var(--red-600);}
+
+/* CHART CARDS */
+.chart-cards{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:24px;}
+.chart-card{background:white;border-radius:var(--radius);box-shadow:var(--shadow);border:1px solid var(--gray-100);overflow:hidden;}
+.chart-card-header{padding:14px 16px 6px;display:flex;align-items:flex-start;justify-content:space-between;gap:8px;}
+.chart-card-title{font-size:13px;font-weight:700;color:var(--gray-800);}
+.chart-card-desc{font-size:11px;color:var(--gray-400);margin-top:2px;}
+.chart-card-footer{padding:10px 16px;border-top:1px solid var(--gray-100);font-size:11px;color:var(--gray-400);display:flex;align-items:center;gap:6px;}
+.chart-card-footer svg{width:13px;height:13px;}
+
+/* Period toggle pills */
+.period-toggle{display:flex;gap:2px;background:var(--gray-100);border-radius:6px;padding:2px;flex-shrink:0;}
+.period-btn{padding:3px 8px;border-radius:4px;font-size:10px;font-weight:700;border:none;background:transparent;color:var(--gray-400);cursor:pointer;font-family:var(--font);transition:all .15s;white-space:nowrap;}
+.period-btn.active{background:white;color:var(--gray-800);box-shadow:0 1px 3px rgba(0,0,0,.1);}
+
+/* BOTTOM GRID */
+.bottom-grid{display:grid;grid-template-columns:2fr 1fr;gap:16px;}
+
+/* TABLE */
+.data-table{width:100%;border-collapse:collapse;}
+.data-table th{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.8px;color:var(--gray-400);padding:10px 14px;text-align:left;border-bottom:1px solid var(--gray-100);}
+.data-table td{padding:11px 14px;border-bottom:1px solid var(--gray-50);font-size:13px;color:var(--gray-600);}
+.data-table tr:last-child td{border-bottom:none;}
+.data-table tr:hover td{background:var(--gray-50);}
+.tbl-company{display:flex;align-items:center;gap:10px;font-weight:600;color:var(--gray-800);}
+.member-stack{display:flex;}
+.member-placeholder{width:26px;height:26px;border-radius:50%;border:2px solid white;background:linear-gradient(135deg,var(--gym-accent),#c0392b);display:grid;place-items:center;font-size:9px;font-weight:700;color:white;margin-left:-8px;}
+.member-placeholder:first-child{margin-left:0;}
+.progress-bar-wrap{display:flex;flex-direction:column;gap:3px;}
+.progress-pct{font-size:11px;font-weight:600;color:var(--gray-600);}
+.progress-bar{height:4px;background:var(--gray-200);border-radius:4px;overflow:hidden;}
+.progress-bar-fill{height:100%;border-radius:4px;background:linear-gradient(90deg,#1d4ed8,#3b82f6);}
+.progress-bar-fill.done{background:linear-gradient(90deg,#15803d,#22c55e);}
+
+/* TIMELINE */
+.timeline{display:flex;flex-direction:column;}
+.timeline-item{display:flex;gap:14px;padding:10px 0;position:relative;}
+.timeline-item:not(:last-child)::after{content:'';position:absolute;left:15px;top:36px;bottom:-10px;width:1px;background:var(--gray-200);}
+.timeline-icon{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;flex-shrink:0;background:var(--gray-100);font-size:15px;}
+.timeline-body{flex:1;padding-top:4px;}
+.timeline-title{font-size:13px;font-weight:600;color:var(--gray-800);}
+.timeline-desc{font-size:11px;color:var(--gray-400);margin-top:1px;}
+
+/* PROFILE PAGE */
+.profile-banner{height:200px;background:linear-gradient(195deg,var(--gym-2),var(--gym-1));border-radius:var(--radius);position:relative;overflow:hidden;margin-bottom:-64px;}
+#page-profile{padding-top:40px;}
+.profile-banner-overlay{position:absolute;inset:0;background:url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="60" height="60"><circle cx="30" cy="30" r="20" fill="none" stroke="rgba(255,255,255,0.04)" stroke-width="1"/></svg>') repeat;}
+.profile-card{background:white;border-radius:var(--radius);box-shadow:var(--shadow-md);border:1px solid var(--gray-100);padding:20px;}
+.profile-header{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:28px;flex-wrap:wrap;gap:16px;}
+.profile-user{display:flex;align-items:center;gap:16px;}
+.profile-name{font-size:18px;font-weight:700;color:var(--gray-800);}
+.profile-role{font-size:13px;color:var(--gray-400);margin-top:2px;}
+.profile-tabs{display:flex;gap:4px;border:1px solid var(--gray-200);border-radius:var(--radius-sm);padding:3px;}
+.profile-tab{padding:7px 16px;border-radius:var(--radius-xs);font-size:12px;font-weight:600;cursor:pointer;transition:all .2s;color:var(--gray-500);border:none;background:transparent;font-family:var(--font);}
+.profile-tab.active{background:white;color:var(--gray-800);box-shadow:var(--shadow);}
+.profile-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:24px;}
+.section-title{font-size:13px;font-weight:700;color:var(--gray-800);margin-bottom:12px;}
+.setting-group{margin-bottom:20px;}
+.setting-group-title{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:1px;color:var(--gray-400);margin-bottom:10px;}
+.switch-row{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;}
+.switch-label{font-size:13px;color:var(--gray-500);}
+.switch{position:relative;display:inline-block;width:36px;height:20px;}
+.switch input{opacity:0;width:0;height:0;}
+.switch-track{position:absolute;inset:0;background:var(--gray-300);border-radius:20px;transition:.2s;cursor:pointer;}
+.switch input:checked + .switch-track{background:linear-gradient(135deg,var(--gym-accent),#c0392b);}
+.switch-thumb{position:absolute;top:2px;left:2px;width:16px;height:16px;background:white;border-radius:50%;transition:.2s;box-shadow:0 1px 3px rgba(0,0,0,.2);pointer-events:none;}
+.switch input:checked ~ .switch-thumb{left:18px;}
+.profile-info-row{display:flex;align-items:center;gap:8px;margin-bottom:10px;}
+.profile-info-key{font-size:13px;font-weight:600;color:var(--gray-700);min-width:90px;}
+.profile-info-val{font-size:13px;color:var(--gray-500);}
+.msg-item{display:flex;align-items:center;gap:10px;margin-bottom:14px;}
+.msg-name{font-size:13px;font-weight:600;color:var(--gray-800);}
+.msg-preview{font-size:12px;color:var(--gray-400);}
+.btn-text{font-size:12px;font-weight:600;color:var(--gym-accent);background:transparent;border:none;cursor:pointer;font-family:var(--font);}
+.divider{border:none;border-top:1px solid var(--gray-100);margin:16px 0;}
+.projects-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:16px;}
+.project-card{border-radius:var(--radius-sm);overflow:hidden;border:1px solid var(--gray-100);}
+.project-img-placeholder{width:100%;height:120px;background:linear-gradient(135deg,var(--gym-2),var(--gym-1));display:grid;place-items:center;font-size:28px;}
+.project-body{padding:10px 12px;}
+.project-tag{font-size:10px;color:var(--gray-400);font-weight:600;text-transform:uppercase;letter-spacing:.6px;}
+.project-title{font-size:14px;font-weight:700;color:var(--gray-800);margin:2px 0 4px;}
+.project-desc{font-size:12px;color:var(--gray-400);line-height:1.5;}
+.project-footer{padding:8px 12px;display:flex;align-items:center;justify-content:space-between;border-top:1px solid var(--gray-100);}
+.btn-outline{padding:5px 12px;border-radius:var(--radius-xs);border:1px solid var(--gray-300);font-size:12px;font-weight:600;color:var(--gray-700);background:transparent;cursor:pointer;font-family:var(--font);transition:all .15s;}
+.btn-outline:hover{background:var(--gray-50);}
+
+/* TABLES PAGE */
+.tables-page .card{margin-bottom:24px;}
+.card-header-gradient{background:linear-gradient(195deg,var(--gym-2),var(--gym-1));padding:14px 20px;border-radius:var(--radius) var(--radius) 0 0;}
+.card-header-gradient h3{font-size:15px;font-weight:700;color:white;}
+.author-cell{display:flex;align-items:center;gap:10px;}
+.author-name{font-size:13px;font-weight:600;color:var(--gray-800);}
+.author-email{font-size:12px;color:var(--gray-400);}
+.job-title{font-size:13px;font-weight:600;color:var(--gray-700);}
+.job-dept{font-size:12px;color:var(--gray-400);}
+.chip{display:inline-block;padding:3px 10px;border-radius:99px;font-size:10px;font-weight:700;letter-spacing:.4px;}
+.chip.active-m{background:#fce7f3;color:#9d174d;}
+.chip.inactive{background:var(--gray-100);color:var(--gray-500);}
+.chip.premium{background:#fef3c7;color:#92400e;}
+.chip.basic{background:#dbeafe;color:#1e40af;}
+.tbl-actions a{font-size:12px;font-weight:600;color:var(--gym-accent);text-decoration:none;}
+.tbl-actions a:hover{text-decoration:underline;}
+
+/* NOTIFICATIONS */
+.notif-page{max-width:680px;margin:20px auto;}
+.alert{padding:14px 16px;border-radius:var(--radius-sm);margin-bottom:10px;display:flex;align-items:flex-start;justify-content:space-between;gap:12px;font-size:13px;}
+.alert.gray{background:#eceff1;color:#546e7a;}
+.alert.green{background:#e8f5e9;color:#2e7d32;}
+.alert.orange{background:#fff3e0;color:#e65100;}
+.alert.red{background:#ffebee;color:#c62828;}
+.alert a{font-weight:600;text-decoration:underline;}
+.alert-close{background:transparent;border:none;cursor:pointer;font-size:18px;line-height:1;color:inherit;opacity:.6;flex-shrink:0;}
+.alert-icon{flex-shrink:0;margin-top:1px;}
+
+/* AUTH */
+.auth-page{display:flex;min-height:100vh;background:white;}
+.auth-form-side{flex:3;padding:40px 60px;display:flex;align-items:center;}
+.auth-form-inner{width:100%;max-width:400px;margin:0 auto;}
+.auth-title{font-size:28px;font-weight:800;color:var(--gray-900);margin-bottom:6px;}
+.auth-subtitle{font-size:14px;color:var(--gray-400);margin-bottom:32px;}
+.form-label{font-size:13px;font-weight:600;color:var(--gray-700);margin-bottom:6px;display:block;}
+.form-input{width:100%;padding:10px 14px;border:1.5px solid var(--gray-200);border-radius:var(--radius-sm);font-size:14px;color:var(--gray-800);font-family:var(--font);outline:none;transition:border .15s;background:white;}
+.form-input:focus{border-color:var(--gym-accent);}
+.form-group{margin-bottom:16px;}
+.form-row{display:flex;align-items:center;justify-content:space-between;margin:12px 0;}
+.checkbox-row{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--gray-500);}
+.checkbox-row a{color:var(--gray-800);font-weight:600;}
+.link-sm{font-size:13px;color:var(--gray-700);font-weight:600;text-decoration:none;}
+.btn-primary{width:100%;padding:12px;background:linear-gradient(135deg,var(--gym-accent),#c0392b);color:white;border:none;border-radius:var(--radius-sm);font-size:14px;font-weight:700;cursor:pointer;font-family:var(--font);transition:opacity .15s;margin-top:4px;}
+.btn-primary:hover{opacity:.9;}
+.auth-footer{text-align:center;margin-top:20px;font-size:13px;color:var(--gray-500);}
+.auth-footer a{color:var(--gray-800);font-weight:700;}
+.auth-img-side{flex:2;background:linear-gradient(195deg,var(--gym-2),var(--gym-1));display:flex;align-items:center;justify-content:center;overflow:hidden;position:relative;}
+.auth-img-pattern{position:absolute;inset:0;opacity:.05;background:repeating-linear-gradient(45deg,white,white 1px,transparent 1px,transparent 20px),repeating-linear-gradient(-45deg,white,white 1px,transparent 1px,transparent 20px);}
+.auth-img-text{position:relative;text-align:center;padding:40px;}
+.auth-img-text h2{font-size:32px;font-weight:800;color:white;margin-bottom:12px;}
+.auth-img-text p{font-size:15px;color:rgba(255,255,255,.6);line-height:1.6;}
+.form-feedback{font-size:12px;font-weight:600;margin-top:10px;min-height:16px;}
+.form-feedback.ok{color:var(--green-600);}
+.form-feedback.err{color:var(--red-600);}
+
+/* FOOTER */
+.footer{padding:14px 24px;border-top:1px solid var(--gray-200);background:transparent;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;font-size:12px;color:var(--gray-400);}
+.footer a{color:var(--gray-500);text-decoration:none;font-weight:500;}
+.footer a:hover{color:var(--gym-accent);}
+.footer-links{display:flex;gap:16px;}
+.heart{color:var(--red-500);}
+
+/* CONFIGURATOR */
+.config-panel{position:fixed;top:0;right:0;width:320px;height:100vh;background:white;box-shadow:-4px 0 20px rgba(0,0,0,.1);z-index:200;transform:translateX(100%);transition:transform .3s ease;overflow-y:auto;}
+.config-panel.open{transform:translateX(0);}
+.config-header{padding:20px;display:flex;align-items:flex-start;justify-content:space-between;border-bottom:1px solid var(--gray-100);}
+.config-title{font-size:15px;font-weight:700;color:var(--gray-800);}
+.config-sub{font-size:12px;color:var(--gray-400);margin-top:2px;}
+.config-section{padding:20px;}
+.config-section-title{font-size:13px;font-weight:700;color:var(--gray-800);margin-bottom:12px;}
+.color-swatches{display:flex;gap:8px;flex-wrap:wrap;}
+.swatch{width:26px;height:26px;border-radius:50%;cursor:pointer;border:3px solid transparent;transition:transform .15s;}
+.swatch:hover{transform:scale(1.15);}
+.swatch.selected{border-color:var(--gray-800);}
+.config-btn-group{display:flex;gap:8px;margin-top:8px;}
+.config-btn{flex:1;padding:8px;border:1.5px solid var(--gray-200);border-radius:var(--radius-xs);font-size:12px;font-weight:600;background:transparent;cursor:pointer;font-family:var(--font);color:var(--gray-600);transition:all .15s;}
+.config-btn.active{background:linear-gradient(195deg,var(--gym-2),var(--gym-1));color:white;border-color:transparent;}
+.config-toggle-row{display:flex;align-items:center;justify-content:space-between;padding:14px 0;border-bottom:1px solid var(--gray-100);}
+.config-toggle-label{font-size:13px;font-weight:600;color:var(--gray-700);}
+.config-cta{margin-top:16px;display:flex;flex-direction:column;gap:8px;}
+.btn-dark{padding:11px;background:linear-gradient(135deg,var(--gym-accent),#c0392b);color:white;border:none;border-radius:var(--radius-sm);font-size:13px;font-weight:700;cursor:pointer;font-family:var(--font);width:100%;}
+.btn-border{padding:10px;background:transparent;color:var(--gray-700);border:1.5px solid var(--gray-300);border-radius:var(--radius-sm);font-size:13px;font-weight:600;cursor:pointer;font-family:var(--font);width:100%;}
+
+/* FAB */
+.fab{position:fixed;bottom:28px;right:28px;z-index:150;width:48px;height:48px;border-radius:50%;background:white;border:1.5px solid var(--gray-200);box-shadow:var(--shadow-md);display:grid;place-items:center;cursor:pointer;transition:background .15s;}
+.fab:hover{background:var(--gray-50);}
+.fab svg{width:22px;height:22px;color:var(--gray-600);}
+
+/* MOBILE */
+.menu-btn{display:none;}
+@media(max-width:768px){
+  .sidebar{transform:translateX(-100%);}
+  .sidebar.open{transform:translateX(0);}
+  .main{margin-left:0;}
+  .stat-cards{grid-template-columns:1fr 1fr;}
+  .chart-cards{grid-template-columns:1fr;}
+  .bottom-grid{grid-template-columns:1fr;}
+  .profile-grid{grid-template-columns:1fr;}
+  .projects-grid{grid-template-columns:1fr 1fr;}
+  .menu-btn{display:grid;}
+  .auth-img-side{display:none;}
+}
+
+[data-tooltip]{position:relative;}
+[data-tooltip]:hover::after{content:attr(data-tooltip);position:absolute;bottom:calc(100% + 6px);left:50%;transform:translateX(-50%);background:var(--gray-800);color:white;font-size:11px;padding:4px 8px;border-radius:4px;white-space:nowrap;pointer-events:none;z-index:999;}
+
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+.page.active{animation:fadeIn .2s ease;}
+
+/* MODAL EDITAR MIEMBRO */
+.modal-backdrop{position:fixed;inset:0;background:rgba(17,24,39,.55);display:none;align-items:center;justify-content:center;z-index:300;padding:16px;}
+.modal-backdrop.open{display:flex;}
+.modal-box{background:white;border-radius:var(--radius);box-shadow:var(--shadow-md);padding:24px;width:100%;max-width:440px;max-height:90vh;overflow-y:auto;}
+.modal-box h3{font-size:16px;font-weight:700;margin-bottom:16px;color:var(--gray-900);}
+.modal-actions{display:flex;align-items:center;gap:8px;margin-top:16px;}
+.modal-actions .btn-dark,.modal-actions .btn-border{width:auto;padding:10px 16px;}
+.btn-danger{padding:10px 16px;background:transparent;color:var(--red-600);border:1.5px solid var(--red-100);border-radius:var(--radius-sm);font-size:13px;font-weight:700;cursor:pointer;font-family:var(--font);}
+.btn-danger:hover{background:var(--red-100);}
+
+/* ═══ TEMA OSCURO (toda la interfaz) ═══ */
+body.theme-dark{
+  color-scheme:dark;background:#0b1220;
+  --gray-50:#2a3850;--gray-100:#263347;--gray-200:#36445b;--gray-300:#4b5a73;--gray-400:#94a3b8;--gray-500:#a9b6c9;
+  --gray-600:#cbd5e1;--gray-700:#e2e8f0;--gray-800:#f1f5f9;--gray-900:#f8fafc;
+  --red-100:#4a1d24;--green-100:#16352a;--surface:#1e293b;
+}
+body.theme-dark :is(.card,.stat-card,.chart-card,.profile-card,.config-panel,.modal-box,.auth-page,.form-input,.icon-btn,.fab){background:var(--surface);}
+body.theme-dark :is(.card,.stat-card,.chart-card,.profile-card,.project-card){border-color:var(--gray-200);}
+body.theme-dark .topbar{background:rgba(15,23,42,.9);}
+body.theme-dark :is(.period-btn.active,.profile-tab.active){background:var(--gray-200);color:var(--gray-800);}
+body.theme-dark .member-placeholder{border-color:var(--surface);}
+body.theme-dark .badge-dot{border-color:var(--surface);}
+body.theme-dark select option{background:var(--surface);color:var(--gray-800);}
+body.theme-dark .swatch{box-shadow:0 0 0 1px var(--gray-300);}
+body.theme-dark .config-btn.active{background:linear-gradient(135deg,var(--gym-accent),#c0392b);}
+body.theme-dark .btn-danger{color:#f87171;}
+body.theme-dark .chip.premium{background:rgba(251,191,36,.16);color:#fcd34d;}
+body.theme-dark .chip.basic{background:rgba(96,165,250,.18);color:#93c5fd;}
+body.theme-dark .chip.active-m{background:rgba(244,114,182,.16);color:#f9a8d4;}
+body.theme-dark .alert.gray{background:#263347;color:#cbd5e1;}
+body.theme-dark .alert.green{background:#15332a;color:#86efac;}
+body.theme-dark .alert.orange{background:#3a2a14;color:#fdba74;}
+body.theme-dark .alert.red{background:#3d1c22;color:#fca5a5;}
+body.theme-dark [data-tooltip]:hover::after{background:#0b1220;border:1px solid var(--gray-300);}
+
+/* ═══ TEMA CLARO: menú blanco con texto oscuro (si no se eligió un color) ═══ */
+body.theme-light .sidebar:not(.tinted){background:white;box-shadow:var(--shadow-md);border-right:1px solid var(--gray-200);}
+body.theme-light .sidebar:not(.tinted) .sidebar-brand{color:var(--gray-900);}
+body.theme-light .sidebar:not(.tinted) .sidebar-section-title{color:var(--gray-400);}
+body.theme-light .sidebar:not(.tinted) .nav-item{color:var(--gray-600);}
+body.theme-light .sidebar:not(.tinted) .nav-item:hover{background:var(--gray-100);color:var(--gray-900);}
+body.theme-light .sidebar:not(.tinted) .nav-item.active{color:white;}
+body.theme-light .sidebar:not(.tinted) :is(.sidebar-header,.sidebar-footer){border-color:var(--gray-200);}
+body.theme-light .sidebar:not(.tinted) .user-name{color:var(--gray-800);}
+body.theme-light .sidebar:not(.tinted) .user-role{color:var(--gray-500);}
+body.theme-light .sidebar:not(.tinted) .avatar-sm{border-color:var(--gray-200);}
+
+/* ── Solo vista previa ── */
+:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);}
+html{scroll-padding-top:env(safe-area-inset-top,0px);}
+.sidebar{padding-top:env(safe-area-inset-top,0px);}
+.preview-badge{position:fixed;left:50%;bottom:calc(10px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:50;pointer-events:none;
+  background:rgba(26,26,46,.88);color:#fff;font:600 11px/1 var(--font);letter-spacing:.3px;padding:7px 12px;border-radius:99px;white-space:nowrap;border:1px solid rgba(255,255,255,.18);}
+
+</style>
+<script src="https://cdn.jsdelivr.net/npm/apexcharts@3.54.1/dist/apexcharts.min.js"></script>
+</head>
+<body class="theme-dark">
+
+<!-- SIDEBAR -->
+<aside class="sidebar" id="sidebar">
+  <div class="sidebar-header">
+    <a href="#" class="sidebar-logo">
+      <div class="sidebar-logo-icon">
+        <svg viewBox="0 0 24 24"><path d="M4 8h4V4H4v4zm6 12h4v-4h-4v4zm-6 0h4v-4H4v4zm0-6h4v-4H4v4zm6 0h4v-4h-4v4zm6-10v4h4V4h-4zm-6 4h4V4h-4v4zm6 6h4v-4h-4v4zm0 6h4v-4h-4v4z"/></svg>
+      </div>
+      <span class="sidebar-brand">Gym<span>Pro</span></span>
+    </a>
+  </div>
+  <nav class="sidebar-nav">
+    <button class="nav-item active" onclick="navigate('home',this)">
+      <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
+      Dashboard
+    </button>
+    <button class="nav-item" onclick="navigate('profile',this)">
+      <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>
+      Mi Perfil
+    </button>
+    <button class="nav-item" onclick="navigate('tables',this)">
+      <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+      Miembros
+    </button>
+    <button class="nav-item" onclick="navigate('notifications',this)">
+      <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+      Alertas
+    </button>
+    <div class="sidebar-section-title">Acceso</div>
+    <button class="nav-item" onclick="navigate('signin',this)">
+      <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14M12 5l7 7-7 7"/></svg>
+      Iniciar Sesión
+    </button>
+    <button class="nav-item" onclick="navigate('signup',this)">
+      <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z"/></svg>
+      Registrarse
+    </button>
+  </nav>
+  <div class="sidebar-footer">
+    <div class="sidebar-user">
+      <div class="avatar-sm placeholder">CM</div>
+      <div>
+        <div class="user-name">Cristian Montoya</div>
+        <div class="user-role">Administrador</div>
+      </div>
+    </div>
+  </div>
+</aside>
+
+<!-- MAIN -->
+<div class="main">
+  <header class="topbar" id="topbar">
+    <button class="icon-btn menu-btn" onclick="document.getElementById('sidebar').classList.toggle('open')" aria-label="Menú">
+      <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16"/></svg>
+    </button>
+    <div>
+      <div class="breadcrumb" id="breadcrumb">gym analytics / <span>inicio</span></div>
+      <div class="topbar-title" id="topbar-title">Dashboard</div>
+    </div>
+    <div class="topbar-right">
+      <div class="search-box">
+        <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path stroke-linecap="round" d="m21 21-4.35-4.35"/></svg>
+        <input type="text" id="searchInput" placeholder="Buscar miembro..." autocomplete="off"/>
+      </div>
+      <button class="icon-btn" aria-label="Alertas" onclick="navigate('notifications',null)">
+        <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6 6 0 10-12 0v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/></svg>
+        <span class="badge-dot"></span>
+      </button>
+      <button class="icon-btn" aria-label="Configuración" onclick="document.getElementById('configPanel').classList.toggle('open')">
+        <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><circle cx="12" cy="12" r="3"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <div style="flex:1;overflow-y:auto;">
+
+  <!-- ══ HOME ══ -->
+  <div class="content page active" id="page-home">
+
+    <!-- Stat cards -->
+    <div class="stat-cards">
+      <div class="stat-card">
+        <div class="stat-icon" style="background:linear-gradient(135deg,#e94560,#c0392b);">
+          <svg viewBox="0 0 24 24"><path d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+        </div>
+        <div class="stat-body">
+          <div class="stat-label">Ingresos de Hoy</div>
+          <div class="stat-value">$1.84M</div>
+          <div class="stat-footer"><strong class="text-green">+12%</strong> vs semana pasada</div>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon" style="background:linear-gradient(135deg,#0891b2,#0284c7);">
+          <svg viewBox="0 0 24 24"><path d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+        </div>
+        <div class="stat-body">
+          <div class="stat-label">Miembros Activos</div>
+          <div class="stat-value" id="stat-active-members">—</div>
+          <div class="stat-footer"><strong class="text-green">+8%</strong> vs mes pasado</div>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon" style="background:linear-gradient(135deg,#059669,#10b981);">
+          <svg viewBox="0 0 24 24"><path d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z"/></svg>
+        </div>
+        <div class="stat-body">
+          <div class="stat-label">Nuevas Inscripciones</div>
+          <div class="stat-value">47</div>
+          <div class="stat-footer"><strong class="text-red">-3%</strong> vs ayer</div>
+        </div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-icon" style="background:linear-gradient(135deg,#d97706,#f59e0b);">
+          <svg viewBox="0 0 24 24"><path d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/></svg>
+        </div>
+        <div class="stat-body">
+          <div class="stat-label">Asistencias Hoy</div>
+          <div class="stat-value">318</div>
+          <div class="stat-footer"><strong class="text-green">+21%</strong> vs ayer</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Chart cards -->
+    <div class="chart-cards">
+
+      <!-- Chart 1: Usuarios Activos -->
+      <div class="chart-card">
+        <div class="chart-card-header">
+          <div>
+            <div class="chart-card-title">Usuarios Activos</div>
+            <div class="chart-card-desc" id="desc-users">Visitas esta semana por día</div>
+          </div>
+          <div class="period-toggle">
+            <button class="period-btn active" onclick="switchPeriod('users','semanal',this)">Sem</button>
+            <button class="period-btn" onclick="switchPeriod('users','mensual',this)">Mes</button>
+          </div>
+        </div>
+        <div id="chart-users" style="padding:0 8px;"></div>
+        <div class="chart-card-footer">
+          <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path stroke-linecap="round" d="M12 6v6l4 2"/></svg>
+          <span id="footer-users">actualizado hace 5 min</span>
+        </div>
+      </div>
+
+      <!-- Chart 2: Ventas -->
+      <div class="chart-card">
+        <div class="chart-card-header">
+          <div>
+            <div class="chart-card-title">Ventas</div>
+            <div class="chart-card-desc" id="desc-sales">Ingresos diarios este mes</div>
+          </div>
+          <div class="period-toggle">
+            <button class="period-btn active" onclick="switchPeriod('sales','diario',this)">Día</button>
+            <button class="period-btn" onclick="switchPeriod('sales','mensual',this)">Mes</button>
+            <button class="period-btn" onclick="switchPeriod('sales','anual',this)">Año</button>
+          </div>
+        </div>
+        <div id="chart-sales" style="padding:0 8px;"></div>
+        <div class="chart-card-footer">
+          <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path stroke-linecap="round" d="M12 6v6l4 2"/></svg>
+          <span id="footer-sales">actualizado hace 4 min</span>
+        </div>
+      </div>
+
+      <!-- Chart 3: Clases completadas -->
+      <div class="chart-card">
+        <div class="chart-card-header">
+          <div>
+            <div class="chart-card-title">Clases Completadas</div>
+            <div class="chart-card-desc">Rendimiento del mes actual</div>
+          </div>
+        </div>
+        <div id="chart-tasks" style="padding:0 8px;"></div>
+        <div class="chart-card-footer">
+          <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path stroke-linecap="round" d="M12 6v6l4 2"/></svg>
+          recién actualizado
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Bottom grid -->
+    <div class="bottom-grid">
+      <div class="card">
+        <div class="card-header" style="display:flex;align-items:center;justify-content:space-between;">
+          <div>
+            <div style="font-size:14px;font-weight:700;color:var(--gray-800);">Planes & Programas</div>
+            <div style="font-size:12px;color:var(--gray-400);margin-top:2px;">✓ <strong>12 activos</strong> este mes</div>
+          </div>
+          <button class="icon-btn" aria-label="Opciones">
+            <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><circle cx="12" cy="5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="12" cy="19" r="1"/></svg>
+          </button>
+        </div>
+        <div style="overflow-x:auto;">
+          <table class="data-table">
+            <thead><tr><th>Programa</th><th>Entrenadores</th><th>Presupuesto</th><th>Avance</th></tr></thead>
+            <tbody id="projects-table-body"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div style="font-size:14px;font-weight:700;color:var(--gray-800);">Actividad Reciente</div>
+          <div style="font-size:12px;color:var(--gray-400);margin-top:2px;">↑ <strong>+18%</strong> este mes</div>
+        </div>
+        <div class="card-body">
+          <div class="timeline" id="orders-timeline"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ PROFILE ══ -->
+  <div class="content page" id="page-profile">
+    <div class="profile-card" style="margin:0 12px;">
+      <div class="profile-header">
+        <div class="profile-user">
+          <div class="avatar-sm placeholder" style="width:72px;height:72px;border-radius:10px;font-size:22px;">CM</div>
+          <div>
+            <div class="profile-name">Cristian Montoya</div>
+            <div class="profile-role">Administrador General</div>
+          </div>
+        </div>
+        <div class="profile-tabs">
+          <button class="profile-tab active">App</button>
+          <button class="profile-tab">Mensajes</button>
+          <button class="profile-tab">Ajustes</button>
+        </div>
+      </div>
+      <div class="profile-grid">
+        <div>
+          <div class="section-title">Configuración</div>
+          <div class="setting-group">
+            <div class="setting-group-title">Notificaciones</div>
+            <div class="switch-row"><span class="switch-label">Alertar cuando expira membresía</span><label class="switch"><input type="checkbox" checked/><span class="switch-track"></span><span class="switch-thumb"></span></label></div>
+            <div class="switch-row"><span class="switch-label">Notificar nuevas inscripciones</span><label class="switch"><input type="checkbox" checked/><span class="switch-track"></span><span class="switch-thumb"></span></label></div>
+            <div class="switch-row"><span class="switch-label">Resumen diario por email</span><label class="switch"><input type="checkbox"/><span class="switch-track"></span><span class="switch-thumb"></span></label></div>
+          </div>
+          <div class="setting-group">
+            <div class="setting-group-title">Sistema</div>
+            <div class="switch-row"><span class="switch-label">Modo mantenimiento</span><label class="switch"><input type="checkbox"/><span class="switch-track"></span><span class="switch-thumb"></span></label></div>
+            <div class="switch-row"><span class="switch-label">Reservas online activas</span><label class="switch"><input type="checkbox" checked/><span class="switch-track"></span><span class="switch-thumb"></span></label></div>
+            <div class="switch-row"><span class="switch-label">Acceso por huella digital</span><label class="switch"><input type="checkbox" checked/><span class="switch-track"></span><span class="switch-thumb"></span></label></div>
+          </div>
+        </div>
+        <div>
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">
+            <div class="section-title" style="margin:0;">Información del Gym</div>
+          </div>
+          <p style="font-size:13px;color:var(--gray-400);line-height:1.6;margin-bottom:14px;">Gym Analytics — Más de 10 años transformando vidas. Instalaciones de primer nivel con los mejores entrenadores certificados.</p>
+          <div class="divider"></div>
+          <div class="profile-info-row"><span class="profile-info-key">Nombre:</span><span class="profile-info-val">Gym Analytics Bogotá</span></div>
+          <div class="profile-info-row"><span class="profile-info-key">Teléfono:</span><span class="profile-info-val">(+57) 310 555 0192</span></div>
+          <div class="profile-info-row"><span class="profile-info-key">Email:</span><span class="profile-info-val">admin@gymanalytics.co</span></div>
+          <div class="profile-info-row"><span class="profile-info-key">Sede:</span><span class="profile-info-val">Chapinero, Bogotá</span></div>
+          <div class="profile-info-row"><span class="profile-info-key">Horario:</span><span class="profile-info-val">5 AM – 11 PM · Todos los días</span></div>
+        </div>
+        <div>
+          <div class="section-title">Últimos Mensajes</div>
+          <div class="msg-item"><div style="width:40px;height:40px;border-radius:50%;background:linear-gradient(135deg,#e94560,#c0392b);display:grid;place-items:center;font-size:14px;font-weight:700;color:white;flex-shrink:0;">LC</div><div style="flex:1;"><div class="msg-name">Laura Castro</div><div class="msg-preview">¿Puedo cambiar mi horario de clase?</div></div><button class="btn-text">Responder</button></div>
+          <div class="msg-item"><div style="width:40px;height:40px;border-radius:50%;background:linear-gradient(135deg,#0891b2,#0284c7);display:grid;place-items:center;font-size:14px;font-weight:700;color:white;flex-shrink:0;">JR</div><div style="flex:1;"><div class="msg-name">Juan Rodríguez</div><div class="msg-preview">Quiero renovar plan anual...</div></div><button class="btn-text">Responder</button></div>
+          <div class="msg-item"><div style="width:40px;height:40px;border-radius:50%;background:linear-gradient(135deg,#059669,#10b981);display:grid;place-items:center;font-size:14px;font-weight:700;color:white;flex-shrink:0;">AM</div><div style="flex:1;"><div class="msg-name">Andrés Mejía</div><div class="msg-preview">¿Tienen clases de spinning sabado?</div></div><button class="btn-text">Responder</button></div>
+          <div class="msg-item"><div style="width:40px;height:40px;border-radius:50%;background:linear-gradient(135deg,#d97706,#f59e0b);display:grid;place-items:center;font-size:14px;font-weight:700;color:white;flex-shrink:0;">VG</div><div style="flex:1;"><div class="msg-name">Valentina Gómez</div><div class="msg-preview">El casillero 14 está dañado...</div></div><button class="btn-text">Responder</button></div>
+        </div>
+      </div>
+      <div class="divider"></div>
+      <div style="font-size:14px;font-weight:700;color:var(--gray-800);">Instalaciones</div>
+      <div style="font-size:12px;color:var(--gray-400);margin-top:2px;margin-bottom:16px;">Estado actual de las áreas del gym</div>
+      <div class="projects-grid">
+        <div class="project-card"><div class="project-img-placeholder">🏋️</div><div class="project-body"><div class="project-tag">Área Principal</div><div class="project-title">Zona de Pesas</div><div class="project-desc">60 equipos disponibles. Renovación programada para julio.</div></div><div class="project-footer"><button class="btn-outline">Ver detalle</button><div style="font-size:11px;color:var(--green-600);font-weight:600;">● Activa</div></div></div>
+        <div class="project-card"><div class="project-img-placeholder">🧘</div><div class="project-body"><div class="project-tag">Clases Grupales</div><div class="project-title">Sala Yoga / Pilates</div><div class="project-desc">Capacidad: 25 personas. Próxima clase: 6 PM.</div></div><div class="project-footer"><button class="btn-outline">Ver detalle</button><div style="font-size:11px;color:var(--green-600);font-weight:600;">● Activa</div></div></div>
+        <div class="project-card"><div class="project-img-placeholder">🏊</div><div class="project-body"><div class="project-tag">Área Acuática</div><div class="project-title">Piscina</div><div class="project-desc">En mantenimiento hasta el viernes. Temperatura: 28°C.</div></div><div class="project-footer"><button class="btn-outline">Ver detalle</button><div style="font-size:11px;color:var(--orange-600);font-weight:600;">● Mantenimiento</div></div></div>
+        <div class="project-card"><div class="project-img-placeholder">🚴</div><div class="project-body"><div class="project-tag">Cardio</div><div class="project-title">Sala Spinning</div><div class="project-desc">30 bicicletas. Próxima clase: Sáb 7 AM con Carlos.</div></div><div class="project-footer"><button class="btn-outline">Ver detalle</button><div style="font-size:11px;color:var(--green-600);font-weight:600;">● Activa</div></div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ TABLES ══ -->
+  <div class="content page tables-page" id="page-tables">
+    <div class="card">
+      <div class="card-header-gradient"><h3>Directorio de Miembros</h3></div>
+      <div style="overflow-x:auto;">
+        <table class="data-table">
+          <thead><tr><th>Miembro</th><th>Plan / Disciplina</th><th>Estado</th><th>Inscrito</th><th></th></tr></thead>
+          <tbody id="authors-table-body"></tbody>
+        </table>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header-gradient"><h3>Programas & Instructores</h3></div>
+      <div style="overflow-x:auto;">
+        <table class="data-table">
+          <thead><tr><th>Programa</th><th>Instructores</th><th>Presupuesto</th><th>Avance</th><th></th></tr></thead>
+          <tbody id="projects-table-body-2"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ NOTIFICATIONS ══ -->
+  <div class="content page" id="page-notifications">
+    <div class="notif-page">
+      <div class="card" style="margin-bottom:20px;">
+        <div class="card-header"><div style="font-size:15px;font-weight:700;">Alertas del Sistema</div></div>
+        <div class="card-body" id="alerts-container"></div>
+      </div>
+      <div class="card">
+        <div class="card-header"><div style="font-size:15px;font-weight:700;">Alertas con Ícono</div></div>
+        <div class="card-body" id="alerts-icon-container"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ SIGN IN ══ -->
+  <div class="page" id="page-signin" style="display:none;">
+    <div class="auth-page">
+      <div class="auth-form-side">
+        <div class="auth-form-inner">
+          <div class="auth-title">Bienvenido 💪</div>
+          <div class="auth-subtitle">Ingresa tus credenciales para acceder al panel.</div>
+          <div class="form-group"><label class="form-label">Correo electrónico</label><input class="form-input" type="email" placeholder="admin@.co"/></div>
+          <div class="form-group"><label class="form-label">Contraseña</label><input class="form-input" type="password" placeholder="••••••••"/></div>
+          <div class="checkbox-row" style="margin:8px 0 4px;"><input type="checkbox" id="terms" style="accent-color:#e94560;"/><label for="terms">Acepto los <a href="#">Términos y Condiciones</a></label></div>
+          <button class="btn-primary">Iniciar Sesión</button>
+          <div class="form-row"><div></div><a href="#" class="link-sm">¿Olvidaste tu contraseña?</a></div>
+          <div class="auth-footer">¿No tienes cuenta? <a href="#" onclick="navigate('signup',null);return false;">Regístrate</a></div>
+        </div>
+      </div>
+      <div class="auth-img-side">
+        <div class="auth-img-pattern"></div>
+        <div class="auth-img-text">
+          <h2>Gym Analytics Admin</h2>
+          <p>Gestiona tu gimnasio desde un solo lugar. Miembros, clases, pagos y más.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ SIGN UP (registra miembros en la DB) ══ -->
+  <div class="page" id="page-signup" style="display:none;">
+    <div class="auth-page">
+      <div class="auth-form-side">
+        <div class="auth-form-inner">
+          <div class="auth-title">Registrar miembro</div>
+          <div class="auth-subtitle">Completa los datos para sumar un nuevo miembro al gimnasio.</div>
+          <form id="signupForm" novalidate>
+            <div class="form-group"><label class="form-label" for="signupName">Nombre completo</label><input class="form-input" type="text" id="signupName" placeholder="Tu nombre" required/></div>
+            <div class="form-group"><label class="form-label" for="signupEmail">Correo electrónico</label><input class="form-input" type="email" id="signupEmail" placeholder="correo@gymanalytics.co" required/></div>
+            <div class="form-group" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+              <div><label class="form-label" for="signupPlan">Plan</label>
+                <select class="form-input" id="signupPlan">
+                  <option value="Básico">Básico</option>
+                  <option value="Premium" selected>Premium</option>
+                </select>
+              </div>
+              <div><label class="form-label" for="signupActivity">Disciplina</label>
+                <select class="form-input" id="signupActivity">
+                  <option>CrossFit</option>
+                  <option>Pesas</option>
+                  <option>Spinning</option>
+                  <option selected>Yoga</option>
+                  <option>Pilates</option>
+                  <option>Cardio</option>
+                </select>
+              </div>
+            </div>
+            <div class="checkbox-row" style="margin:8px 0 4px;"><input type="checkbox" id="terms2" style="accent-color:#e94560;" checked/><label for="terms2">Acepto los <a href="#">Términos y Condiciones</a></label></div>
+            <button class="btn-primary" type="submit" style="margin-top:12px;">Registrarse</button>
+            <div class="form-feedback" id="signupFeedback"></div>
+          </form>
+          <div class="auth-footer" style="margin-top:16px;">¿Ya tienes cuenta? <a href="#" onclick="navigate('signin',null);return false;">Inicia sesión</a></div>
+        </div>
+      </div>
+      <div class="auth-img-side">
+        <div class="auth-img-pattern"></div>
+        <div class="auth-img-text">
+          <h2>Únete a Gym Analytics</h2>
+          <p>El panel administrativo más completo para gestionar tu gimnasio.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  </div>
+
+  <footer class="footer" id="main-footer">
+    <span>© 2025 Gym Analytics — Panel Administrativo <span class="heart">♥</span> Bogotá, Colombia</span>
+    <div class="footer-links">
+      <a href="#">Soporte</a>
+      <a href="#">Documentación</a>
+      <a href="#">Términos</a>
+    </div>
+  </footer>
+</div>
+
+<!-- FAB -->
+<button class="fab" id="settingsFab" onclick="document.getElementById('configPanel').classList.toggle('open')" aria-label="Configuración">
+  <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><circle cx="12" cy="12" r="3"/></svg>
+</button>
+
+<!-- CONFIGURATOR -->
+<aside class="config-panel" id="configPanel">
+  <div class="config-header">
+    <div><div class="config-title">Configuración</div><div class="config-sub">Personaliza el panel.</div></div>
+    <button class="icon-btn" onclick="document.getElementById('configPanel').classList.remove('open')" aria-label="Cerrar">
+      <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+    </button>
+  </div>
+  <div class="config-section">
+    <div class="config-section-title">Color del Menú</div>
+    <div class="color-swatches">
+      <div class="swatch selected" style="background:#1a1a2e;" onclick="setSidenavColor(this,'#1a1a2e','#16213e')" data-tooltip="Oscuro"></div>
+      <div class="swatch" style="background:#e94560;" onclick="setSidenavColor(this,'#c0392b','#e94560')" data-tooltip="Rojo"></div>
+      <div class="swatch" style="background:#16a34a;" onclick="setSidenavColor(this,'#14532d','#16a34a')" data-tooltip="Verde"></div>
+      <div class="swatch" style="background:#0891b2;" onclick="setSidenavColor(this,'#0e7490','#0891b2')" data-tooltip="Azul"></div>
+      <div class="swatch" style="background:#d97706;" onclick="setSidenavColor(this,'#92400e','#d97706')" data-tooltip="Naranja"></div>
+    </div>
+  </div>
+  <div class="config-section" style="border-top:1px solid var(--gray-100);padding-top:16px;">
+    <div class="config-section-title">Tipo de Menú</div>
+    <div class="config-btn-group">
+      <button class="config-btn active" data-theme="dark" onclick="setSidenavType(this,'dark')">Oscuro</button>
+      <button class="config-btn" data-theme="light" onclick="setSidenavType(this,'light')">Claro</button>
+    </div>
+  </div>
+  <div class="config-section" style="border-top:1px solid var(--gray-100);padding-top:4px;">
+    <div class="config-toggle-row">
+      <span class="config-toggle-label">Navbar fija</span>
+      <label class="switch"><input type="checkbox" onchange="toggleFixedNavbar(this.checked)"/><span class="switch-track"></span><span class="switch-thumb"></span></label>
+    </div>
+  </div>
+</aside>
+
+<!-- Modal: editar / eliminar miembro -->
+<div class="modal-backdrop" id="editModal" role="dialog" aria-modal="true" aria-labelledby="editModalTitle">
+  <div class="modal-box">
+    <h3 id="editModalTitle">Editar miembro</h3>
+    <form id="editForm" novalidate>
+      <div class="form-group"><label class="form-label" for="editName">Nombre completo</label><input class="form-input" type="text" id="editName" maxlength="120" required/></div>
+      <div class="form-group"><label class="form-label" for="editEmail">Correo electrónico</label><input class="form-input" type="email" id="editEmail" maxlength="160" required/></div>
+      <div class="form-group" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+        <div><label class="form-label" for="editPlan">Plan</label>
+          <select class="form-input" id="editPlan"><option value="Básico">Básico</option><option value="Premium">Premium</option></select>
+        </div>
+        <div><label class="form-label" for="editActivity">Disciplina</label>
+          <select class="form-input" id="editActivity"><option>CrossFit</option><option>Pesas</option><option>Spinning</option><option>Yoga</option><option>Pilates</option><option>Cardio</option></select>
+        </div>
+      </div>
+      <div class="form-group"><label class="form-label" for="editActive">Estado</label>
+        <select class="form-input" id="editActive"><option value="true">Activo</option><option value="false">Inactivo</option></select>
+      </div>
+      <div class="form-feedback" id="editFeedback"></div>
+      <div class="modal-actions">
+        <button type="button" class="btn-danger" id="editDelete">Eliminar</button>
+        <span style="flex:1"></span>
+        <button type="button" class="btn-border" id="editCancel">Cancelar</button>
+        <button type="submit" class="btn-dark">Guardar</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+// ── API SIMULADA (solo para la vista previa) ──────────────────
+// Reemplaza a frontend/api.js: mismos métodos, pero los datos viven en el navegador.
+// Replica las reglas del backend: email único (409), validación y 404.
+(function () {
+  const KEY = 'gympro-preview-v1';
+  const PALETTE = ['#e94560', '#0891b2', '#059669', '#d97706', '#7c3aed', '#be123c'];
+  const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
+  const INVALID = 'Datos inválidos: revisa el nombre y que el correo tenga formato nombre@dominio.com';
+
+  const SEED = {
+    members: [
+      { id: 1, initials: 'LC', color: '#e94560', name: 'Laura Castro',    email: 'laura@gmail.com',  plan: ['Premium', 'CrossFit'], active: true,  date: '12/01/25' },
+      { id: 2, initials: 'JR', color: '#0891b2', name: 'Juan Rodríguez',  email: 'juan@gmail.com',   plan: ['Básico',  'Pesas'],    active: true,  date: '03/03/25' },
+      { id: 3, initials: 'AM', color: '#059669', name: 'Andrés Mejía',    email: 'andres@gmail.com', plan: ['Premium', 'Spinning'], active: false, date: '18/11/24' },
+      { id: 4, initials: 'VG', color: '#d97706', name: 'Valentina Gómez', email: 'vale@gmail.com',   plan: ['Premium', 'Yoga'],     active: true,  date: '05/02/25' },
+      { id: 5, initials: 'DR', color: '#7c3aed', name: 'Diego Ruiz',      email: 'diego@gmail.com',  plan: ['Básico',  'Cardio'],   active: false, date: '22/09/24' },
+      { id: 6, initials: 'SM', color: '#be123c', name: 'Sofía Martínez',  email: 'sofia@gmail.com',  plan: ['Premium', 'Pilates'],  active: true,  date: '30/04/25' },
+    ],
+    programs: [
+      { id: 1, logo: 'CF', color: '#e94560', name: 'CrossFit Élite',    members: ['A', 'B', 'C'], budget: '$2,800,000', completion: 80 },
+      { id: 2, logo: 'YO', color: '#059669', name: 'Yoga & Meditación', members: ['D', 'E'],      budget: '$950,000',   completion: 60 },
+      { id: 3, logo: 'SP', color: '#0891b2', name: 'Spinning Pro',      members: ['F', 'G', 'H'], budget: '$1,200,000', completion: 100 },
+      { id: 4, logo: 'PL', color: '#7c3aed', name: 'Pilates Reforma',   members: ['I', 'J'],      budget: '$800,000',   completion: 45 },
+      { id: 5, logo: 'BO', color: '#d97706', name: 'Boxeo Funcional',   members: ['K'],           budget: '$1,500,000', completion: 30 },
+      { id: 6, logo: 'NA', color: '#0891b2', name: 'Natación Adultos',  members: ['L', 'M'],      budget: 'No asignado', completion: 10 },
+    ],
+  };
+
+  const clone = (o) => JSON.parse(JSON.stringify(o));
+
+  function load() {
+    try {
+      const raw = localStorage.getItem(KEY);
+      if (raw) return JSON.parse(raw);
+    } catch (_) { /* sin almacenamiento: se trabaja en memoria */ }
+    return clone(SEED);
+  }
+  const db = load();
+  function save() {
+    try { localStorage.setItem(KEY, JSON.stringify(db)); } catch (_) { /* ignorar */ }
+  }
+
+  const nextId = (list) => list.reduce((mx, x) => Math.max(mx, x.id), 0) + 1;
+  const pad = (n) => String(n).padStart(2, '0');
+  const today = () => { const d = new Date(); return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${pad(d.getFullYear() % 100)}`; };
+  const initialsFrom = (name) => {
+    const parts = name.trim().split(/\s+/).filter(Boolean);
+    if (!parts.length) return '??';
+    return (parts.length === 1 ? parts[0].slice(0, 2) : parts[0][0] + parts[1][0]).toUpperCase();
+  };
+  const emailTaken = (email, exceptId) => db.members.some((m) => m.email === email && m.id !== exceptId);
+  const reply = (v) => new Promise((resolve) => setTimeout(() => resolve(v === undefined ? v : clone(v)), 60));
+  const fail = (msg) => new Promise((_, reject) => setTimeout(() => reject(new Error(msg)), 60));
+
+  window.api = {
+    members: {
+      list: (q = '') => {
+        const s = q.trim().toLowerCase();
+        const list = s ? db.members.filter((m) => m.name.toLowerCase().includes(s) || m.email.toLowerCase().includes(s)) : db.members;
+        return reply([...list].sort((a, b) => a.id - b.id));
+      },
+      create: (data) => {
+        const name = String(data.name || '').trim();
+        const email = String(data.email || '').trim().toLowerCase();
+        if (!name || name.length > 120 || !EMAIL_RE.test(email) || email.length > 160) return fail(INVALID);
+        if (emailTaken(email)) return fail('Ya existe un miembro con ese email');
+        const plan = Array.isArray(data.plan) && data.plan.length ? data.plan : ['Básico', 'General'];
+        const member = {
+          id: nextId(db.members),
+          initials: initialsFrom(name),
+          color: PALETTE[db.members.length % PALETTE.length],
+          name, email,
+          plan: [plan[0] || 'Básico', plan[1] || 'General'],
+          active: data.active !== false,
+          date: today(),
+        };
+        db.members.push(member);
+        save();
+        return reply(member);
+      },
+      update: (id, data) => {
+        const m = db.members.find((x) => x.id === id);
+        if (!m) return fail('Miembro no encontrado');
+        if (data.name !== undefined) {
+          const name = String(data.name).trim();
+          if (!name) return fail(INVALID);
+          m.name = name;
+          m.initials = initialsFrom(name);
+        }
+        if (data.email !== undefined) {
+          const email = String(data.email).trim().toLowerCase();
+          if (!EMAIL_RE.test(email)) return fail(INVALID);
+          if (emailTaken(email, id)) return fail('Ya existe un miembro con ese email');
+          m.email = email;
+        }
+        if (Array.isArray(data.plan) && data.plan.length) {
+          m.plan = [data.plan[0], data.plan[1] !== undefined ? data.plan[1] : m.plan[1]];
+        }
+        if (data.active !== undefined) m.active = !!data.active;
+        save();
+        return reply(m);
+      },
+      remove: (id) => {
+        const i = db.members.findIndex((x) => x.id === id);
+        if (i < 0) return fail('Miembro no encontrado');
+        db.members.splice(i, 1);
+        save();
+        return reply(null);
+      },
+    },
+    programs: {
+      list: () => reply([...db.programs].sort((a, b) => a.id - b.id)),
+      create: (data) => {
+        const name = String(data.name || '').trim();
+        if (!name) return fail('Datos inválidos: el programa necesita un nombre');
+        const p = {
+          id: nextId(db.programs),
+          logo: String(data.logo || name.slice(0, 2)).toUpperCase(),
+          color: data.color || '#0891b2',
+          name,
+          members: data.members || [],
+          budget: data.budget || 'No asignado',
+          completion: Math.min(100, Math.max(0, Number(data.completion) || 0)),
+        };
+        db.programs.push(p);
+        save();
+        return reply(p);
+      },
+      update: (id, data) => {
+        const p = db.programs.find((x) => x.id === id);
+        if (!p) return fail('Programa no encontrado');
+        Object.keys(data).forEach((k) => { if (data[k] !== undefined && k in p && k !== 'id') p[k] = data[k]; });
+        p.completion = Math.min(100, Math.max(0, Number(p.completion) || 0));
+        save();
+        return reply(p);
+      },
+      remove: (id) => {
+        const i = db.programs.findIndex((x) => x.id === id);
+        if (i < 0) return fail('Programa no encontrado');
+        db.programs.splice(i, 1);
+        save();
+        return reply(null);
+      },
+    },
+    stats: {
+      get: () => {
+        const total = db.members.length;
+        const active = db.members.filter((m) => m.active).length;
+        const avg = db.programs.length ? db.programs.reduce((s, p) => s + p.completion, 0) / db.programs.length : 0;
+        return reply({
+          total_members: total,
+          active_members: active,
+          inactive_members: total - active,
+          total_programs: db.programs.length,
+          avg_completion: Math.round(avg * 10) / 10,
+        });
+      },
+    },
+  };
+})();
+
+</script>
+<script>
+// Aplica el tema guardado antes de pintar nada (evita el parpadeo al recargar).
+(function () {
+  try {
+    const saved = JSON.parse(localStorage.getItem('gympro-settings') || '{}');
+    if (saved.theme === 'light') document.body.classList.replace('theme-dark', 'theme-light');
+  } catch (_) { /* sin almacenamiento: tema por defecto (oscuro) */ }
+})();
+
+// ── HELPERS DE SEGURIDAD ──────────────────────────────────────
+// Todo dato que viene del backend (nombres, emails...) debe pasar por aquí
+// antes de insertarse con innerHTML, para evitar XSS almacenado.
+function esc(value) {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+function safeColor(c, fallback = '#0891b2') {
+  return /^#[0-9a-fA-F]{6}$/.test(c || '') ? c : fallback;
+}
+
+// ── DATA (cargada desde el backend) ──────────────────────────
+let membersData = [];
+let programsData = [];
+
+const actividadData = [
+  {icon:'💪',title:'Nueva inscripción Premium — Laura Castro',desc:'HOY 8:15 AM'},
+  {icon:'🔄',title:'Renovación plan — Juan Rodríguez',desc:'HOY 7:40 AM'},
+  {icon:'🏆',title:'100 asistencias — Valentina Gómez',desc:'AYER 6:30 PM'},
+  {icon:'⚠️',title:'Membresía vencida — Diego Ruiz',desc:'AYER 12:00 PM'},
+  {icon:'💳',title:'Pago recibido $280,000 — Sofía Martínez',desc:'22 MAY 9:10 AM'},
+  {icon:'📋',title:'Nueva clase: Spinning Sáb 7AM',desc:'21 MAY'},
+];
+
+const memberColors=['#e94560','#0891b2','#059669','#d97706'];
+
+// ── CHART DATA ────────────────────────────────────────────────
+const chartData = {
+  users: {
+    semanal: {
+      data:[142,198,176,231,189,214,162],
+      cats:['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'],
+      desc:'Visitas esta semana por día',
+      footer:'actualizado hace 5 min'
+    },
+    mensual: {
+      data:[1820,2100,1960,2340,2210,2580,2430,2700,2560,2890,2740,3010,2950,3200,3100,3380,3210,3460,3310,3580,3450,3700,3550,3820,3680,3940,3800,4060,3920,4200],
+      cats:Array.from({length:30},(_,i)=>`${i+1}`),
+      desc:'Asistencias este mes por día',
+      footer:'vista mensual'
+    }
+  },
+  sales: {
+    diario: {
+      data:[1.2,0.9,1.5,1.1,1.8,2.1,1.4,1.7,1.3,2.0,1.6,1.9,1.5,2.2,1.8,2.4,2.0,2.6,2.2,2.8,2.4,3.0,2.6,3.2,2.8,3.4,3.0,3.6,3.2,3.8],
+      cats:Array.from({length:30},(_,i)=>`${i+1}`),
+      desc:'Ingresos diarios (millones COP)',
+      footer:'actualizado hace 4 min'
+    },
+    mensual: {
+      data:[42,38,51,47,55,62,58,66,61,70,65,74],
+      cats:['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'],
+      desc:'Ingresos mensuales (millones COP)',
+      footer:'vista mensual'
+    },
+    anual: {
+      data:[320,410,480,540,590,680],
+      cats:['2019','2020','2021','2022','2023','2024'],
+      desc:'Ingresos anuales (millones COP)',
+      footer:'vista anual'
+    }
+  }
+};
+
+// ── CHART INSTANCES ───────────────────────────────────────────
+let chartUsers = null, chartSales = null, chartTasks = null;
+
+const baseOpts = {
+  chart:{toolbar:{show:false}},
+  grid:{show:false,padding:{top:0,right:4,bottom:0,left:4}},
+  dataLabels:{enabled:false},
+  legend:{show:false},
+  get tooltip(){ return {theme: currentTheme()}; },  // claro/oscuro según el tema activo
+};
+
+function buildUsersChart(period) {
+  const d = chartData.users[period];
+  document.getElementById('desc-users').textContent = d.desc;
+  document.getElementById('footer-users').textContent = d.footer;
+  const opts = {
+    ...baseOpts,
+    chart:{...baseOpts.chart,type:'bar',height:160,animations:{speed:400}},
+    series:[{name:'Usuarios',data:d.data}],
+    colors:['#e94560'],
+    plotOptions:{bar:{columnWidth: d.data.length > 15 ? '70%' : '45%',borderRadius:3}},
+    xaxis:{categories:d.cats,axisBorder:{show:false},axisTicks:{show:false},labels:{style:{fontSize:'10px',colors:Array(d.cats.length).fill('#9ca3af')},rotate:0}},
+    yaxis:{show:false},
+  };
+  if(chartUsers){chartUsers.destroy();}
+  chartUsers = new ApexCharts(document.getElementById('chart-users'), opts);
+  chartUsers.render();
+}
+
+function buildSalesChart(period) {
+  const d = chartData.sales[period];
+  document.getElementById('desc-sales').textContent = d.desc;
+  document.getElementById('footer-sales').textContent = d.footer;
+  const opts = {
+    ...baseOpts,
+    chart:{...baseOpts.chart,type:'line',height:160,animations:{speed:400}},
+    series:[{name:'Ventas (M)',data:d.data}],
+    colors:['#0891b2'],
+    stroke:{curve:'smooth',width:3,lineCap:'round'},
+    markers:{size: d.data.length <= 12 ? 4 : 0,strokeWidth:0,hover:{size:6}},
+    xaxis:{categories:d.cats,axisBorder:{show:false},axisTicks:{show:false},labels:{style:{fontSize:'10px',colors:Array(d.cats.length).fill('#9ca3af')},rotate:0}},
+    yaxis:{show:false},
+  };
+  if(chartSales){chartSales.destroy();}
+  chartSales = new ApexCharts(document.getElementById('chart-sales'), opts);
+  chartSales.render();
+}
+
+function switchPeriod(chartId, period, btn) {
+  btn.closest('.period-toggle').querySelectorAll('.period-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  if(chartId === 'users') buildUsersChart(period);
+  else if(chartId === 'sales') buildSalesChart(period);
+}
+
+function initCharts() {
+  buildUsersChart('semanal');
+  buildSalesChart('diario');
+  chartTasks = new ApexCharts(document.getElementById('chart-tasks'), {
+    ...baseOpts,
+    chart:{...baseOpts.chart,type:'line',height:160},
+    series:[{name:'Clases',data:[18,22,19,25,28,24,30,27,32,29,35,31,38,34,40,36,42,38,44,40,46,42,48,44,50,46,52,48,54,50]}],
+    colors:['#059669'],
+    stroke:{curve:'smooth',width:3,lineCap:'round'},
+    markers:{size:0,hover:{size:5}},
+    xaxis:{categories:Array.from({length:30},(_,i)=>`${i+1}`),axisBorder:{show:false},axisTicks:{show:false},labels:{style:{fontSize:'10px',colors:Array(30).fill('#9ca3af')}}},
+    yaxis:{show:false},
+  });
+  chartTasks.render();
+}
+
+// ── RENDER TABLES ─────────────────────────────────────────────
+function renderProgramsTable(tbodyId) {
+  const tbody = document.getElementById(tbodyId);
+  if (!tbody) return;
+  tbody.innerHTML = programsData.map(p => `
+    <tr>
+      <td><div class="tbl-company">
+        <div style="width:30px;height:30px;border-radius:6px;background:${safeColor(p.color)};display:grid;place-items:center;font-size:11px;font-weight:700;color:white;">${esc(p.logo)}</div>
+        ${esc(p.name)}
+      </div></td>
+      <td><div class="member-stack">${p.members.map((m,i)=>`<div class="member-placeholder" style="background:${memberColors[i%memberColors.length]}">${esc(m)}</div>`).join('')}</div></td>
+      <td>${esc(p.budget)}</td>
+      <td><div class="progress-bar-wrap">
+        <span class="progress-pct">${Number(p.completion) || 0}%</span>
+        <div class="progress-bar"><div class="progress-bar-fill${p.completion===100?' done':''}" style="width:${Number(p.completion) || 0}%"></div></div>
+      </div></td>
+    </tr>`).join('');
+}
+
+function renderMembersTable(list = membersData) {
+  const tbody = document.getElementById('authors-table-body');
+  if (!tbody) return;
+  if (list.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="5" style="text-align:center;padding:24px;color:var(--gray-400);font-size:13px;">Sin resultados</td></tr>`;
+    return;
+  }
+  tbody.innerHTML = list.map(m => `
+    <tr>
+      <td><div class="author-cell">
+        <div style="width:36px;height:36px;border-radius:8px;background:${safeColor(m.color)};display:grid;place-items:center;font-size:13px;font-weight:700;color:white;flex-shrink:0;">${esc(m.initials)}</div>
+        <div><div class="author-name">${esc(m.name)}</div><div class="author-email">${esc(m.email)}</div></div>
+      </div></td>
+      <td><div class="job-title">${esc(m.plan[0])}</div><div class="job-dept">${esc(m.plan[1] || '')}</div></td>
+      <td><span class="chip ${m.active ? (m.plan[0]==='Premium'?'premium':'basic') : 'inactive'}">${m.active ? esc((m.plan[0] || '').toUpperCase()) : 'INACTIVO'}</span></td>
+      <td>${esc(m.date)}</td>
+      <td class="tbl-actions"><a href="#" data-member-id="${Number(m.id)}">Editar</a></td>
+    </tr>`).join('');
+}
+
+function renderActividad() {
+  document.getElementById('orders-timeline').innerHTML = actividadData.map(o => `
+    <div class="timeline-item">
+      <div class="timeline-icon">${o.icon}</div>
+      <div class="timeline-body">
+        <div class="timeline-title">${o.title}</div>
+        <div class="timeline-desc">${o.desc}</div>
+      </div>
+    </div>`).join('');
+}
+
+function renderAlerts() {
+  const alerts = [
+    {color:'green',text:'3 membresías renovadas hoy. ¡Excelente retención!'},
+    {color:'orange',text:'5 membresías vencen esta semana. Considera enviar recordatorios.'},
+    {color:'red',text:'La piscina está en mantenimiento. Notifica a los miembros afectados.'},
+    {color:'gray',text:'Respaldo automático del sistema completado exitosamente.'},
+  ];
+  ['alerts-container','alerts-icon-container'].forEach((cid, withIcon) => {
+    document.getElementById(cid).innerHTML = alerts.map((a,i) => `
+      <div class="alert ${a.color}" id="${cid}-${i}">
+        ${withIcon ? `<svg class="alert-icon" width="20" height="20" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>` : ''}
+        <span>${a.text}</span>
+        <button class="alert-close" onclick="this.parentElement.style.display='none'" aria-label="Cerrar">&times;</button>
+      </div>`).join('');
+  });
+}
+
+// ── DATA LOADERS (backend) ────────────────────────────────────
+async function loadMembers() {
+  try {
+    membersData = await api.members.list();
+    refreshMembersView();
+    await loadStats();
+  } catch (e) {
+    console.error('Error cargando miembros:', e);
+  }
+}
+
+async function loadPrograms() {
+  try {
+    programsData = await api.programs.list();
+    renderProgramsTable('projects-table-body');
+    renderProgramsTable('projects-table-body-2');
+  } catch (e) {
+    console.error('Error cargando programas:', e);
+  }
+}
+
+// Miembros activos: viene de /api/stats; si falla, se calcula con la lista local.
+async function loadStats() {
+  const el = document.getElementById('stat-active-members');
+  if (!el) return;
+  try {
+    const stats = await api.stats.get();
+    el.textContent = stats.active_members.toLocaleString('es-CO');
+  } catch (e) {
+    console.error('Error cargando stats:', e);
+    el.textContent = membersData.filter(m => m.active).length.toLocaleString('es-CO');
+  }
+}
+
+// ── SEARCH ────────────────────────────────────────────────────
+function filteredMembers() {
+  const input = document.getElementById('searchInput');
+  const q = input ? input.value.toLowerCase().trim() : '';
+  if (!q) return membersData;
+  return membersData.filter(m =>
+    m.name.toLowerCase().includes(q) ||
+    m.email.toLowerCase().includes(q) ||
+    (m.plan[0] || '').toLowerCase().includes(q) ||
+    (m.plan[1] || '').toLowerCase().includes(q)
+  );
+}
+
+// Re-pinta la tabla respetando el texto del buscador (útil tras editar/eliminar).
+function refreshMembersView() {
+  renderMembersTable(filteredMembers());
+}
+
+function attachSearch() {
+  const input = document.getElementById('searchInput');
+  if (!input) return;
+  input.addEventListener('input', () => {
+    refreshMembersView();
+    if (input.value.trim() && document.getElementById('page-tables').style.display === 'none') {
+      navigate('tables', null);
+    }
+  });
+}
+
+// ── EDITAR / ELIMINAR MIEMBRO ─────────────────────────────────
+let editingMemberId = null;
+
+function openEditModal(id) {
+  const m = membersData.find(x => x.id === id);
+  if (!m) return;
+  editingMemberId = id;
+  document.getElementById('editName').value = m.name;
+  document.getElementById('editEmail').value = m.email;
+  document.getElementById('editPlan').value = m.plan[0] || 'Básico';
+
+  // Si la disciplina guardada no está en la lista, se agrega para no perderla al guardar.
+  const actSel = document.getElementById('editActivity');
+  const activity = m.plan[1] || '';
+  if (activity && ![...actSel.options].some(o => o.value === activity)) {
+    actSel.add(new Option(activity, activity));
+  }
+  actSel.value = activity || actSel.options[0].value;
+
+  document.getElementById('editActive').value = m.active ? 'true' : 'false';
+  const fb = document.getElementById('editFeedback');
+  fb.className = 'form-feedback';
+  fb.textContent = '';
+  document.getElementById('editModal').classList.add('open');
+  document.getElementById('editName').focus();
+}
+
+function closeEditModal() {
+  document.getElementById('editModal').classList.remove('open');
+  editingMemberId = null;
+}
+
+function attachEditModal() {
+  const tbody = document.getElementById('authors-table-body');
+  const modal = document.getElementById('editModal');
+  const form = document.getElementById('editForm');
+  const fb = document.getElementById('editFeedback');
+  if (!tbody || !modal || !form) return;
+
+  // Delegación de eventos: funciona aunque la tabla se vuelva a pintar.
+  tbody.addEventListener('click', (e) => {
+    const link = e.target.closest('a[data-member-id]');
+    if (!link) return;
+    e.preventDefault();
+    openEditModal(Number(link.dataset.memberId));
+  });
+
+  modal.addEventListener('click', (e) => { if (e.target === modal) closeEditModal(); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeEditModal(); });
+  document.getElementById('editCancel').addEventListener('click', closeEditModal);
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (editingMemberId === null) return;
+    const name = document.getElementById('editName').value.trim();
+    const email = document.getElementById('editEmail').value.trim();
+    if (!name || !email) {
+      fb.className = 'form-feedback err';
+      fb.textContent = 'Completa nombre y email.';
+      return;
+    }
+    try {
+      await api.members.update(editingMemberId, {
+        name,
+        email,
+        plan: [document.getElementById('editPlan').value, document.getElementById('editActivity').value],
+        active: document.getElementById('editActive').value === 'true',
+      });
+      closeEditModal();
+      await loadMembers();
+    } catch (err) {
+      fb.className = 'form-feedback err';
+      fb.textContent = err.message || 'Error al guardar los cambios.';
+    }
+  });
+
+  document.getElementById('editDelete').addEventListener('click', async () => {
+    if (editingMemberId === null) return;
+    const m = membersData.find(x => x.id === editingMemberId);
+    if (!confirm(`¿Eliminar a ${m ? m.name : 'este miembro'}? Esta acción no se puede deshacer.`)) return;
+    try {
+      await api.members.remove(editingMemberId);
+      closeEditModal();
+      await loadMembers();
+    } catch (err) {
+      fb.className = 'form-feedback err';
+      fb.textContent = err.message || 'Error al eliminar el miembro.';
+    }
+  });
+}
+
+// ── SIGN UP (crea miembro en la DB) ───────────────────────────
+function attachSignupForm() {
+  const form = document.getElementById('signupForm');
+  if (!form) return;
+  const feedback = document.getElementById('signupFeedback');
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    feedback.className = 'form-feedback';
+    feedback.textContent = '';
+
+    const name = document.getElementById('signupName').value.trim();
+    const email = document.getElementById('signupEmail').value.trim();
+    const plan = document.getElementById('signupPlan').value;
+    const activity = document.getElementById('signupActivity').value;
+
+    if (!name || !email) {
+      feedback.className = 'form-feedback err';
+      feedback.textContent = 'Completa nombre y email.';
+      return;
+    }
+
+    try {
+      await api.members.create({
+        name,
+        email,
+        plan: [plan, activity],
+        active: true,
+      });
+      feedback.className = 'form-feedback ok';
+      feedback.textContent = '✓ Miembro registrado correctamente.';
+      form.reset();
+      await loadMembers();
+      setTimeout(() => navigate('tables', null), 800);
+    } catch (err) {
+      feedback.className = 'form-feedback err';
+      feedback.textContent = err.message || 'Error al registrar miembro.';
+    }
+  });
+}
+
+// ── NAVIGATION ────────────────────────────────────────────────
+const pages = {home:'Dashboard',profile:'Mi Perfil',tables:'Miembros',notifications:'Alertas',signin:'Iniciar Sesión',signup:'Registrarse'};
+function navigate(id, btn) {
+  document.querySelectorAll('.page').forEach(p=>{p.classList.remove('active');p.style.display='none';});
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  const pg = document.getElementById('page-'+id);
+  pg.style.display = 'block';
+  setTimeout(() => pg.classList.add('active'), 10);
+  if(btn) btn.classList.add('active');
+  const isAuth = id === 'signin' || id === 'signup';
+  document.getElementById('topbar').style.display = isAuth ? 'none' : 'flex';
+  document.getElementById('main-footer').style.display = isAuth ? 'none' : 'flex';
+  // Sin sesión iniciada (login / registro) no se pueden cambiar los ajustes.
+  const fab = document.getElementById('settingsFab');
+  const cfg = document.getElementById('configPanel');
+  if (fab) fab.style.display = isAuth ? 'none' : '';
+  if (cfg) { if (isAuth) cfg.classList.remove('open'); cfg.style.display = isAuth ? 'none' : ''; }
+  document.getElementById('breadcrumb').innerHTML = `gympro / <span>${id}</span>`;
+  document.getElementById('topbar-title').textContent = pages[id] || id;
+}
+
+// ── CONFIGURADOR (tema + color del menú) ─────────────────────
+const SETTINGS_KEY = 'gympro-settings';
+
+function currentTheme() {
+  return document.body.classList.contains('theme-light') ? 'light' : 'dark';
+}
+function saveSettings(patch) {
+  try {
+    const old = JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}');
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify({ ...old, ...patch }));
+  } catch (_) { /* ignorar */ }
+}
+
+// Oscuro = toda la interfaz oscura. Claro = interfaz clara con menú blanco y texto oscuro.
+function applyTheme(type, persist = true) {
+  const theme = type === 'light' ? 'light' : 'dark';
+  document.body.classList.toggle('theme-light', theme === 'light');
+  document.body.classList.toggle('theme-dark', theme === 'dark');
+  const sb = document.getElementById('sidebar');
+  sb.classList.remove('tinted');
+  sb.style.background = '';
+  document.querySelectorAll('.swatch').forEach((s, i) => s.classList.toggle('selected', theme === 'dark' && i === 0));
+  document.querySelectorAll('.config-btn').forEach(b => b.classList.toggle('active', b.dataset.theme === theme));
+  [chartUsers, chartSales, chartTasks].forEach(c => { if (c) c.updateOptions({ tooltip: { theme } }); });
+  if (persist) saveSettings({ theme, tint: null });
+}
+function setSidenavType(btn, type) { applyTheme(type); }
+
+// Un color de menú pinta el menú con ese degradado (texto blanco) en cualquiera de los dos temas.
+function setSidenavColor(el, dark, light) {
+  const swatches = [...document.querySelectorAll('.swatch')];
+  swatches.forEach(s => s.classList.remove('selected'));
+  el.classList.add('selected');
+  const sb = document.getElementById('sidebar');
+  sb.classList.add('tinted');
+  sb.style.background = `linear-gradient(195deg,${light},${dark})`;
+  saveSettings({ tint: swatches.indexOf(el) });
+}
+
+function restoreSettings() {
+  let saved = {};
+  try { saved = JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}'); } catch (_) { /* ignorar */ }
+  applyTheme(saved.theme, false);
+  if (Number.isInteger(saved.tint)) {
+    const sw = document.querySelectorAll('.swatch')[saved.tint];
+    if (sw) sw.click();
+  }
+}
+function toggleFixedNavbar(v) {
+  const tb = document.getElementById('topbar');
+  tb.style.position = v ? 'sticky' : 'relative';
+  tb.style.top = v ? '0' : '';
+}
+
+// ── INIT ──────────────────────────────────────────────────────
+document.addEventListener('DOMContentLoaded', async () => {
+  restoreSettings();
+  renderActividad();
+  renderAlerts();
+  initCharts();
+  await loadPrograms();
+  await loadMembers();
+  attachSearch();
+  attachEditModal();
+  attachSignupForm();
+  document.getElementById('page-home').style.display = 'block';
+});
+
+</script>
+<div class="preview-badge">Vista previa · datos simulados en tu navegador</div>
+</body>
+</html>

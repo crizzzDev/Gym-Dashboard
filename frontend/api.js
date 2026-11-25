@@ -11,7 +11,12 @@ async function _request(path, opts = {}) {
     let detail = `HTTP ${res.status}`;
     try {
       const body = await res.json();
-      if (body && body.detail) detail = body.detail;
+      if (res.status === 422) {
+        // FastAPI devuelve una lista de errores técnicos; mostramos un mensaje claro.
+        detail = 'Datos inválidos: revisa el nombre y que el correo tenga formato nombre@dominio.com';
+      } else if (body && typeof body.detail === 'string') {
+        detail = body.detail;
+      }
     } catch (_) { /* ignore */ }
     throw new Error(detail);
   }

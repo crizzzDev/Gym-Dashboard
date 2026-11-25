@@ -1,3 +1,26 @@
+// Aplica el tema guardado antes de pintar nada (evita el parpadeo al recargar).
+(function () {
+  try {
+    const saved = JSON.parse(localStorage.getItem('gympro-settings') || '{}');
+    if (saved.theme === 'light') document.body.classList.replace('theme-dark', 'theme-light');
+  } catch (_) { /* sin almacenamiento: tema por defecto (oscuro) */ }
+})();
+
+// ── HELPERS DE SEGURIDAD ──────────────────────────────────────
+// Todo dato que viene del backend (nombres, emails...) debe pasar por aquí
+// antes de insertarse con innerHTML, para evitar XSS almacenado.
+function esc(value) {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+function safeColor(c, fallback = '#0891b2') {
+  return /^#[0-9a-fA-F]{6}$/.test(c || '') ? c : fallback;
+}
+
 // ── DATA (cargada desde el backend) ──────────────────────────
 let membersData = [];
 let programsData = [];
@@ -59,7 +82,7 @@ const baseOpts = {
   grid:{show:false,padding:{top:0,right:4,bottom:0,left:4}},
   dataLabels:{enabled:false},
   legend:{show:false},
-  tooltip:{theme:'light'},
+  get tooltip(){ return {theme: currentTheme()}; },  // claro/oscuro según el tema activo
 };
 
 function buildUsersChart(period) {
@@ -129,14 +152,14 @@ function renderProgramsTable(tbodyId) {
   tbody.innerHTML = programsData.map(p => `
     <tr>
       <td><div class="tbl-company">
-        <div style="width:30px;height:30px;border-radius:6px;background:${p.color};display:grid;place-items:center;font-size:11px;font-weight:700;color:white;">${p.logo}</div>
-        ${p.name}
+        <div style="width:30px;height:30px;border-radius:6px;background:${safeColor(p.color)};display:grid;place-items:center;font-size:11px;font-weight:700;color:white;">${esc(p.logo)}</div>
+        ${esc(p.name)}
       </div></td>
-      <td><div class="member-stack">${p.members.map((m,i)=>`<div class="member-placeholder" style="background:${memberColors[i%memberColors.length]}">${m}</div>`).join('')}</div></td>
-      <td>${p.budget}</td>
+      <td><div class="member-stack">${p.members.map((m,i)=>`<div class="member-placeholder" style="background:${memberColors[i%memberColors.length]}">${esc(m)}</div>`).join('')}</div></td>
+      <td>${esc(p.budget)}</td>
       <td><div class="progress-bar-wrap">
-        <span class="progress-pct">${p.completion}%</span>
-        <div class="progress-bar"><div class="progress-bar-fill${p.completion===100?' done':''}" style="width:${p.completion}%"></div></div>
+        <span class="progress-pct">${Number(p.completion) || 0}%</span>
+        <div class="progress-bar"><div class="progress-bar-fill${p.completion===100?' done':''}" style="width:${Number(p.completion) || 0}%"></div></div>
       </div></td>
     </tr>`).join('');
 }
@@ -151,13 +174,13 @@ function renderMembersTable(list = membersData) {
   tbody.innerHTML = list.map(m => `
     <tr>
       <td><div class="author-cell">
-        <div style="width:36px;height:36px;border-radius:8px;background:${m.color};display:grid;place-items:center;font-size:13px;font-weight:700;color:white;flex-shrink:0;">${m.initials}</div>
-        <div><div class="author-name">${m.name}</div><div class="author-email">${m.email}</div></div>
+        <div style="width:36px;height:36px;border-radius:8px;background:${safeColor(m.color)};display:grid;place-items:center;font-size:13px;font-weight:700;color:white;flex-shrink:0;">${esc(m.initials)}</div>
+        <div><div class="author-name">${esc(m.name)}</div><div class="author-email">${esc(m.email)}</div></div>
       </div></td>
-      <td><div class="job-title">${m.plan[0]}</div><div class="job-dept">${m.plan[1] || ''}</div></td>
-      <td><span class="chip ${m.active ? (m.plan[0]==='Premium'?'premium':'basic') : 'inactive'}">${m.active ? m.plan[0].toUpperCase() : 'INACTIVO'}</span></td>
-      <td>${m.date}</td>
-      <td class="tbl-actions"><a href="#" data-member-id="${m.id}">Editar</a></td>
+      <td><div class="job-title">${esc(m.plan[0])}</div><div class="job-dept">${esc(m.plan[1] || '')}</div></td>
+      <td><span class="chip ${m.active ? (m.plan[0]==='Premium'?'premium':'basic') : 'inactive'}">${m.active ? esc((m.plan[0] || '').toUpperCase()) : 'INACTIVO'}</span></td>
+      <td>${esc(m.date)}</td>
+      <td class="tbl-actions"><a href="#" data-member-id="${Number(m.id)}">Editar</a></td>
     </tr>`).join('');
 }
 
@@ -193,8 +216,8 @@ function renderAlerts() {
 async function loadMembers() {
   try {
     membersData = await api.members.list();
-    renderMembersTable();
-    updateActiveMembersStat();
+    refreshMembersView();
+    await loadStats();
   } catch (e) {
     console.error('Error cargando miembros:', e);
   }
@@ -210,32 +233,135 @@ async function loadPrograms() {
   }
 }
 
-function updateActiveMembersStat() {
+// Miembros activos: viene de /api/stats; si falla, se calcula con la lista local.
+async function loadStats() {
   const el = document.getElementById('stat-active-members');
   if (!el) return;
-  const active = membersData.filter(m => m.active).length;
-  el.textContent = active.toLocaleString('es-CO');
+  try {
+    const stats = await api.stats.get();
+    el.textContent = stats.active_members.toLocaleString('es-CO');
+  } catch (e) {
+    console.error('Error cargando stats:', e);
+    el.textContent = membersData.filter(m => m.active).length.toLocaleString('es-CO');
+  }
 }
 
 // ── SEARCH ────────────────────────────────────────────────────
+function filteredMembers() {
+  const input = document.getElementById('searchInput');
+  const q = input ? input.value.toLowerCase().trim() : '';
+  if (!q) return membersData;
+  return membersData.filter(m =>
+    m.name.toLowerCase().includes(q) ||
+    m.email.toLowerCase().includes(q) ||
+    (m.plan[0] || '').toLowerCase().includes(q) ||
+    (m.plan[1] || '').toLowerCase().includes(q)
+  );
+}
+
+// Re-pinta la tabla respetando el texto del buscador (útil tras editar/eliminar).
+function refreshMembersView() {
+  renderMembersTable(filteredMembers());
+}
+
 function attachSearch() {
   const input = document.getElementById('searchInput');
   if (!input) return;
-  input.addEventListener('input', (e) => {
-    const q = e.target.value.toLowerCase().trim();
-    if (!q) {
-      renderMembersTable();
+  input.addEventListener('input', () => {
+    refreshMembersView();
+    if (input.value.trim() && document.getElementById('page-tables').style.display === 'none') {
+      navigate('tables', null);
+    }
+  });
+}
+
+// ── EDITAR / ELIMINAR MIEMBRO ─────────────────────────────────
+let editingMemberId = null;
+
+function openEditModal(id) {
+  const m = membersData.find(x => x.id === id);
+  if (!m) return;
+  editingMemberId = id;
+  document.getElementById('editName').value = m.name;
+  document.getElementById('editEmail').value = m.email;
+  document.getElementById('editPlan').value = m.plan[0] || 'Básico';
+
+  // Si la disciplina guardada no está en la lista, se agrega para no perderla al guardar.
+  const actSel = document.getElementById('editActivity');
+  const activity = m.plan[1] || '';
+  if (activity && ![...actSel.options].some(o => o.value === activity)) {
+    actSel.add(new Option(activity, activity));
+  }
+  actSel.value = activity || actSel.options[0].value;
+
+  document.getElementById('editActive').value = m.active ? 'true' : 'false';
+  const fb = document.getElementById('editFeedback');
+  fb.className = 'form-feedback';
+  fb.textContent = '';
+  document.getElementById('editModal').classList.add('open');
+  document.getElementById('editName').focus();
+}
+
+function closeEditModal() {
+  document.getElementById('editModal').classList.remove('open');
+  editingMemberId = null;
+}
+
+function attachEditModal() {
+  const tbody = document.getElementById('authors-table-body');
+  const modal = document.getElementById('editModal');
+  const form = document.getElementById('editForm');
+  const fb = document.getElementById('editFeedback');
+  if (!tbody || !modal || !form) return;
+
+  // Delegación de eventos: funciona aunque la tabla se vuelva a pintar.
+  tbody.addEventListener('click', (e) => {
+    const link = e.target.closest('a[data-member-id]');
+    if (!link) return;
+    e.preventDefault();
+    openEditModal(Number(link.dataset.memberId));
+  });
+
+  modal.addEventListener('click', (e) => { if (e.target === modal) closeEditModal(); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeEditModal(); });
+  document.getElementById('editCancel').addEventListener('click', closeEditModal);
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (editingMemberId === null) return;
+    const name = document.getElementById('editName').value.trim();
+    const email = document.getElementById('editEmail').value.trim();
+    if (!name || !email) {
+      fb.className = 'form-feedback err';
+      fb.textContent = 'Completa nombre y email.';
       return;
     }
-    const filtered = membersData.filter(m =>
-      m.name.toLowerCase().includes(q) ||
-      m.email.toLowerCase().includes(q) ||
-      (m.plan[0] || '').toLowerCase().includes(q) ||
-      (m.plan[1] || '').toLowerCase().includes(q)
-    );
-    renderMembersTable(filtered);
-    if (document.getElementById('page-tables').style.display === 'none') {
-      navigate('tables', null);
+    try {
+      await api.members.update(editingMemberId, {
+        name,
+        email,
+        plan: [document.getElementById('editPlan').value, document.getElementById('editActivity').value],
+        active: document.getElementById('editActive').value === 'true',
+      });
+      closeEditModal();
+      await loadMembers();
+    } catch (err) {
+      fb.className = 'form-feedback err';
+      fb.textContent = err.message || 'Error al guardar los cambios.';
+    }
+  });
+
+  document.getElementById('editDelete').addEventListener('click', async () => {
+    if (editingMemberId === null) return;
+    const m = membersData.find(x => x.id === editingMemberId);
+    if (!confirm(`¿Eliminar a ${m ? m.name : 'este miembro'}? Esta acción no se puede deshacer.`)) return;
+    try {
+      await api.members.remove(editingMemberId);
+      closeEditModal();
+      await loadMembers();
+    } catch (err) {
+      fb.className = 'form-feedback err';
+      fb.textContent = err.message || 'Error al eliminar el miembro.';
     }
   });
 }
@@ -293,23 +419,62 @@ function navigate(id, btn) {
   const isAuth = id === 'signin' || id === 'signup';
   document.getElementById('topbar').style.display = isAuth ? 'none' : 'flex';
   document.getElementById('main-footer').style.display = isAuth ? 'none' : 'flex';
+  // Sin sesión iniciada (login / registro) no se pueden cambiar los ajustes.
+  const fab = document.getElementById('settingsFab');
+  const cfg = document.getElementById('configPanel');
+  if (fab) fab.style.display = isAuth ? 'none' : '';
+  if (cfg) { if (isAuth) cfg.classList.remove('open'); cfg.style.display = isAuth ? 'none' : ''; }
   document.getElementById('breadcrumb').innerHTML = `gympro / <span>${id}</span>`;
   document.getElementById('topbar-title').textContent = pages[id] || id;
 }
 
-// ── CONFIGURATOR ──────────────────────────────────────────────
-function setSidenavColor(el, dark, light) {
-  document.querySelectorAll('.swatch').forEach(s=>s.classList.remove('selected'));
-  el.classList.add('selected');
-  document.getElementById('sidebar').style.background = `linear-gradient(195deg,${light},${dark})`;
+// ── CONFIGURADOR (tema + color del menú) ─────────────────────
+const SETTINGS_KEY = 'gympro-settings';
+
+function currentTheme() {
+  return document.body.classList.contains('theme-light') ? 'light' : 'dark';
 }
-function setSidenavType(btn, type) {
-  document.querySelectorAll('.config-btn').forEach(b=>b.classList.remove('active'));
-  btn.classList.add('active');
+function saveSettings(patch) {
+  try {
+    const old = JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}');
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify({ ...old, ...patch }));
+  } catch (_) { /* ignorar */ }
+}
+
+// Oscuro = toda la interfaz oscura. Claro = interfaz clara con menú blanco y texto oscuro.
+function applyTheme(type, persist = true) {
+  const theme = type === 'light' ? 'light' : 'dark';
+  document.body.classList.toggle('theme-light', theme === 'light');
+  document.body.classList.toggle('theme-dark', theme === 'dark');
   const sb = document.getElementById('sidebar');
-  if(type==='white'){sb.style.background='white';sb.style.boxShadow='0 4px 20px rgba(0,0,0,.1)';}
-  else if(type==='transparent'){sb.style.background='transparent';sb.style.boxShadow='none';}
-  else{sb.style.background='linear-gradient(195deg,#16213e,#1a1a2e)';sb.style.boxShadow='none';}
+  sb.classList.remove('tinted');
+  sb.style.background = '';
+  document.querySelectorAll('.swatch').forEach((s, i) => s.classList.toggle('selected', theme === 'dark' && i === 0));
+  document.querySelectorAll('.config-btn').forEach(b => b.classList.toggle('active', b.dataset.theme === theme));
+  [chartUsers, chartSales, chartTasks].forEach(c => { if (c) c.updateOptions({ tooltip: { theme } }); });
+  if (persist) saveSettings({ theme, tint: null });
+}
+function setSidenavType(btn, type) { applyTheme(type); }
+
+// Un color de menú pinta el menú con ese degradado (texto blanco) en cualquiera de los dos temas.
+function setSidenavColor(el, dark, light) {
+  const swatches = [...document.querySelectorAll('.swatch')];
+  swatches.forEach(s => s.classList.remove('selected'));
+  el.classList.add('selected');
+  const sb = document.getElementById('sidebar');
+  sb.classList.add('tinted');
+  sb.style.background = `linear-gradient(195deg,${light},${dark})`;
+  saveSettings({ tint: swatches.indexOf(el) });
+}
+
+function restoreSettings() {
+  let saved = {};
+  try { saved = JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}'); } catch (_) { /* ignorar */ }
+  applyTheme(saved.theme, false);
+  if (Number.isInteger(saved.tint)) {
+    const sw = document.querySelectorAll('.swatch')[saved.tint];
+    if (sw) sw.click();
+  }
 }
 function toggleFixedNavbar(v) {
   const tb = document.getElementById('topbar');
@@ -319,12 +484,14 @@ function toggleFixedNavbar(v) {
 
 // ── INIT ──────────────────────────────────────────────────────
 document.addEventListener('DOMContentLoaded', async () => {
+  restoreSettings();
   renderActividad();
   renderAlerts();
   initCharts();
   await loadPrograms();
   await loadMembers();
   attachSearch();
+  attachEditModal();
   attachSignupForm();
   document.getElementById('page-home').style.display = 'block';
 });
