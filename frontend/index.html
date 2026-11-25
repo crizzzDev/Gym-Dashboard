@@ -237,12 +237,12 @@
             <div class="profile-role">Administrador General</div>
           </div>
         </div>
-        <div class="profile-tabs">
-          <button class="profile-tab active">App</button>
-          <button class="profile-tab">Mensajes</button>
-          <button class="profile-tab">Ajustes</button>
+        <div class="profile-tabs" role="tablist" aria-label="Secciones del perfil">
+          <button class="profile-tab active" id="tab-all" role="tab" aria-selected="true" aria-controls="profile-panel-all" data-profile-tab="all">Todo</button>
+          <button class="profile-tab" id="tab-messages" role="tab" aria-selected="false" aria-controls="profile-panel-messages" data-profile-tab="messages">Mensajes<span class="tab-badge" id="msgUnreadBadge" hidden></span></button>
         </div>
       </div>
+      <div id="profile-panel-all" role="tabpanel" aria-labelledby="tab-all">
       <div class="profile-grid">
         <div>
           <div class="section-title">Configuración</div>
@@ -273,10 +273,7 @@
         </div>
         <div>
           <div class="section-title">Últimos Mensajes</div>
-          <div class="msg-item"><div style="width:40px;height:40px;border-radius:50%;background:linear-gradient(135deg,#e94560,#c0392b);display:grid;place-items:center;font-size:14px;font-weight:700;color:white;flex-shrink:0;">LC</div><div style="flex:1;"><div class="msg-name">Laura Castro</div><div class="msg-preview">¿Puedo cambiar mi horario de clase?</div></div><button class="btn-text">Responder</button></div>
-          <div class="msg-item"><div style="width:40px;height:40px;border-radius:50%;background:linear-gradient(135deg,#0891b2,#0284c7);display:grid;place-items:center;font-size:14px;font-weight:700;color:white;flex-shrink:0;">JR</div><div style="flex:1;"><div class="msg-name">Juan Rodríguez</div><div class="msg-preview">Quiero renovar plan anual...</div></div><button class="btn-text">Responder</button></div>
-          <div class="msg-item"><div style="width:40px;height:40px;border-radius:50%;background:linear-gradient(135deg,#059669,#10b981);display:grid;place-items:center;font-size:14px;font-weight:700;color:white;flex-shrink:0;">AM</div><div style="flex:1;"><div class="msg-name">Andrés Mejía</div><div class="msg-preview">¿Tienen clases de spinning sabado?</div></div><button class="btn-text">Responder</button></div>
-          <div class="msg-item"><div style="width:40px;height:40px;border-radius:50%;background:linear-gradient(135deg,#d97706,#f59e0b);display:grid;place-items:center;font-size:14px;font-weight:700;color:white;flex-shrink:0;">VG</div><div style="flex:1;"><div class="msg-name">Valentina Gómez</div><div class="msg-preview">El casillero 14 está dañado...</div></div><button class="btn-text">Responder</button></div>
+          <div id="latest-messages"></div>
         </div>
       </div>
       <div class="divider"></div>
@@ -287,6 +284,23 @@
         <div class="project-card"><div class="project-img-placeholder">🧘</div><div class="project-body"><div class="project-tag">Clases Grupales</div><div class="project-title">Sala Yoga / Pilates</div><div class="project-desc">Capacidad: 25 personas. Próxima clase: 6 PM.</div></div><div class="project-footer"><button class="btn-outline">Ver detalle</button><div style="font-size:11px;color:var(--green-600);font-weight:600;">● Activa</div></div></div>
         <div class="project-card"><div class="project-img-placeholder">🏊</div><div class="project-body"><div class="project-tag">Área Acuática</div><div class="project-title">Piscina</div><div class="project-desc">En mantenimiento hasta el viernes. Temperatura: 28°C.</div></div><div class="project-footer"><button class="btn-outline">Ver detalle</button><div style="font-size:11px;color:var(--orange-600);font-weight:600;">● Mantenimiento</div></div></div>
         <div class="project-card"><div class="project-img-placeholder">🚴</div><div class="project-body"><div class="project-tag">Cardio</div><div class="project-title">Sala Spinning</div><div class="project-desc">30 bicicletas. Próxima clase: Sáb 7 AM con Carlos.</div></div><div class="project-footer"><button class="btn-outline">Ver detalle</button><div style="font-size:11px;color:var(--green-600);font-weight:600;">● Activa</div></div></div>
+      </div>
+      </div>
+
+      <div id="profile-panel-messages" role="tabpanel" aria-labelledby="tab-messages" hidden>
+        <div class="inbox">
+          <div class="inbox-list">
+            <div class="inbox-toolbar">
+              <div class="section-title" style="margin:0;">Bandeja de entrada</div>
+              <div class="inbox-filters" role="group" aria-label="Filtrar mensajes">
+                <button class="inbox-filter active" data-inbox-filter="all">Todos</button>
+                <button class="inbox-filter" data-inbox-filter="unread">No leídos</button>
+              </div>
+            </div>
+            <div id="inbox-items"></div>
+          </div>
+          <div class="inbox-view" id="inbox-view" aria-live="polite"></div>
+        </div>
       </div>
     </div>
   </div>
@@ -432,12 +446,6 @@
     <div class="config-btn-group">
       <button class="config-btn active" data-theme="dark" onclick="setSidenavType(this,'dark')">Oscuro</button>
       <button class="config-btn" data-theme="light" onclick="setSidenavType(this,'light')">Claro</button>
-    </div>
-  </div>
-  <div class="config-section" style="border-top:1px solid var(--gray-100);padding-top:4px;">
-    <div class="config-toggle-row">
-      <span class="config-toggle-label">Navbar fija</span>
-      <label class="switch"><input type="checkbox" onchange="toggleFixedNavbar(this.checked)"/><span class="switch-track"></span><span class="switch-thumb"></span></label>
     </div>
   </div>
 </aside>

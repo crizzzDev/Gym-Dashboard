@@ -407,6 +407,155 @@ function attachSignupForm() {
   });
 }
 
+// ── PERFIL: PESTAÑAS Y MENSAJES ───────────────────────────────
+// Mensajes de ejemplo (aún no vienen de la API). El texto siempre pasa por esc().
+const messagesData = [
+  {id:1, name:'Laura Castro',    initials:'LC', color:'#e94560', email:'laura@gmail.com',  time:'Hoy · 8:15 AM',  subject:'Cambio de horario de clase',
+   body:'Hola, buen día. Estoy inscrita en CrossFit de las 6:00 PM pero por mi trabajo ya no alcanzo a llegar. ¿Puedo cambiar mi horario de clase a las 7:30 PM? Quedo atenta.\n\nGracias, Laura.'},
+  {id:2, name:'Juan Rodríguez',  initials:'JR', color:'#0891b2', email:'juan@gmail.com',   time:'Hoy · 7:40 AM',  subject:'Renovación de plan anual',
+   body:'Buenas. Quiero renovar mi plan anual antes de que venza el 30 de este mes. ¿Hay algún descuento por pago de contado? ¿Puedo pagar por transferencia?\n\nQuedo pendiente, Juan.'},
+  {id:3, name:'Andrés Mejía',    initials:'AM', color:'#059669', email:'andres@gmail.com', time:'Ayer · 6:30 PM', subject:'Clases de spinning los sábados',
+   body:'Hola. ¿Tienen clases de spinning los sábados en la mañana? Vi en el panel una clase a las 7 AM pero no sé si hay cupos. Me gustaría volver a entrenar con ustedes.'},
+  {id:4, name:'Valentina Gómez', initials:'VG', color:'#d97706', email:'vale@gmail.com',   time:'Ayer · 12:10 PM', subject:'Casillero 14 dañado',
+   body:'Les escribo para avisar que el casillero 14 del vestier de mujeres está dañado: la puerta no cierra bien y el candado se sale. Por favor revisarlo, ya que varias personas lo usan.\n\nGracias, Valentina.'},
+  {id:5, name:'Diego Ruiz',      initials:'DR', color:'#7c3aed', email:'diego@gmail.com',  time:'22 may · 9:20 AM', subject:'Membresía vencida',
+   body:'Buenos días. Me llegó el aviso de que mi membresía está vencida. Quiero reactivarla con el plan Básico de Cardio. ¿Qué necesito para hacerlo?'},
+  {id:6, name:'Sofía Martínez',  initials:'SM', color:'#be123c', email:'sofia@gmail.com',  time:'21 may · 4:05 PM', subject:'Comprobante de pago',
+   body:'Hola, ¿me pueden enviar el comprobante del pago de $280,000 que hice el 22 de mayo? Lo necesito para mi empresa. Mil gracias.'},
+];
+
+const MSG_READ_KEY = 'gympro-msgs-read';
+let readMessages = new Set(messagesData.filter(m => m.id >= 5).map(m => m.id)); // los más viejos ya vienen leídos
+try {
+  const saved = JSON.parse(localStorage.getItem(MSG_READ_KEY) || 'null');
+  if (Array.isArray(saved)) readMessages = new Set(saved);
+} catch (_) { /* sin almacenamiento: el estado vive solo en esta sesión */ }
+function persistRead() {
+  try { localStorage.setItem(MSG_READ_KEY, JSON.stringify([...readMessages])); } catch (_) { /* ignorar */ }
+}
+
+let activeMessageId = null;
+let inboxFilter = 'all';
+const isUnread = (m) => !readMessages.has(m.id);
+
+function avatarHtml(m, size) {
+  return `<div class="msg-avatar" style="width:${size}px;height:${size}px;background:${safeColor(m.color)};font-size:${Math.round(size * 0.35)}px;">${esc(m.initials)}</div>`;
+}
+
+function renderUnreadBadge() {
+  const badge = document.getElementById('msgUnreadBadge');
+  if (!badge) return;
+  const n = messagesData.filter(isUnread).length;
+  badge.textContent = n;
+  badge.hidden = n === 0;
+  badge.setAttribute('aria-label', `${n} sin leer`);
+}
+
+// Columna "Últimos Mensajes" de la pestaña Todo: abre el mensaje en la pestaña Mensajes.
+function renderLatestMessages() {
+  const box = document.getElementById('latest-messages');
+  if (!box) return;
+  box.innerHTML = messagesData.slice(0, 4).map(m => `
+    <button type="button" class="msg-item msg-link${isUnread(m) ? ' unread' : ''}" data-msg-id="${m.id}">
+      ${avatarHtml(m, 40)}
+      <div class="msg-text"><div class="msg-name">${esc(m.name)}</div><div class="msg-preview">${esc(m.subject)}</div></div>
+      <span class="btn-text">Leer</span>
+    </button>`).join('');
+}
+
+function renderInbox() {
+  const box = document.getElementById('inbox-items');
+  if (!box) return;
+  const list = inboxFilter === 'unread' ? messagesData.filter(isUnread) : messagesData;
+  if (list.length === 0) {
+    box.innerHTML = `<div class="inbox-empty">No tienes mensajes sin leer.</div>`;
+    return;
+  }
+  box.innerHTML = list.map(m => `
+    <button type="button" class="inbox-row${isUnread(m) ? ' unread' : ''}${m.id === activeMessageId ? ' selected' : ''}" data-msg-id="${m.id}">
+      ${avatarHtml(m, 38)}
+      <div class="inbox-row-text">
+        <div class="inbox-row-top"><span class="msg-name">${esc(m.name)}</span><span class="inbox-time">${esc(m.time)}</span></div>
+        <div class="inbox-subject">${esc(m.subject)}</div>
+        <div class="msg-preview inbox-snippet">${esc(m.body.replace(/\s+/g, ' '))}</div>
+      </div>
+      ${isUnread(m) ? '<span class="unread-dot" aria-label="Sin leer"></span>' : ''}
+    </button>`).join('');
+}
+
+function renderMessageView() {
+  const view = document.getElementById('inbox-view');
+  if (!view) return;
+  const m = messagesData.find(x => x.id === activeMessageId);
+  if (!m) {
+    view.innerHTML = `<div class="inbox-empty inbox-empty-view">Selecciona un mensaje de la lista para leerlo.</div>`;
+    return;
+  }
+  const mailto = `mailto:${encodeURIComponent(m.email)}?subject=${encodeURIComponent('Re: ' + m.subject)}`;
+  view.innerHTML = `
+    <div class="inbox-view-head">
+      ${avatarHtml(m, 44)}
+      <div class="msg-text"><div class="msg-name" style="font-size:14px;">${esc(m.name)}</div><div class="msg-preview">${esc(m.email)} · ${esc(m.time)}</div></div>
+    </div>
+    <h4 class="inbox-view-subject">${esc(m.subject)}</h4>
+    <div class="inbox-view-body">${esc(m.body)}</div>
+    <div class="inbox-view-actions">
+      <a class="btn-reply" href="${esc(mailto)}">Responder por email</a>
+      <button type="button" class="btn-text" data-mark-unread="${m.id}">Marcar como no leído</button>
+    </div>`;
+}
+
+function openMessage(id) {
+  const m = messagesData.find(x => x.id === id);
+  if (!m) return;
+  activeMessageId = id;
+  readMessages.add(id);
+  persistRead();
+  switchProfileTab('messages');
+  renderUnreadBadge(); renderLatestMessages(); renderInbox(); renderMessageView();
+  if (window.matchMedia('(max-width:768px)').matches) {
+    document.getElementById('inbox-view').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  }
+}
+
+function switchProfileTab(tab) {
+  const showMessages = tab === 'messages';
+  document.getElementById('profile-panel-all').hidden = showMessages;
+  document.getElementById('profile-panel-messages').hidden = !showMessages;
+  document.querySelectorAll('.profile-tab').forEach(b => {
+    const on = b.dataset.profileTab === tab;
+    b.classList.toggle('active', on);
+    b.setAttribute('aria-selected', on ? 'true' : 'false');
+  });
+  if (showMessages) { renderInbox(); renderMessageView(); }
+}
+
+function attachProfile() {
+  renderUnreadBadge(); renderLatestMessages(); renderInbox(); renderMessageView();
+  const page = document.getElementById('page-profile');
+  if (!page) return;
+  page.addEventListener('click', (e) => {
+    const tab = e.target.closest('[data-profile-tab]');
+    if (tab) { switchProfileTab(tab.dataset.profileTab); return; }
+    const filter = e.target.closest('[data-inbox-filter]');
+    if (filter) {
+      inboxFilter = filter.dataset.inboxFilter;
+      page.querySelectorAll('.inbox-filter').forEach(b => b.classList.toggle('active', b === filter));
+      renderInbox();
+      return;
+    }
+    const unreadBtn = e.target.closest('[data-mark-unread]');
+    if (unreadBtn) {
+      readMessages.delete(Number(unreadBtn.dataset.markUnread));
+      persistRead();
+      renderUnreadBadge(); renderLatestMessages(); renderInbox();
+      return;
+    }
+    const row = e.target.closest('[data-msg-id]');
+    if (row) openMessage(Number(row.dataset.msgId));
+  });
+}
+
 // ── NAVIGATION ────────────────────────────────────────────────
 const pages = {home:'Dashboard',profile:'Mi Perfil',tables:'Miembros',notifications:'Alertas',signin:'Iniciar Sesión',signup:'Registrarse'};
 function navigate(id, btn) {
@@ -474,22 +623,18 @@ function restoreSettings() {
     if (sw) sw.click();
   }
 }
-function toggleFixedNavbar(v) {
-  const tb = document.getElementById('topbar');
-  tb.style.position = v ? 'sticky' : 'relative';
-  tb.style.top = v ? '0' : '';
-}
-
 // ── INIT ──────────────────────────────────────────────────────
 document.addEventListener('DOMContentLoaded', async () => {
   restoreSettings();
   renderActividad();
   renderAlerts();
-  initCharts();
+  // Si el CDN de ApexCharts no carga, el resto del panel debe seguir funcionando.
+  try { initCharts(); } catch (e) { console.error('Gráficas no disponibles:', e); }
   await loadPrograms();
   await loadMembers();
   attachSearch();
   attachEditModal();
   attachSignupForm();
+  attachProfile();
   document.getElementById('page-home').style.display = 'block';
 });

@@ -45,7 +45,7 @@ body{font-family:var(--font);background:#f0f4f8;color:var(--gray-800);min-height
 .user-role{font-size:11px;color:rgba(255,255,255,.5);}
 
 /* MAIN */
-.main{margin-left:var(--sidebar-w);flex:1;min-height:100vh;display:flex;flex-direction:column;}
+.main{margin-left:var(--sidebar-w);flex:1;min-width:0;min-height:100vh;display:flex;flex-direction:column;}
 .topbar{background:rgba(255,255,255,.9);backdrop-filter:blur(12px);border-bottom:1px solid var(--gray-200);padding:12px 24px;display:flex;align-items:center;gap:16px;position:sticky;top:0;z-index:50;}
 .breadcrumb{font-size:12px;color:var(--gray-400);}
 .breadcrumb span{color:var(--gray-700);font-weight:500;}
@@ -154,6 +154,46 @@ body{font-family:var(--font);background:#f0f4f8;color:var(--gray-800);min-height
 .msg-item{display:flex;align-items:center;gap:10px;margin-bottom:14px;}
 .msg-name{font-size:13px;font-weight:600;color:var(--gray-800);}
 .msg-preview{font-size:12px;color:var(--gray-400);}
+/* Pestañas del perfil + bandeja de mensajes */
+[hidden]{display:none!important;}
+.profile-tab{display:inline-flex;align-items:center;gap:6px;}
+.profile-tab:not(.active):hover{color:var(--gray-800);}
+.profile-tab:focus-visible,.inbox-filter:focus-visible,.inbox-row:focus-visible,.msg-link:focus-visible{outline:2px solid var(--gym-accent);outline-offset:2px;}
+.tab-badge{min-width:16px;height:16px;padding:0 5px;border-radius:99px;background:var(--gym-accent);color:white;font-size:10px;font-weight:700;display:inline-grid;place-items:center;}
+.msg-avatar{border-radius:50%;display:grid;place-items:center;font-weight:700;color:white;flex-shrink:0;}
+.msg-text{flex:1;min-width:0;}
+.msg-link{width:100%;background:transparent;border:none;text-align:left;font-family:var(--font);cursor:pointer;padding:6px;margin:0 0 6px;border-radius:var(--radius-sm);transition:background .15s;}
+.msg-link:hover{background:var(--gray-100);}
+.msg-link .msg-preview{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.msg-link.unread .msg-name,.inbox-row.unread .msg-name{font-weight:700;}
+.msg-link.unread .msg-name::after{content:'';display:inline-block;width:7px;height:7px;margin-left:6px;border-radius:50%;background:var(--gym-accent);}
+.inbox{display:grid;grid-template-columns:minmax(260px,360px) minmax(0,1fr);gap:20px;align-items:start;}
+.inbox-list{border:1px solid var(--gray-200);border-radius:var(--radius-sm);overflow:hidden;min-width:0;}
+.inbox-toolbar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:12px 14px;border-bottom:1px solid var(--gray-100);}
+.inbox-filters{display:flex;gap:4px;}
+.inbox-filter{padding:5px 12px;border-radius:99px;border:1px solid var(--gray-200);background:transparent;color:var(--gray-500);font-size:11px;font-weight:600;cursor:pointer;font-family:var(--font);transition:all .15s;}
+.inbox-filter:hover{color:var(--gray-800);}
+.inbox-filter.active{background:linear-gradient(135deg,var(--gym-accent),#c0392b);border-color:transparent;color:white;}
+.inbox-row{display:flex;align-items:flex-start;gap:12px;width:100%;padding:12px 14px;background:transparent;border:none;border-bottom:1px solid var(--gray-100);text-align:left;cursor:pointer;font-family:var(--font);transition:background .15s;}
+.inbox-row:last-child{border-bottom:none;}
+.inbox-row:hover{background:var(--gray-50);}
+.inbox-row.selected{background:var(--gray-100);}
+.inbox-row-text{flex:1;min-width:0;}
+.inbox-row-top{display:flex;align-items:baseline;justify-content:space-between;gap:8px;}
+.inbox-time{font-size:11px;color:var(--gray-400);white-space:nowrap;}
+.inbox-subject{font-size:12px;font-weight:600;color:var(--gray-700);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.inbox-snippet{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px;}
+.unread-dot{width:8px;height:8px;border-radius:50%;background:var(--gym-accent);flex-shrink:0;margin-top:6px;}
+.inbox-view{border:1px solid var(--gray-200);border-radius:var(--radius-sm);padding:22px;min-width:0;min-height:260px;}
+.inbox-view-head{display:flex;align-items:center;gap:12px;}
+.inbox-view-subject{font-size:16px;font-weight:700;color:var(--gray-800);margin:18px 0 10px;}
+.inbox-view-body{font-size:13px;line-height:1.7;color:var(--gray-600);white-space:pre-wrap;overflow-wrap:anywhere;}
+.inbox-view-actions{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin-top:22px;padding-top:16px;border-top:1px solid var(--gray-100);}
+.btn-reply{display:inline-block;padding:9px 16px;border-radius:var(--radius-xs);background:linear-gradient(135deg,var(--gym-accent),#c0392b);color:white;font-size:12px;font-weight:600;text-decoration:none;}
+.btn-reply:hover{filter:brightness(1.08);}
+.inbox-empty{padding:28px 16px;text-align:center;font-size:13px;color:var(--gray-400);}
+.inbox-empty-view{padding-top:90px;}
+@media(max-width:768px){.inbox{grid-template-columns:1fr;}}
 .btn-text{font-size:12px;font-weight:600;color:var(--gym-accent);background:transparent;border:none;cursor:pointer;font-family:var(--font);}
 .divider{border:none;border-top:1px solid var(--gray-100);margin:16px 0;}
 .projects-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:16px;}
@@ -578,12 +618,12 @@ html{scroll-padding-top:env(safe-area-inset-top,0px);}
             <div class="profile-role">Administrador General</div>
           </div>
         </div>
-        <div class="profile-tabs">
-          <button class="profile-tab active">App</button>
-          <button class="profile-tab">Mensajes</button>
-          <button class="profile-tab">Ajustes</button>
+        <div class="profile-tabs" role="tablist" aria-label="Secciones del perfil">
+          <button class="profile-tab active" id="tab-all" role="tab" aria-selected="true" aria-controls="profile-panel-all" data-profile-tab="all">Todo</button>
+          <button class="profile-tab" id="tab-messages" role="tab" aria-selected="false" aria-controls="profile-panel-messages" data-profile-tab="messages">Mensajes<span class="tab-badge" id="msgUnreadBadge" hidden></span></button>
         </div>
       </div>
+      <div id="profile-panel-all" role="tabpanel" aria-labelledby="tab-all">
       <div class="profile-grid">
         <div>
           <div class="section-title">Configuración</div>
@@ -614,10 +654,7 @@ html{scroll-padding-top:env(safe-area-inset-top,0px);}
         </div>
         <div>
           <div class="section-title">Últimos Mensajes</div>
-          <div class="msg-item"><div style="width:40px;height:40px;border-radius:50%;background:linear-gradient(135deg,#e94560,#c0392b);display:grid;place-items:center;font-size:14px;font-weight:700;color:white;flex-shrink:0;">LC</div><div style="flex:1;"><div class="msg-name">Laura Castro</div><div class="msg-preview">¿Puedo cambiar mi horario de clase?</div></div><button class="btn-text">Responder</button></div>
-          <div class="msg-item"><div style="width:40px;height:40px;border-radius:50%;background:linear-gradient(135deg,#0891b2,#0284c7);display:grid;place-items:center;font-size:14px;font-weight:700;color:white;flex-shrink:0;">JR</div><div style="flex:1;"><div class="msg-name">Juan Rodríguez</div><div class="msg-preview">Quiero renovar plan anual...</div></div><button class="btn-text">Responder</button></div>
-          <div class="msg-item"><div style="width:40px;height:40px;border-radius:50%;background:linear-gradient(135deg,#059669,#10b981);display:grid;place-items:center;font-size:14px;font-weight:700;color:white;flex-shrink:0;">AM</div><div style="flex:1;"><div class="msg-name">Andrés Mejía</div><div class="msg-preview">¿Tienen clases de spinning sabado?</div></div><button class="btn-text">Responder</button></div>
-          <div class="msg-item"><div style="width:40px;height:40px;border-radius:50%;background:linear-gradient(135deg,#d97706,#f59e0b);display:grid;place-items:center;font-size:14px;font-weight:700;color:white;flex-shrink:0;">VG</div><div style="flex:1;"><div class="msg-name">Valentina Gómez</div><div class="msg-preview">El casillero 14 está dañado...</div></div><button class="btn-text">Responder</button></div>
+          <div id="latest-messages"></div>
         </div>
       </div>
       <div class="divider"></div>
@@ -628,6 +665,23 @@ html{scroll-padding-top:env(safe-area-inset-top,0px);}
         <div class="project-card"><div class="project-img-placeholder">🧘</div><div class="project-body"><div class="project-tag">Clases Grupales</div><div class="project-title">Sala Yoga / Pilates</div><div class="project-desc">Capacidad: 25 personas. Próxima clase: 6 PM.</div></div><div class="project-footer"><button class="btn-outline">Ver detalle</button><div style="font-size:11px;color:var(--green-600);font-weight:600;">● Activa</div></div></div>
         <div class="project-card"><div class="project-img-placeholder">🏊</div><div class="project-body"><div class="project-tag">Área Acuática</div><div class="project-title">Piscina</div><div class="project-desc">En mantenimiento hasta el viernes. Temperatura: 28°C.</div></div><div class="project-footer"><button class="btn-outline">Ver detalle</button><div style="font-size:11px;color:var(--orange-600);font-weight:600;">● Mantenimiento</div></div></div>
         <div class="project-card"><div class="project-img-placeholder">🚴</div><div class="project-body"><div class="project-tag">Cardio</div><div class="project-title">Sala Spinning</div><div class="project-desc">30 bicicletas. Próxima clase: Sáb 7 AM con Carlos.</div></div><div class="project-footer"><button class="btn-outline">Ver detalle</button><div style="font-size:11px;color:var(--green-600);font-weight:600;">● Activa</div></div></div>
+      </div>
+      </div>
+
+      <div id="profile-panel-messages" role="tabpanel" aria-labelledby="tab-messages" hidden>
+        <div class="inbox">
+          <div class="inbox-list">
+            <div class="inbox-toolbar">
+              <div class="section-title" style="margin:0;">Bandeja de entrada</div>
+              <div class="inbox-filters" role="group" aria-label="Filtrar mensajes">
+                <button class="inbox-filter active" data-inbox-filter="all">Todos</button>
+                <button class="inbox-filter" data-inbox-filter="unread">No leídos</button>
+              </div>
+            </div>
+            <div id="inbox-items"></div>
+          </div>
+          <div class="inbox-view" id="inbox-view" aria-live="polite"></div>
+        </div>
       </div>
     </div>
   </div>
@@ -773,12 +827,6 @@ html{scroll-padding-top:env(safe-area-inset-top,0px);}
     <div class="config-btn-group">
       <button class="config-btn active" data-theme="dark" onclick="setSidenavType(this,'dark')">Oscuro</button>
       <button class="config-btn" data-theme="light" onclick="setSidenavType(this,'light')">Claro</button>
-    </div>
-  </div>
-  <div class="config-section" style="border-top:1px solid var(--gray-100);padding-top:4px;">
-    <div class="config-toggle-row">
-      <span class="config-toggle-label">Navbar fija</span>
-      <label class="switch"><input type="checkbox" onchange="toggleFixedNavbar(this.checked)"/><span class="switch-track"></span><span class="switch-thumb"></span></label>
     </div>
   </div>
 </aside>
@@ -1385,6 +1433,155 @@ function attachSignupForm() {
   });
 }
 
+// ── PERFIL: PESTAÑAS Y MENSAJES ───────────────────────────────
+// Mensajes de ejemplo (aún no vienen de la API). El texto siempre pasa por esc().
+const messagesData = [
+  {id:1, name:'Laura Castro',    initials:'LC', color:'#e94560', email:'laura@gmail.com',  time:'Hoy · 8:15 AM',  subject:'Cambio de horario de clase',
+   body:'Hola, buen día. Estoy inscrita en CrossFit de las 6:00 PM pero por mi trabajo ya no alcanzo a llegar. ¿Puedo cambiar mi horario de clase a las 7:30 PM? Quedo atenta.\n\nGracias, Laura.'},
+  {id:2, name:'Juan Rodríguez',  initials:'JR', color:'#0891b2', email:'juan@gmail.com',   time:'Hoy · 7:40 AM',  subject:'Renovación de plan anual',
+   body:'Buenas. Quiero renovar mi plan anual antes de que venza el 30 de este mes. ¿Hay algún descuento por pago de contado? ¿Puedo pagar por transferencia?\n\nQuedo pendiente, Juan.'},
+  {id:3, name:'Andrés Mejía',    initials:'AM', color:'#059669', email:'andres@gmail.com', time:'Ayer · 6:30 PM', subject:'Clases de spinning los sábados',
+   body:'Hola. ¿Tienen clases de spinning los sábados en la mañana? Vi en el panel una clase a las 7 AM pero no sé si hay cupos. Me gustaría volver a entrenar con ustedes.'},
+  {id:4, name:'Valentina Gómez', initials:'VG', color:'#d97706', email:'vale@gmail.com',   time:'Ayer · 12:10 PM', subject:'Casillero 14 dañado',
+   body:'Les escribo para avisar que el casillero 14 del vestier de mujeres está dañado: la puerta no cierra bien y el candado se sale. Por favor revisarlo, ya que varias personas lo usan.\n\nGracias, Valentina.'},
+  {id:5, name:'Diego Ruiz',      initials:'DR', color:'#7c3aed', email:'diego@gmail.com',  time:'22 may · 9:20 AM', subject:'Membresía vencida',
+   body:'Buenos días. Me llegó el aviso de que mi membresía está vencida. Quiero reactivarla con el plan Básico de Cardio. ¿Qué necesito para hacerlo?'},
+  {id:6, name:'Sofía Martínez',  initials:'SM', color:'#be123c', email:'sofia@gmail.com',  time:'21 may · 4:05 PM', subject:'Comprobante de pago',
+   body:'Hola, ¿me pueden enviar el comprobante del pago de $280,000 que hice el 22 de mayo? Lo necesito para mi empresa. Mil gracias.'},
+];
+
+const MSG_READ_KEY = 'gympro-msgs-read';
+let readMessages = new Set(messagesData.filter(m => m.id >= 5).map(m => m.id)); // los más viejos ya vienen leídos
+try {
+  const saved = JSON.parse(localStorage.getItem(MSG_READ_KEY) || 'null');
+  if (Array.isArray(saved)) readMessages = new Set(saved);
+} catch (_) { /* sin almacenamiento: el estado vive solo en esta sesión */ }
+function persistRead() {
+  try { localStorage.setItem(MSG_READ_KEY, JSON.stringify([...readMessages])); } catch (_) { /* ignorar */ }
+}
+
+let activeMessageId = null;
+let inboxFilter = 'all';
+const isUnread = (m) => !readMessages.has(m.id);
+
+function avatarHtml(m, size) {
+  return `<div class="msg-avatar" style="width:${size}px;height:${size}px;background:${safeColor(m.color)};font-size:${Math.round(size * 0.35)}px;">${esc(m.initials)}</div>`;
+}
+
+function renderUnreadBadge() {
+  const badge = document.getElementById('msgUnreadBadge');
+  if (!badge) return;
+  const n = messagesData.filter(isUnread).length;
+  badge.textContent = n;
+  badge.hidden = n === 0;
+  badge.setAttribute('aria-label', `${n} sin leer`);
+}
+
+// Columna "Últimos Mensajes" de la pestaña Todo: abre el mensaje en la pestaña Mensajes.
+function renderLatestMessages() {
+  const box = document.getElementById('latest-messages');
+  if (!box) return;
+  box.innerHTML = messagesData.slice(0, 4).map(m => `
+    <button type="button" class="msg-item msg-link${isUnread(m) ? ' unread' : ''}" data-msg-id="${m.id}">
+      ${avatarHtml(m, 40)}
+      <div class="msg-text"><div class="msg-name">${esc(m.name)}</div><div class="msg-preview">${esc(m.subject)}</div></div>
+      <span class="btn-text">Leer</span>
+    </button>`).join('');
+}
+
+function renderInbox() {
+  const box = document.getElementById('inbox-items');
+  if (!box) return;
+  const list = inboxFilter === 'unread' ? messagesData.filter(isUnread) : messagesData;
+  if (list.length === 0) {
+    box.innerHTML = `<div class="inbox-empty">No tienes mensajes sin leer.</div>`;
+    return;
+  }
+  box.innerHTML = list.map(m => `
+    <button type="button" class="inbox-row${isUnread(m) ? ' unread' : ''}${m.id === activeMessageId ? ' selected' : ''}" data-msg-id="${m.id}">
+      ${avatarHtml(m, 38)}
+      <div class="inbox-row-text">
+        <div class="inbox-row-top"><span class="msg-name">${esc(m.name)}</span><span class="inbox-time">${esc(m.time)}</span></div>
+        <div class="inbox-subject">${esc(m.subject)}</div>
+        <div class="msg-preview inbox-snippet">${esc(m.body.replace(/\s+/g, ' '))}</div>
+      </div>
+      ${isUnread(m) ? '<span class="unread-dot" aria-label="Sin leer"></span>' : ''}
+    </button>`).join('');
+}
+
+function renderMessageView() {
+  const view = document.getElementById('inbox-view');
+  if (!view) return;
+  const m = messagesData.find(x => x.id === activeMessageId);
+  if (!m) {
+    view.innerHTML = `<div class="inbox-empty inbox-empty-view">Selecciona un mensaje de la lista para leerlo.</div>`;
+    return;
+  }
+  const mailto = `mailto:${encodeURIComponent(m.email)}?subject=${encodeURIComponent('Re: ' + m.subject)}`;
+  view.innerHTML = `
+    <div class="inbox-view-head">
+      ${avatarHtml(m, 44)}
+      <div class="msg-text"><div class="msg-name" style="font-size:14px;">${esc(m.name)}</div><div class="msg-preview">${esc(m.email)} · ${esc(m.time)}</div></div>
+    </div>
+    <h4 class="inbox-view-subject">${esc(m.subject)}</h4>
+    <div class="inbox-view-body">${esc(m.body)}</div>
+    <div class="inbox-view-actions">
+      <a class="btn-reply" href="${esc(mailto)}">Responder por email</a>
+      <button type="button" class="btn-text" data-mark-unread="${m.id}">Marcar como no leído</button>
+    </div>`;
+}
+
+function openMessage(id) {
+  const m = messagesData.find(x => x.id === id);
+  if (!m) return;
+  activeMessageId = id;
+  readMessages.add(id);
+  persistRead();
+  switchProfileTab('messages');
+  renderUnreadBadge(); renderLatestMessages(); renderInbox(); renderMessageView();
+  if (window.matchMedia('(max-width:768px)').matches) {
+    document.getElementById('inbox-view').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  }
+}
+
+function switchProfileTab(tab) {
+  const showMessages = tab === 'messages';
+  document.getElementById('profile-panel-all').hidden = showMessages;
+  document.getElementById('profile-panel-messages').hidden = !showMessages;
+  document.querySelectorAll('.profile-tab').forEach(b => {
+    const on = b.dataset.profileTab === tab;
+    b.classList.toggle('active', on);
+    b.setAttribute('aria-selected', on ? 'true' : 'false');
+  });
+  if (showMessages) { renderInbox(); renderMessageView(); }
+}
+
+function attachProfile() {
+  renderUnreadBadge(); renderLatestMessages(); renderInbox(); renderMessageView();
+  const page = document.getElementById('page-profile');
+  if (!page) return;
+  page.addEventListener('click', (e) => {
+    const tab = e.target.closest('[data-profile-tab]');
+    if (tab) { switchProfileTab(tab.dataset.profileTab); return; }
+    const filter = e.target.closest('[data-inbox-filter]');
+    if (filter) {
+      inboxFilter = filter.dataset.inboxFilter;
+      page.querySelectorAll('.inbox-filter').forEach(b => b.classList.toggle('active', b === filter));
+      renderInbox();
+      return;
+    }
+    const unreadBtn = e.target.closest('[data-mark-unread]');
+    if (unreadBtn) {
+      readMessages.delete(Number(unreadBtn.dataset.markUnread));
+      persistRead();
+      renderUnreadBadge(); renderLatestMessages(); renderInbox();
+      return;
+    }
+    const row = e.target.closest('[data-msg-id]');
+    if (row) openMessage(Number(row.dataset.msgId));
+  });
+}
+
 // ── NAVIGATION ────────────────────────────────────────────────
 const pages = {home:'Dashboard',profile:'Mi Perfil',tables:'Miembros',notifications:'Alertas',signin:'Iniciar Sesión',signup:'Registrarse'};
 function navigate(id, btn) {
@@ -1452,23 +1649,19 @@ function restoreSettings() {
     if (sw) sw.click();
   }
 }
-function toggleFixedNavbar(v) {
-  const tb = document.getElementById('topbar');
-  tb.style.position = v ? 'sticky' : 'relative';
-  tb.style.top = v ? '0' : '';
-}
-
 // ── INIT ──────────────────────────────────────────────────────
 document.addEventListener('DOMContentLoaded', async () => {
   restoreSettings();
   renderActividad();
   renderAlerts();
-  initCharts();
+  // Si el CDN de ApexCharts no carga, el resto del panel debe seguir funcionando.
+  try { initCharts(); } catch (e) { console.error('Gráficas no disponibles:', e); }
   await loadPrograms();
   await loadMembers();
   attachSearch();
   attachEditModal();
   attachSignupForm();
+  attachProfile();
   document.getElementById('page-home').style.display = 'block';
 });
 
