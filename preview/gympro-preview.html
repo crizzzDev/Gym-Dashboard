@@ -263,6 +263,16 @@ body{font-family:var(--font);background:#f0f4f8;color:var(--gray-800);min-height
 .link-sm{font-size:13px;color:var(--gray-700);font-weight:600;text-decoration:none;}
 .btn-primary{width:100%;padding:12px;background:linear-gradient(135deg,var(--gym-accent),#c0392b);color:white;border:none;border-radius:var(--radius-sm);font-size:14px;font-weight:700;cursor:pointer;font-family:var(--font);transition:opacity .15s;margin-top:4px;}
 .btn-primary:hover{opacity:.9;}
+/* Interruptor Iniciar sesión / Registrarse */
+.auth-switch{display:flex;gap:4px;padding:4px;margin-bottom:28px;background:var(--gray-100);border-radius:var(--radius-sm);}
+.auth-switch-btn{flex:1;padding:9px 12px;border:none;border-radius:var(--radius-xs);background:transparent;color:var(--gray-500);font-size:13px;font-weight:600;font-family:var(--font);cursor:pointer;transition:background .2s,color .2s,box-shadow .2s;}
+.auth-switch-btn:hover:not(.active){color:var(--gray-800);}
+.auth-switch-btn:focus-visible{outline:2px solid var(--gym-accent);outline-offset:2px;}
+.auth-switch-btn.active{background:var(--surface,white);color:var(--gray-900);box-shadow:var(--shadow);}
+.auth-panels,.auth-img-text{transition:opacity .14s ease;}
+.auth-panels.auth-leaving,.auth-img-text.auth-leaving{opacity:0;}
+.auth-panel:not([hidden]){animation:fadeIn .25s ease;}
+@media (prefers-reduced-motion:reduce){.auth-panels,.auth-img-text{transition:none;}.auth-panel:not([hidden]){animation:none;}}
 .auth-footer{text-align:center;margin-top:20px;font-size:13px;color:var(--gray-500);}
 .auth-footer a{color:var(--gray-800);font-weight:700;}
 .auth-img-side{flex:2;background:linear-gradient(195deg,var(--gym-2),var(--gym-1));display:flex;align-items:center;justify-content:center;overflow:hidden;position:relative;}
@@ -438,11 +448,7 @@ html{scroll-padding-top:env(safe-area-inset-top,0px);}
     <div class="sidebar-section-title">Acceso</div>
     <button class="nav-item" onclick="navigate('signin',this)">
       <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14M12 5l7 7-7 7"/></svg>
-      Iniciar Sesión
-    </button>
-    <button class="nav-item" onclick="navigate('signup',this)">
-      <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z"/></svg>
-      Registrarse
+      Entrar o registrarse
     </button>
   </nav>
   <div class="sidebar-footer">
@@ -736,11 +742,17 @@ html{scroll-padding-top:env(safe-area-inset-top,0px);}
     </div>
   </div>
 
-  <!-- ══ SIGN IN ══ -->
-  <div class="page" id="page-signin" style="display:none;">
+  <!-- ══ ACCESO: iniciar sesión / registrarse (una sola ventana) ══ -->
+  <div class="page" id="page-auth" style="display:none;">
     <div class="auth-page">
       <div class="auth-form-side">
         <div class="auth-form-inner">
+          <div class="auth-switch" role="tablist" aria-label="Acceso">
+            <button type="button" class="auth-switch-btn active" id="authTabSignin" role="tab" aria-selected="true" aria-controls="auth-panel-signin" data-auth-mode="signin">Iniciar sesión</button>
+            <button type="button" class="auth-switch-btn" id="authTabSignup" role="tab" aria-selected="false" aria-controls="auth-panel-signup" data-auth-mode="signup">Registrarse</button>
+          </div>
+          <div class="auth-panels" id="authPanels">
+            <section class="auth-panel" id="auth-panel-signin" role="tabpanel" aria-labelledby="authTabSignin">
           <div class="auth-title">Bienvenido 💪</div>
           <div class="auth-subtitle">Ingresa tus credenciales para acceder al panel.</div>
           <div class="form-group"><label class="form-label">Correo electrónico</label><input class="form-input" type="email" placeholder="admin@.co"/></div>
@@ -748,24 +760,8 @@ html{scroll-padding-top:env(safe-area-inset-top,0px);}
           <div class="checkbox-row" style="margin:8px 0 4px;"><input type="checkbox" id="terms" style="accent-color:#e94560;"/><label for="terms">Acepto los <a href="#">Términos y Condiciones</a></label></div>
           <button class="btn-primary">Iniciar Sesión</button>
           <div class="form-row"><div></div><a href="#" class="link-sm">¿Olvidaste tu contraseña?</a></div>
-          <div class="auth-footer">¿No tienes cuenta? <a href="#" onclick="navigate('signup',null);return false;">Regístrate</a></div>
-        </div>
-      </div>
-      <div class="auth-img-side">
-        <div class="auth-img-pattern"></div>
-        <div class="auth-img-text">
-          <h2>Gym Analytics Admin</h2>
-          <p>Gestiona tu gimnasio desde un solo lugar. Miembros, clases, pagos y más.</p>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- ══ SIGN UP (registra miembros en la DB) ══ -->
-  <div class="page" id="page-signup" style="display:none;">
-    <div class="auth-page">
-      <div class="auth-form-side">
-        <div class="auth-form-inner">
+            </section>
+            <section class="auth-panel" id="auth-panel-signup" role="tabpanel" aria-labelledby="authTabSignup" hidden>
           <div class="auth-title">Registrar miembro</div>
           <div class="auth-subtitle">Completa los datos para sumar un nuevo miembro al gimnasio.</div>
           <form id="signupForm" novalidate>
@@ -793,14 +789,15 @@ html{scroll-padding-top:env(safe-area-inset-top,0px);}
             <button class="btn-primary" type="submit" style="margin-top:12px;">Registrarse</button>
             <div class="form-feedback" id="signupFeedback"></div>
           </form>
-          <div class="auth-footer" style="margin-top:16px;">¿Ya tienes cuenta? <a href="#" onclick="navigate('signin',null);return false;">Inicia sesión</a></div>
+            </section>
+          </div>
         </div>
       </div>
       <div class="auth-img-side">
         <div class="auth-img-pattern"></div>
-        <div class="auth-img-text">
-          <h2>Únete a Gym Analytics</h2>
-          <p>El panel administrativo más completo para gestionar tu gimnasio.</p>
+        <div class="auth-img-text" id="authSide">
+          <h2 id="authSideTitle">Gym Analytics Admin</h2>
+          <p id="authSideText">Gestiona tu gimnasio desde un solo lugar. Miembros, clases, pagos y más.</p>
         </div>
       </div>
     </div>
@@ -1467,6 +1464,52 @@ function attachEditModal() {
   });
 }
 
+// ── ACCESO: iniciar sesión / registrarse en una sola ventana ──
+const AUTH_SIDE = {
+  signin: { title: 'Gym Analytics Admin', text: 'Gestiona tu gimnasio desde un solo lugar. Miembros, clases, pagos y más.' },
+  signup: { title: 'Únete a Gym Analytics', text: 'El panel administrativo más completo para gestionar tu gimnasio.' },
+};
+let authMode = 'signin';
+let authSwitchToken = 0;
+
+function setAuthMode(mode, immediate) {
+  if (!AUTH_SIDE[mode]) return;
+  const panels = { signin: document.getElementById('auth-panel-signin'), signup: document.getElementById('auth-panel-signup') };
+  const fading = [document.getElementById('authPanels'), document.getElementById('authSide')];
+  const token = ++authSwitchToken;
+  authMode = mode;
+
+  // El interruptor responde al instante; el contenido cambia con disolvencia.
+  document.querySelectorAll('[data-auth-mode]').forEach(b => {
+    const on = b.dataset.authMode === mode;
+    b.classList.toggle('active', on);
+    b.setAttribute('aria-selected', on ? 'true' : 'false');
+  });
+
+  const swap = () => {
+    if (token !== authSwitchToken) return; // llegó otro cambio mientras se desvanecía
+    panels.signin.hidden = mode !== 'signin';
+    panels.signup.hidden = mode !== 'signup';
+    document.getElementById('authSideTitle').textContent = AUTH_SIDE[mode].title;
+    document.getElementById('authSideText').textContent = AUTH_SIDE[mode].text;
+    const fb = document.getElementById('signupFeedback'); // no arrastrar mensajes de un registro anterior
+    if (fb) { fb.className = 'form-feedback'; fb.textContent = ''; }
+    fading.forEach(el => el.classList.remove('auth-leaving'));
+  };
+
+  const alreadyShown = !panels[mode].hidden;
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (immediate || alreadyShown || reduceMotion) { swap(); return; }
+  fading.forEach(el => el.classList.add('auth-leaving'));
+  setTimeout(swap, PAGE_FADE_MS);
+}
+
+function attachAuthSwitch() {
+  document.querySelectorAll('[data-auth-mode]').forEach(b => {
+    b.addEventListener('click', () => setAuthMode(b.dataset.authMode));
+  });
+}
+
 // ── SIGN UP (crea miembro en la DB) ───────────────────────────
 function attachSignupForm() {
   const form = document.getElementById('signupForm');
@@ -1797,12 +1840,13 @@ function showPage(id) {
   setTimeout(reveal, PAGE_FADE_MS);
 }
 
-const pages = {home:'Dashboard',profile:'Mi Perfil',tables:'Miembros',notifications:'Alertas',signin:'Iniciar Sesión',signup:'Registrarse'};
+const pages = {home:'Dashboard',profile:'Mi Perfil',tables:'Miembros',notifications:'Alertas'};
 function navigate(id, btn) {
   document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
-  showPage(id);
+  const isAuth = id === 'signin' || id === 'signup'; // las dos viven en la página "auth"
+  showPage(isAuth ? 'auth' : id);
+  if (isAuth) setAuthMode(id, true);
   if(btn) btn.classList.add('active');
-  const isAuth = id === 'signin' || id === 'signup';
   document.getElementById('topbar').style.display = isAuth ? 'none' : 'flex';
   document.getElementById('main-footer').style.display = isAuth ? 'none' : 'flex';
   // Sin sesión iniciada (login / registro) no se pueden cambiar los ajustes.
@@ -1872,6 +1916,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   attachSearch();
   attachEditModal();
   attachSignupForm();
+  attachAuthSwitch();
   attachProfile();
   attachProfileEdit();
   document.getElementById('page-home').style.display = 'block';

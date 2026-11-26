@@ -366,6 +366,52 @@ function attachEditModal() {
   });
 }
 
+// ── ACCESO: iniciar sesión / registrarse en una sola ventana ──
+const AUTH_SIDE = {
+  signin: { title: 'Gym Analytics Admin', text: 'Gestiona tu gimnasio desde un solo lugar. Miembros, clases, pagos y más.' },
+  signup: { title: 'Únete a Gym Analytics', text: 'El panel administrativo más completo para gestionar tu gimnasio.' },
+};
+let authMode = 'signin';
+let authSwitchToken = 0;
+
+function setAuthMode(mode, immediate) {
+  if (!AUTH_SIDE[mode]) return;
+  const panels = { signin: document.getElementById('auth-panel-signin'), signup: document.getElementById('auth-panel-signup') };
+  const fading = [document.getElementById('authPanels'), document.getElementById('authSide')];
+  const token = ++authSwitchToken;
+  authMode = mode;
+
+  // El interruptor responde al instante; el contenido cambia con disolvencia.
+  document.querySelectorAll('[data-auth-mode]').forEach(b => {
+    const on = b.dataset.authMode === mode;
+    b.classList.toggle('active', on);
+    b.setAttribute('aria-selected', on ? 'true' : 'false');
+  });
+
+  const swap = () => {
+    if (token !== authSwitchToken) return; // llegó otro cambio mientras se desvanecía
+    panels.signin.hidden = mode !== 'signin';
+    panels.signup.hidden = mode !== 'signup';
+    document.getElementById('authSideTitle').textContent = AUTH_SIDE[mode].title;
+    document.getElementById('authSideText').textContent = AUTH_SIDE[mode].text;
+    const fb = document.getElementById('signupFeedback'); // no arrastrar mensajes de un registro anterior
+    if (fb) { fb.className = 'form-feedback'; fb.textContent = ''; }
+    fading.forEach(el => el.classList.remove('auth-leaving'));
+  };
+
+  const alreadyShown = !panels[mode].hidden;
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (immediate || alreadyShown || reduceMotion) { swap(); return; }
+  fading.forEach(el => el.classList.add('auth-leaving'));
+  setTimeout(swap, PAGE_FADE_MS);
+}
+
+function attachAuthSwitch() {
+  document.querySelectorAll('[data-auth-mode]').forEach(b => {
+    b.addEventListener('click', () => setAuthMode(b.dataset.authMode));
+  });
+}
+
 // ── SIGN UP (crea miembro en la DB) ───────────────────────────
 function attachSignupForm() {
   const form = document.getElementById('signupForm');
@@ -696,12 +742,13 @@ function showPage(id) {
   setTimeout(reveal, PAGE_FADE_MS);
 }
 
-const pages = {home:'Dashboard',profile:'Mi Perfil',tables:'Miembros',notifications:'Alertas',signin:'Iniciar Sesión',signup:'Registrarse'};
+const pages = {home:'Dashboard',profile:'Mi Perfil',tables:'Miembros',notifications:'Alertas'};
 function navigate(id, btn) {
   document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
-  showPage(id);
+  const isAuth = id === 'signin' || id === 'signup'; // las dos viven en la página "auth"
+  showPage(isAuth ? 'auth' : id);
+  if (isAuth) setAuthMode(id, true);
   if(btn) btn.classList.add('active');
-  const isAuth = id === 'signin' || id === 'signup';
   document.getElementById('topbar').style.display = isAuth ? 'none' : 'flex';
   document.getElementById('main-footer').style.display = isAuth ? 'none' : 'flex';
   // Sin sesión iniciada (login / registro) no se pueden cambiar los ajustes.
@@ -771,6 +818,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   attachSearch();
   attachEditModal();
   attachSignupForm();
+  attachAuthSwitch();
   attachProfile();
   attachProfileEdit();
   document.getElementById('page-home').style.display = 'block';
