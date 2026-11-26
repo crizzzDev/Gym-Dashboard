@@ -12,6 +12,8 @@
   --shadow-md:0 4px 12px rgba(0,0,0,.1),0 2px 4px rgba(0,0,0,.06);
 }
 *{margin:0;padding:0;box-sizing:border-box;}
+/* Reserva siempre el espacio de la barra de scroll: así el contenido no salta al cambiar entre páginas cortas y largas. */
+html{overflow-y:scroll;}
 body{font-family:var(--font);background:#f0f4f8;color:var(--gray-800);min-height:100vh;display:flex;}
 
 /* SIDEBAR */
