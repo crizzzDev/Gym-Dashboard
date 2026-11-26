@@ -185,6 +185,16 @@ body{font-family:var(--font);background:#f0f4f8;color:var(--gray-800);min-height
 .inbox-empty{padding:28px 16px;text-align:center;font-size:13px;color:var(--gray-400);}
 .inbox-empty-view{padding-top:90px;}
 @media(max-width:768px){.inbox{grid-template-columns:1fr;}}
+/* Botón "Editar perfil" (con candado) y modal de credenciales */
+.btn-edit-profile{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:11px 14px;border:1.5px solid var(--gray-200);border-radius:var(--radius-sm);background:transparent;color:var(--gray-700);font-size:13px;font-weight:600;font-family:var(--font);cursor:pointer;transition:border-color .15s,color .15s,background .15s;}
+.btn-edit-profile:hover{border-color:var(--gym-accent);color:var(--gym-accent);}
+.btn-edit-profile:focus-visible{outline:2px solid var(--gym-accent);outline-offset:2px;}
+.btn-edit-profile .lock-icon{width:16px;height:16px;flex-shrink:0;}
+.config-hint{font-size:11px;color:var(--gray-400);margin-top:8px;line-height:1.5;}
+.auth-modal-icon{width:44px;height:44px;margin:0 auto 12px;border-radius:50%;display:grid;place-items:center;background:var(--gray-100);}
+.auth-modal-icon svg{width:22px;height:22px;color:var(--gym-accent);}
+.modal-text{font-size:13px;color:var(--gray-500);line-height:1.6;margin:-6px 0 16px;text-align:center;}
+.modal-hint{font-size:12px;color:var(--gray-500);background:var(--gray-100);border-radius:var(--radius-xs);padding:8px 10px;line-height:1.5;}
 .btn-text{font-size:12px;font-weight:600;color:var(--gym-accent);background:transparent;border:none;cursor:pointer;font-family:var(--font);}
 .divider{border:none;border-top:1px solid var(--gray-100);margin:16px 0;}
 .projects-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:16px;}
@@ -318,8 +328,10 @@ body.theme-light .sidebar:not(.tinted) .sidebar-close:is(:hover,:focus-visible) 
 [data-tooltip]{position:relative;}
 [data-tooltip]:hover::after{content:attr(data-tooltip);position:absolute;bottom:calc(100% + 6px);left:50%;transform:translateX(-50%);background:var(--gray-800);color:white;font-size:11px;padding:4px 8px;border-radius:4px;white-space:nowrap;pointer-events:none;z-index:999;}
 
-@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
-.page.active{animation:fadeIn .2s ease;}
+@keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+.page.active{animation:fadeIn .25s ease;}
+.page.page-leaving{opacity:0;transform:translateY(-4px);transition:opacity .14s ease,transform .14s ease;pointer-events:none;}
+@media (prefers-reduced-motion:reduce){.page.active{animation:none;}.page.page-leaving{transition:none;transform:none;}}
 
 /* MODAL EDITAR MIEMBRO */
 .modal-backdrop{position:fixed;inset:0;background:rgba(17,24,39,.55);display:none;align-items:center;justify-content:center;z-index:300;padding:16px;}

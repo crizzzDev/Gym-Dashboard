@@ -52,9 +52,9 @@
   </nav>
   <div class="sidebar-footer">
     <div class="sidebar-user">
-      <div class="avatar-sm placeholder">CM</div>
+      <div class="avatar-sm placeholder" data-profile="initials">CM</div>
       <div>
-        <div class="user-name">Cristian Montoya</div>
+        <div class="user-name" data-profile="name">Cristian Montoya</div>
         <div class="user-role">Administrador</div>
       </div>
     </div>
@@ -231,10 +231,10 @@
     <div class="profile-card" style="margin:0 12px;">
       <div class="profile-header">
         <div class="profile-user">
-          <div class="avatar-sm placeholder" style="width:72px;height:72px;border-radius:10px;font-size:22px;">CM</div>
+          <div class="avatar-sm placeholder" style="width:72px;height:72px;border-radius:10px;font-size:22px;" data-profile="initials">CM</div>
           <div>
-            <div class="profile-name">Cristian Montoya</div>
-            <div class="profile-role">Administrador General</div>
+            <div class="profile-name" data-profile="name">Cristian Montoya</div>
+            <div class="profile-role" data-profile="role">Administrador General</div>
           </div>
         </div>
         <div class="profile-tabs" role="tablist" aria-label="Secciones del perfil">
@@ -265,11 +265,11 @@
           </div>
           <p style="font-size:13px;color:var(--gray-400);line-height:1.6;margin-bottom:14px;">Gym Analytics — Más de 10 años transformando vidas. Instalaciones de primer nivel con los mejores entrenadores certificados.</p>
           <div class="divider"></div>
-          <div class="profile-info-row"><span class="profile-info-key">Nombre:</span><span class="profile-info-val">Gym Analytics Bogotá</span></div>
-          <div class="profile-info-row"><span class="profile-info-key">Teléfono:</span><span class="profile-info-val">(+57) 310 555 0192</span></div>
-          <div class="profile-info-row"><span class="profile-info-key">Email:</span><span class="profile-info-val">admin@gymanalytics.co</span></div>
-          <div class="profile-info-row"><span class="profile-info-key">Sede:</span><span class="profile-info-val">Chapinero, Bogotá</span></div>
-          <div class="profile-info-row"><span class="profile-info-key">Horario:</span><span class="profile-info-val">5 AM – 11 PM · Todos los días</span></div>
+          <div class="profile-info-row"><span class="profile-info-key">Nombre:</span><span class="profile-info-val" data-profile="gymName">Gym Analytics Bogotá</span></div>
+          <div class="profile-info-row"><span class="profile-info-key">Teléfono:</span><span class="profile-info-val" data-profile="phone">(+57) 310 555 0192</span></div>
+          <div class="profile-info-row"><span class="profile-info-key">Email:</span><span class="profile-info-val" data-profile="gymEmail">admin@gymanalytics.co</span></div>
+          <div class="profile-info-row"><span class="profile-info-key">Sede:</span><span class="profile-info-val" data-profile="venue">Chapinero, Bogotá</span></div>
+          <div class="profile-info-row"><span class="profile-info-key">Horario:</span><span class="profile-info-val" data-profile="hours">5 AM – 11 PM · Todos los días</span></div>
         </div>
         <div>
           <div class="section-title">Últimos Mensajes</div>
@@ -448,6 +448,14 @@
       <button class="config-btn" data-theme="light" onclick="setSidenavType(this,'light')">Claro</button>
     </div>
   </div>
+  <div class="config-section" style="border-top:1px solid var(--gray-100);padding-top:16px;">
+    <div class="config-section-title">Cuenta</div>
+    <button type="button" class="btn-edit-profile" id="editProfileBtn">
+      <svg class="lock-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path stroke-linecap="round" stroke-linejoin="round" d="M8 11V7a4 4 0 118 0v4"/></svg>
+      <span>Editar perfil</span>
+    </button>
+    <p class="config-hint">Protegido: te pediremos tus credenciales para continuar.</p>
+  </div>
 </aside>
 
 <!-- Modal: editar / eliminar miembro -->
@@ -473,6 +481,51 @@
         <button type="button" class="btn-danger" id="editDelete">Eliminar</button>
         <span style="flex:1"></span>
         <button type="button" class="btn-border" id="editCancel">Cancelar</button>
+        <button type="submit" class="btn-dark">Guardar</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Modal: verificar credenciales para editar el perfil -->
+<div class="modal-backdrop" id="authModal" role="dialog" aria-modal="true" aria-labelledby="authModalTitle">
+  <div class="modal-box">
+    <div class="auth-modal-icon"><svg class="lock-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path stroke-linecap="round" stroke-linejoin="round" d="M8 11V7a4 4 0 118 0v4"/></svg></div>
+    <h3 id="authModalTitle" style="text-align:center;">Verifica tu identidad</h3>
+    <p class="modal-text">Para editar el perfil, ingresa las credenciales de administrador.</p>
+    <form id="authForm" novalidate>
+      <div class="form-group"><label class="form-label" for="authEmail">Correo electrónico</label><input class="form-input" type="email" id="authEmail" maxlength="160" autocomplete="username" required/></div>
+      <div class="form-group"><label class="form-label" for="authPassword">Contraseña</label><input class="form-input" type="password" id="authPassword" maxlength="200" autocomplete="current-password" required/></div>
+      <p class="modal-hint" id="authHint" hidden></p>
+      <div class="form-feedback" id="authFeedback" role="alert"></div>
+      <div class="modal-actions">
+        <span style="flex:1"></span>
+        <button type="button" class="btn-border" id="authCancel">Cancelar</button>
+        <button type="submit" class="btn-dark" id="authSubmit">Verificar</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Modal: editar perfil (se abre solo tras verificar credenciales) -->
+<div class="modal-backdrop" id="profileModal" role="dialog" aria-modal="true" aria-labelledby="profileModalTitle">
+  <div class="modal-box">
+    <h3 id="profileModalTitle">Editar perfil</h3>
+    <form id="profileForm" novalidate>
+      <div class="form-group"><label class="form-label" for="pfName">Nombre completo</label><input class="form-input" type="text" id="pfName" maxlength="60" required/></div>
+      <div class="form-group"><label class="form-label" for="pfRole">Cargo</label><input class="form-input" type="text" id="pfRole" maxlength="60"/></div>
+      <div class="form-group"><label class="form-label" for="pfGymName">Nombre del gimnasio</label><input class="form-input" type="text" id="pfGymName" maxlength="80"/></div>
+      <div class="form-group" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+        <div><label class="form-label" for="pfPhone">Teléfono</label><input class="form-input" type="text" id="pfPhone" maxlength="30"/></div>
+        <div><label class="form-label" for="pfGymEmail">Email</label><input class="form-input" type="email" id="pfGymEmail" maxlength="160"/></div>
+      </div>
+      <div class="form-group"><label class="form-label" for="pfVenue">Sede</label><input class="form-input" type="text" id="pfVenue" maxlength="80"/></div>
+      <div class="form-group"><label class="form-label" for="pfHours">Horario</label><input class="form-input" type="text" id="pfHours" maxlength="80"/></div>
+      <div class="form-feedback" id="profileFeedback" role="alert"></div>
+      <div class="modal-actions">
+        <button type="button" class="btn-text" id="pfReset">Restablecer</button>
+        <span style="flex:1"></span>
+        <button type="button" class="btn-border" id="pfCancel">Cancelar</button>
         <button type="submit" class="btn-dark">Guardar</button>
       </div>
     </form>

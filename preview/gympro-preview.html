@@ -194,6 +194,16 @@ body{font-family:var(--font);background:#f0f4f8;color:var(--gray-800);min-height
 .inbox-empty{padding:28px 16px;text-align:center;font-size:13px;color:var(--gray-400);}
 .inbox-empty-view{padding-top:90px;}
 @media(max-width:768px){.inbox{grid-template-columns:1fr;}}
+/* Botón "Editar perfil" (con candado) y modal de credenciales */
+.btn-edit-profile{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:11px 14px;border:1.5px solid var(--gray-200);border-radius:var(--radius-sm);background:transparent;color:var(--gray-700);font-size:13px;font-weight:600;font-family:var(--font);cursor:pointer;transition:border-color .15s,color .15s,background .15s;}
+.btn-edit-profile:hover{border-color:var(--gym-accent);color:var(--gym-accent);}
+.btn-edit-profile:focus-visible{outline:2px solid var(--gym-accent);outline-offset:2px;}
+.btn-edit-profile .lock-icon{width:16px;height:16px;flex-shrink:0;}
+.config-hint{font-size:11px;color:var(--gray-400);margin-top:8px;line-height:1.5;}
+.auth-modal-icon{width:44px;height:44px;margin:0 auto 12px;border-radius:50%;display:grid;place-items:center;background:var(--gray-100);}
+.auth-modal-icon svg{width:22px;height:22px;color:var(--gym-accent);}
+.modal-text{font-size:13px;color:var(--gray-500);line-height:1.6;margin:-6px 0 16px;text-align:center;}
+.modal-hint{font-size:12px;color:var(--gray-500);background:var(--gray-100);border-radius:var(--radius-xs);padding:8px 10px;line-height:1.5;}
 .btn-text{font-size:12px;font-weight:600;color:var(--gym-accent);background:transparent;border:none;cursor:pointer;font-family:var(--font);}
 .divider{border:none;border-top:1px solid var(--gray-100);margin:16px 0;}
 .projects-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:16px;}
@@ -327,8 +337,10 @@ body.theme-light .sidebar:not(.tinted) .sidebar-close:is(:hover,:focus-visible) 
 [data-tooltip]{position:relative;}
 [data-tooltip]:hover::after{content:attr(data-tooltip);position:absolute;bottom:calc(100% + 6px);left:50%;transform:translateX(-50%);background:var(--gray-800);color:white;font-size:11px;padding:4px 8px;border-radius:4px;white-space:nowrap;pointer-events:none;z-index:999;}
 
-@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
-.page.active{animation:fadeIn .2s ease;}
+@keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+.page.active{animation:fadeIn .25s ease;}
+.page.page-leaving{opacity:0;transform:translateY(-4px);transition:opacity .14s ease,transform .14s ease;pointer-events:none;}
+@media (prefers-reduced-motion:reduce){.page.active{animation:none;}.page.page-leaving{transition:none;transform:none;}}
 
 /* MODAL EDITAR MIEMBRO */
 .modal-backdrop{position:fixed;inset:0;background:rgba(17,24,39,.55);display:none;align-items:center;justify-content:center;z-index:300;padding:16px;}
@@ -433,9 +445,9 @@ html{scroll-padding-top:env(safe-area-inset-top,0px);}
   </nav>
   <div class="sidebar-footer">
     <div class="sidebar-user">
-      <div class="avatar-sm placeholder">CM</div>
+      <div class="avatar-sm placeholder" data-profile="initials">CM</div>
       <div>
-        <div class="user-name">Cristian Montoya</div>
+        <div class="user-name" data-profile="name">Cristian Montoya</div>
         <div class="user-role">Administrador</div>
       </div>
     </div>
@@ -612,10 +624,10 @@ html{scroll-padding-top:env(safe-area-inset-top,0px);}
     <div class="profile-card" style="margin:0 12px;">
       <div class="profile-header">
         <div class="profile-user">
-          <div class="avatar-sm placeholder" style="width:72px;height:72px;border-radius:10px;font-size:22px;">CM</div>
+          <div class="avatar-sm placeholder" style="width:72px;height:72px;border-radius:10px;font-size:22px;" data-profile="initials">CM</div>
           <div>
-            <div class="profile-name">Cristian Montoya</div>
-            <div class="profile-role">Administrador General</div>
+            <div class="profile-name" data-profile="name">Cristian Montoya</div>
+            <div class="profile-role" data-profile="role">Administrador General</div>
           </div>
         </div>
         <div class="profile-tabs" role="tablist" aria-label="Secciones del perfil">
@@ -646,11 +658,11 @@ html{scroll-padding-top:env(safe-area-inset-top,0px);}
           </div>
           <p style="font-size:13px;color:var(--gray-400);line-height:1.6;margin-bottom:14px;">Gym Analytics — Más de 10 años transformando vidas. Instalaciones de primer nivel con los mejores entrenadores certificados.</p>
           <div class="divider"></div>
-          <div class="profile-info-row"><span class="profile-info-key">Nombre:</span><span class="profile-info-val">Gym Analytics Bogotá</span></div>
-          <div class="profile-info-row"><span class="profile-info-key">Teléfono:</span><span class="profile-info-val">(+57) 310 555 0192</span></div>
-          <div class="profile-info-row"><span class="profile-info-key">Email:</span><span class="profile-info-val">admin@gymanalytics.co</span></div>
-          <div class="profile-info-row"><span class="profile-info-key">Sede:</span><span class="profile-info-val">Chapinero, Bogotá</span></div>
-          <div class="profile-info-row"><span class="profile-info-key">Horario:</span><span class="profile-info-val">5 AM – 11 PM · Todos los días</span></div>
+          <div class="profile-info-row"><span class="profile-info-key">Nombre:</span><span class="profile-info-val" data-profile="gymName">Gym Analytics Bogotá</span></div>
+          <div class="profile-info-row"><span class="profile-info-key">Teléfono:</span><span class="profile-info-val" data-profile="phone">(+57) 310 555 0192</span></div>
+          <div class="profile-info-row"><span class="profile-info-key">Email:</span><span class="profile-info-val" data-profile="gymEmail">admin@gymanalytics.co</span></div>
+          <div class="profile-info-row"><span class="profile-info-key">Sede:</span><span class="profile-info-val" data-profile="venue">Chapinero, Bogotá</span></div>
+          <div class="profile-info-row"><span class="profile-info-key">Horario:</span><span class="profile-info-val" data-profile="hours">5 AM – 11 PM · Todos los días</span></div>
         </div>
         <div>
           <div class="section-title">Últimos Mensajes</div>
@@ -829,6 +841,14 @@ html{scroll-padding-top:env(safe-area-inset-top,0px);}
       <button class="config-btn" data-theme="light" onclick="setSidenavType(this,'light')">Claro</button>
     </div>
   </div>
+  <div class="config-section" style="border-top:1px solid var(--gray-100);padding-top:16px;">
+    <div class="config-section-title">Cuenta</div>
+    <button type="button" class="btn-edit-profile" id="editProfileBtn">
+      <svg class="lock-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path stroke-linecap="round" stroke-linejoin="round" d="M8 11V7a4 4 0 118 0v4"/></svg>
+      <span>Editar perfil</span>
+    </button>
+    <p class="config-hint">Protegido: te pediremos tus credenciales para continuar.</p>
+  </div>
 </aside>
 
 <!-- Modal: editar / eliminar miembro -->
@@ -854,6 +874,51 @@ html{scroll-padding-top:env(safe-area-inset-top,0px);}
         <button type="button" class="btn-danger" id="editDelete">Eliminar</button>
         <span style="flex:1"></span>
         <button type="button" class="btn-border" id="editCancel">Cancelar</button>
+        <button type="submit" class="btn-dark">Guardar</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Modal: verificar credenciales para editar el perfil -->
+<div class="modal-backdrop" id="authModal" role="dialog" aria-modal="true" aria-labelledby="authModalTitle">
+  <div class="modal-box">
+    <div class="auth-modal-icon"><svg class="lock-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path stroke-linecap="round" stroke-linejoin="round" d="M8 11V7a4 4 0 118 0v4"/></svg></div>
+    <h3 id="authModalTitle" style="text-align:center;">Verifica tu identidad</h3>
+    <p class="modal-text">Para editar el perfil, ingresa las credenciales de administrador.</p>
+    <form id="authForm" novalidate>
+      <div class="form-group"><label class="form-label" for="authEmail">Correo electrónico</label><input class="form-input" type="email" id="authEmail" maxlength="160" autocomplete="username" required/></div>
+      <div class="form-group"><label class="form-label" for="authPassword">Contraseña</label><input class="form-input" type="password" id="authPassword" maxlength="200" autocomplete="current-password" required/></div>
+      <p class="modal-hint" id="authHint" hidden></p>
+      <div class="form-feedback" id="authFeedback" role="alert"></div>
+      <div class="modal-actions">
+        <span style="flex:1"></span>
+        <button type="button" class="btn-border" id="authCancel">Cancelar</button>
+        <button type="submit" class="btn-dark" id="authSubmit">Verificar</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Modal: editar perfil (se abre solo tras verificar credenciales) -->
+<div class="modal-backdrop" id="profileModal" role="dialog" aria-modal="true" aria-labelledby="profileModalTitle">
+  <div class="modal-box">
+    <h3 id="profileModalTitle">Editar perfil</h3>
+    <form id="profileForm" novalidate>
+      <div class="form-group"><label class="form-label" for="pfName">Nombre completo</label><input class="form-input" type="text" id="pfName" maxlength="60" required/></div>
+      <div class="form-group"><label class="form-label" for="pfRole">Cargo</label><input class="form-input" type="text" id="pfRole" maxlength="60"/></div>
+      <div class="form-group"><label class="form-label" for="pfGymName">Nombre del gimnasio</label><input class="form-input" type="text" id="pfGymName" maxlength="80"/></div>
+      <div class="form-group" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+        <div><label class="form-label" for="pfPhone">Teléfono</label><input class="form-input" type="text" id="pfPhone" maxlength="30"/></div>
+        <div><label class="form-label" for="pfGymEmail">Email</label><input class="form-input" type="email" id="pfGymEmail" maxlength="160"/></div>
+      </div>
+      <div class="form-group"><label class="form-label" for="pfVenue">Sede</label><input class="form-input" type="text" id="pfVenue" maxlength="80"/></div>
+      <div class="form-group"><label class="form-label" for="pfHours">Horario</label><input class="form-input" type="text" id="pfHours" maxlength="80"/></div>
+      <div class="form-feedback" id="profileFeedback" role="alert"></div>
+      <div class="modal-actions">
+        <button type="button" class="btn-text" id="pfReset">Restablecer</button>
+        <span style="flex:1"></span>
+        <button type="button" class="btn-border" id="pfCancel">Cancelar</button>
         <button type="submit" class="btn-dark">Guardar</button>
       </div>
     </form>
@@ -1004,6 +1069,14 @@ html{scroll-padding-top:env(safe-area-inset-top,0px);}
         save();
         return reply(null);
       },
+    },
+    auth: {
+      // Solo vista previa: en el sistema real la verificación ocurre en el servidor (/api/auth/verify).
+      hint: 'Vista previa: usa admin@gymanalytics.co / gympro123',
+      verify: (email, password) =>
+        String(email).trim().toLowerCase() === 'admin@gymanalytics.co' && password === 'gympro123'
+          ? reply({ ok: true })
+          : fail('Credenciales incorrectas'),
     },
     stats: {
       get: () => {
@@ -1295,7 +1368,7 @@ function attachSearch() {
   if (!input) return;
   input.addEventListener('input', () => {
     refreshMembersView();
-    if (input.value.trim() && document.getElementById('page-tables').style.display === 'none') {
+    if (input.value.trim() && getComputedStyle(document.getElementById('page-tables')).display === 'none') {
       navigate('tables', null);
     }
   });
@@ -1582,14 +1655,150 @@ function attachProfile() {
   });
 }
 
+// ── EDITAR PERFIL (protegido por credenciales) ────────────────
+// El botón de Configuración pide primero las credenciales de administrador (se verifican
+// en el servidor: POST /api/auth/verify). Solo si son correctas se abre el formulario.
+// Los datos del perfil se guardan en este navegador (todavía no hay API de perfil).
+const PROFILE_KEY = 'gympro-profile';
+const PROFILE_DEFAULTS = {
+  name: 'Cristian Montoya', role: 'Administrador General', gymName: 'Gym Analytics Bogotá',
+  phone: '(+57) 310 555 0192', gymEmail: 'admin@gymanalytics.co', venue: 'Chapinero, Bogotá',
+  hours: '5 AM – 11 PM · Todos los días',
+};
+const PROFILE_FIELDS = { name: 'pfName', role: 'pfRole', gymName: 'pfGymName', phone: 'pfPhone', gymEmail: 'pfGymEmail', venue: 'pfVenue', hours: 'pfHours' };
+let profileData = { ...PROFILE_DEFAULTS };
+try {
+  const saved = JSON.parse(localStorage.getItem(PROFILE_KEY) || 'null');
+  if (saved && typeof saved === 'object') {
+    Object.keys(PROFILE_DEFAULTS).forEach(k => { if (typeof saved[k] === 'string') profileData[k] = saved[k].slice(0, 160); });
+    if (!profileData.name.trim()) profileData.name = PROFILE_DEFAULTS.name;
+  }
+} catch (_) { /* sin almacenamiento: valores por defecto */ }
+
+function initialsOf(name) {
+  // Solo letras: así "<b>" u otros símbolos no acaban como iniciales.
+  const parts = String(name).split(/\s+/).map(w => w.replace(/[^\p{L}]/gu, '')).filter(Boolean);
+  if (!parts.length) return '??';
+  return (parts.length === 1 ? parts[0].slice(0, 2) : parts[0][0] + parts[1][0]).toUpperCase();
+}
+// textContent (nunca innerHTML): lo escrito por el usuario no puede inyectar HTML.
+function applyProfile() {
+  document.querySelectorAll('[data-profile]').forEach(el => {
+    const k = el.dataset.profile;
+    el.textContent = k === 'initials' ? initialsOf(profileData.name) : (profileData[k] || '—');
+  });
+}
+
+function openModal(id) { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+function setFeedback(el, kind, text) { el.className = 'form-feedback' + (kind ? ' ' + kind : ''); el.textContent = text; }
+
+function fillProfileForm(values) {
+  Object.entries(PROFILE_FIELDS).forEach(([k, id]) => { document.getElementById(id).value = values[k] || ''; });
+}
+
+function attachProfileEdit() {
+  applyProfile();
+  const btn = document.getElementById('editProfileBtn');
+  const authForm = document.getElementById('authForm');
+  const profileForm = document.getElementById('profileForm');
+  if (!btn || !authForm || !profileForm) return;
+  const authFb = document.getElementById('authFeedback');
+  const profileFb = document.getElementById('profileFeedback');
+  const submit = document.getElementById('authSubmit');
+  const hint = document.getElementById('authHint');
+
+  // 1) Candado: pedir credenciales
+  btn.addEventListener('click', () => {
+    authForm.reset();
+    setFeedback(authFb, '', '');
+    const text = window.api && window.api.auth && window.api.auth.hint;
+    hint.hidden = !text;
+    hint.textContent = text || '';
+    openModal('authModal');
+    document.getElementById('authEmail').focus();
+  });
+
+  authForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const email = document.getElementById('authEmail').value.trim();
+    const password = document.getElementById('authPassword').value;
+    if (!email || !password) { setFeedback(authFb, 'err', 'Ingresa tu correo y tu contraseña.'); return; }
+    submit.disabled = true; submit.textContent = 'Verificando…';
+    try {
+      await api.auth.verify(email, password);
+      closeModal('authModal');
+      authForm.reset();
+      // 2) Credenciales correctas: abrir el formulario de edición
+      document.getElementById('configPanel').classList.remove('open');
+      fillProfileForm(profileData);
+      setFeedback(profileFb, '', '');
+      openModal('profileModal');
+      document.getElementById('pfName').focus();
+    } catch (err) {
+      setFeedback(authFb, 'err', err.message || 'No se pudo verificar. Inténtalo de nuevo.');
+      document.getElementById('authPassword').value = '';
+      document.getElementById('authPassword').focus();
+    } finally {
+      submit.disabled = false; submit.textContent = 'Verificar';
+    }
+  });
+
+  profileForm.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const next = {};
+    Object.entries(PROFILE_FIELDS).forEach(([k, id]) => { next[k] = document.getElementById(id).value.trim(); });
+    if (!next.name) { setFeedback(profileFb, 'err', 'El nombre no puede estar vacío.'); return; }
+    if (next.gymEmail && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(next.gymEmail)) {
+      setFeedback(profileFb, 'err', 'El email debe tener formato nombre@dominio.com.'); return;
+    }
+    profileData = next;
+    try { localStorage.setItem(PROFILE_KEY, JSON.stringify(profileData)); } catch (_) { /* ignorar */ }
+    applyProfile();
+    closeModal('profileModal');
+  });
+
+  document.getElementById('pfReset').addEventListener('click', () => { fillProfileForm(PROFILE_DEFAULTS); setFeedback(profileFb, '', ''); });
+  document.getElementById('authCancel').addEventListener('click', () => closeModal('authModal'));
+  document.getElementById('pfCancel').addEventListener('click', () => closeModal('profileModal'));
+  ['authModal', 'profileModal'].forEach(id => {
+    const m = document.getElementById(id);
+    m.addEventListener('click', (e) => { if (e.target === m) closeModal(id); });
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') { closeModal('authModal'); closeModal('profileModal'); }
+  });
+}
+
 // ── NAVIGATION ────────────────────────────────────────────────
+// Cambio de página con disolvencia: la actual se desvanece y luego entra la nueva.
+const PAGE_FADE_MS = 140;
+let pageSwitchToken = 0;
+function showPage(id) {
+  const next = document.getElementById('page-' + id);
+  const all = [...document.querySelectorAll('.page')];
+  const visible = all.filter(p => getComputedStyle(p).display !== 'none');
+  const token = ++pageSwitchToken;
+
+  const reveal = () => {
+    if (token !== pageSwitchToken) return; // llegó otra navegación mientras se desvanecía
+    all.forEach(p => { p.classList.remove('active', 'page-leaving'); p.style.display = 'none'; });
+    next.style.display = 'block';
+    next.classList.add('active'); // dispara la animación de entrada
+  };
+
+  const alreadyShown = visible.length === 1 && visible[0] === next;
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (alreadyShown) { reveal(); return; }
+  if (visible.length === 0 || reduceMotion) { reveal(); return; }
+  visible.forEach(p => p.classList.add('page-leaving'));
+  setTimeout(reveal, PAGE_FADE_MS);
+}
+
 const pages = {home:'Dashboard',profile:'Mi Perfil',tables:'Miembros',notifications:'Alertas',signin:'Iniciar Sesión',signup:'Registrarse'};
 function navigate(id, btn) {
-  document.querySelectorAll('.page').forEach(p=>{p.classList.remove('active');p.style.display='none';});
   document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
-  const pg = document.getElementById('page-'+id);
-  pg.style.display = 'block';
-  setTimeout(() => pg.classList.add('active'), 10);
+  showPage(id);
   if(btn) btn.classList.add('active');
   const isAuth = id === 'signin' || id === 'signup';
   document.getElementById('topbar').style.display = isAuth ? 'none' : 'flex';
@@ -1662,6 +1871,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   attachEditModal();
   attachSignupForm();
   attachProfile();
+  attachProfileEdit();
   document.getElementById('page-home').style.display = 'block';
 });
 

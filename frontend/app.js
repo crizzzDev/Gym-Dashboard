@@ -269,7 +269,7 @@ function attachSearch() {
   if (!input) return;
   input.addEventListener('input', () => {
     refreshMembersView();
-    if (input.value.trim() && document.getElementById('page-tables').style.display === 'none') {
+    if (input.value.trim() && getComputedStyle(document.getElementById('page-tables')).display === 'none') {
       navigate('tables', null);
     }
   });
@@ -556,14 +556,150 @@ function attachProfile() {
   });
 }
 
+// ── EDITAR PERFIL (protegido por credenciales) ────────────────
+// El botón de Configuración pide primero las credenciales de administrador (se verifican
+// en el servidor: POST /api/auth/verify). Solo si son correctas se abre el formulario.
+// Los datos del perfil se guardan en este navegador (todavía no hay API de perfil).
+const PROFILE_KEY = 'gympro-profile';
+const PROFILE_DEFAULTS = {
+  name: 'Cristian Montoya', role: 'Administrador General', gymName: 'Gym Analytics Bogotá',
+  phone: '(+57) 310 555 0192', gymEmail: 'admin@gymanalytics.co', venue: 'Chapinero, Bogotá',
+  hours: '5 AM – 11 PM · Todos los días',
+};
+const PROFILE_FIELDS = { name: 'pfName', role: 'pfRole', gymName: 'pfGymName', phone: 'pfPhone', gymEmail: 'pfGymEmail', venue: 'pfVenue', hours: 'pfHours' };
+let profileData = { ...PROFILE_DEFAULTS };
+try {
+  const saved = JSON.parse(localStorage.getItem(PROFILE_KEY) || 'null');
+  if (saved && typeof saved === 'object') {
+    Object.keys(PROFILE_DEFAULTS).forEach(k => { if (typeof saved[k] === 'string') profileData[k] = saved[k].slice(0, 160); });
+    if (!profileData.name.trim()) profileData.name = PROFILE_DEFAULTS.name;
+  }
+} catch (_) { /* sin almacenamiento: valores por defecto */ }
+
+function initialsOf(name) {
+  // Solo letras: así "<b>" u otros símbolos no acaban como iniciales.
+  const parts = String(name).split(/\s+/).map(w => w.replace(/[^\p{L}]/gu, '')).filter(Boolean);
+  if (!parts.length) return '??';
+  return (parts.length === 1 ? parts[0].slice(0, 2) : parts[0][0] + parts[1][0]).toUpperCase();
+}
+// textContent (nunca innerHTML): lo escrito por el usuario no puede inyectar HTML.
+function applyProfile() {
+  document.querySelectorAll('[data-profile]').forEach(el => {
+    const k = el.dataset.profile;
+    el.textContent = k === 'initials' ? initialsOf(profileData.name) : (profileData[k] || '—');
+  });
+}
+
+function openModal(id) { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+function setFeedback(el, kind, text) { el.className = 'form-feedback' + (kind ? ' ' + kind : ''); el.textContent = text; }
+
+function fillProfileForm(values) {
+  Object.entries(PROFILE_FIELDS).forEach(([k, id]) => { document.getElementById(id).value = values[k] || ''; });
+}
+
+function attachProfileEdit() {
+  applyProfile();
+  const btn = document.getElementById('editProfileBtn');
+  const authForm = document.getElementById('authForm');
+  const profileForm = document.getElementById('profileForm');
+  if (!btn || !authForm || !profileForm) return;
+  const authFb = document.getElementById('authFeedback');
+  const profileFb = document.getElementById('profileFeedback');
+  const submit = document.getElementById('authSubmit');
+  const hint = document.getElementById('authHint');
+
+  // 1) Candado: pedir credenciales
+  btn.addEventListener('click', () => {
+    authForm.reset();
+    setFeedback(authFb, '', '');
+    const text = window.api && window.api.auth && window.api.auth.hint;
+    hint.hidden = !text;
+    hint.textContent = text || '';
+    openModal('authModal');
+    document.getElementById('authEmail').focus();
+  });
+
+  authForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const email = document.getElementById('authEmail').value.trim();
+    const password = document.getElementById('authPassword').value;
+    if (!email || !password) { setFeedback(authFb, 'err', 'Ingresa tu correo y tu contraseña.'); return; }
+    submit.disabled = true; submit.textContent = 'Verificando…';
+    try {
+      await api.auth.verify(email, password);
+      closeModal('authModal');
+      authForm.reset();
+      // 2) Credenciales correctas: abrir el formulario de edición
+      document.getElementById('configPanel').classList.remove('open');
+      fillProfileForm(profileData);
+      setFeedback(profileFb, '', '');
+      openModal('profileModal');
+      document.getElementById('pfName').focus();
+    } catch (err) {
+      setFeedback(authFb, 'err', err.message || 'No se pudo verificar. Inténtalo de nuevo.');
+      document.getElementById('authPassword').value = '';
+      document.getElementById('authPassword').focus();
+    } finally {
+      submit.disabled = false; submit.textContent = 'Verificar';
+    }
+  });
+
+  profileForm.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const next = {};
+    Object.entries(PROFILE_FIELDS).forEach(([k, id]) => { next[k] = document.getElementById(id).value.trim(); });
+    if (!next.name) { setFeedback(profileFb, 'err', 'El nombre no puede estar vacío.'); return; }
+    if (next.gymEmail && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(next.gymEmail)) {
+      setFeedback(profileFb, 'err', 'El email debe tener formato nombre@dominio.com.'); return;
+    }
+    profileData = next;
+    try { localStorage.setItem(PROFILE_KEY, JSON.stringify(profileData)); } catch (_) { /* ignorar */ }
+    applyProfile();
+    closeModal('profileModal');
+  });
+
+  document.getElementById('pfReset').addEventListener('click', () => { fillProfileForm(PROFILE_DEFAULTS); setFeedback(profileFb, '', ''); });
+  document.getElementById('authCancel').addEventListener('click', () => closeModal('authModal'));
+  document.getElementById('pfCancel').addEventListener('click', () => closeModal('profileModal'));
+  ['authModal', 'profileModal'].forEach(id => {
+    const m = document.getElementById(id);
+    m.addEventListener('click', (e) => { if (e.target === m) closeModal(id); });
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') { closeModal('authModal'); closeModal('profileModal'); }
+  });
+}
+
 // ── NAVIGATION ────────────────────────────────────────────────
+// Cambio de página con disolvencia: la actual se desvanece y luego entra la nueva.
+const PAGE_FADE_MS = 140;
+let pageSwitchToken = 0;
+function showPage(id) {
+  const next = document.getElementById('page-' + id);
+  const all = [...document.querySelectorAll('.page')];
+  const visible = all.filter(p => getComputedStyle(p).display !== 'none');
+  const token = ++pageSwitchToken;
+
+  const reveal = () => {
+    if (token !== pageSwitchToken) return; // llegó otra navegación mientras se desvanecía
+    all.forEach(p => { p.classList.remove('active', 'page-leaving'); p.style.display = 'none'; });
+    next.style.display = 'block';
+    next.classList.add('active'); // dispara la animación de entrada
+  };
+
+  const alreadyShown = visible.length === 1 && visible[0] === next;
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (alreadyShown) { reveal(); return; }
+  if (visible.length === 0 || reduceMotion) { reveal(); return; }
+  visible.forEach(p => p.classList.add('page-leaving'));
+  setTimeout(reveal, PAGE_FADE_MS);
+}
+
 const pages = {home:'Dashboard',profile:'Mi Perfil',tables:'Miembros',notifications:'Alertas',signin:'Iniciar Sesión',signup:'Registrarse'};
 function navigate(id, btn) {
-  document.querySelectorAll('.page').forEach(p=>{p.classList.remove('active');p.style.display='none';});
   document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
-  const pg = document.getElementById('page-'+id);
-  pg.style.display = 'block';
-  setTimeout(() => pg.classList.add('active'), 10);
+  showPage(id);
   if(btn) btn.classList.add('active');
   const isAuth = id === 'signin' || id === 'signup';
   document.getElementById('topbar').style.display = isAuth ? 'none' : 'flex';
@@ -636,5 +772,6 @@ document.addEventListener('DOMContentLoaded', async () => {
   attachEditModal();
   attachSignupForm();
   attachProfile();
+  attachProfileEdit();
   document.getElementById('page-home').style.display = 'block';
 });

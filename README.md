@@ -49,6 +49,7 @@ navegador), para abrirlo con doble clic. Vuelve a ejecutarlo cada vez que edites
 | PUT    | `/api/programs/{id}`      | Actualizar programa |
 | DELETE | `/api/programs/{id}`      | Eliminar programa |
 | GET    | `/api/stats`              | Totales: miembros, activos, programas |
+| POST   | `/api/auth/verify`        | Verifica credenciales de administrador (para "Editar perfil") |
 
 📘 **Documentación interactiva**: http://127.0.0.1:8000/docs (Swagger UI generado automáticamente).
 
@@ -58,6 +59,7 @@ navegador), para abrirlo con doble clic. Vuelve a ejecutarlo cada vez que edites
 |---|---|---|
 | `PORT` | Puerto del servidor (Render lo define solo) | `8000` |
 | `DATABASE_URL` | Base de datos. Con Postgres los datos sobreviven a los redeploys | SQLite local (`backend/gympro.db`) |
+| `ADMIN_EMAIL` / `ADMIN_PASSWORD` | Credenciales que pide el botón "Editar perfil". **Obligatorias en producción** (sin ellas `/api/auth/verify` responde 503) | En local (SQLite): `admin@gymanalytics.co` / `gympro123` |
 | `CORS_ORIGINS` | Orígenes permitidos separados por coma. Solo si sirves el front desde otro dominio | desactivado (mismo origen) |
 
 ## Despliegue en Render

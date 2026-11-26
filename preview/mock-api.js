@@ -142,6 +142,14 @@
         return reply(null);
       },
     },
+    auth: {
+      // Solo vista previa: en el sistema real la verificación ocurre en el servidor (/api/auth/verify).
+      hint: 'Vista previa: usa admin@gymanalytics.co / gympro123',
+      verify: (email, password) =>
+        String(email).trim().toLowerCase() === 'admin@gymanalytics.co' && password === 'gympro123'
+          ? reply({ ok: true })
+          : fail('Credenciales incorrectas'),
+    },
     stats: {
       get: () => {
         const total = db.members.length;

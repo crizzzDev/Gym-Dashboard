@@ -40,4 +40,8 @@ window.api = {
   stats: {
     get: () => _request(`/stats`),
   },
+  auth: {
+    // Verifica las credenciales de administrador en el servidor (no devuelve sesión).
+    verify: (email, password) => _request(`/auth/verify`, { method: "POST", body: JSON.stringify({ email, password }) }),
+  },
 };
