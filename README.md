@@ -49,7 +49,29 @@ navegador), para abrirlo con doble clic. Vuelve a ejecutarlo cada vez que edites
 | PUT    | `/api/programs/{id}`      | Actualizar programa |
 | DELETE | `/api/programs/{id}`      | Eliminar programa |
 | GET    | `/api/stats`              | Totales: miembros, activos, programas |
-| POST   | `/api/auth/verify`        | Verifica credenciales de administrador (para "Editar perfil") |
+| GET    | `/api/auth/status`        | ¿Falta crear la cuenta del dueño? (`needs_setup`) |
+| POST   | `/api/auth/setup`         | Crea al dueño (solo si aún no hay usuarios) |
+| POST   | `/api/auth/login`         | Inicia sesión (cookie HttpOnly) |
+| POST   | `/api/auth/logout`        | Cierra la sesión |
+| GET    | `/api/auth/me`            | Usuario de la sesión actual |
+| POST   | `/api/auth/verify`        | Reconfirma la contraseña de quien tiene sesión (candado de "Editar perfil") |
+| POST   | `/api/auth/accept-invite` | Un entrenador crea su cuenta con una invitación |
+| GET    | `/api/trainers`           | Entrenadores e invitaciones pendientes (solo dueño) |
+| POST   | `/api/trainers/invitations` | Invitar a un entrenador; devuelve el código una sola vez (solo dueño) |
+| DELETE | `/api/trainers/invitations/{id}` | Revocar una invitación (solo dueño) |
+| PATCH  | `/api/trainers/{id}`      | Activar o desactivar a un entrenador (solo dueño) |
+
+### Roles y permisos
+
+| Acción | Dueño | Entrenador |
+| --- | :---: | :---: |
+| Ver miembros, programas y stats | ✅ | ✅ |
+| Crear y editar miembros | ✅ | ✅ |
+| Eliminar miembros | ✅ | ❌ |
+| Crear, editar y eliminar programas | ✅ | ❌ |
+| Invitar, desactivar y ver entrenadores | ✅ | ❌ |
+
+El **primer uso** del sistema crea la cuenta del dueño (la pestaña *Registrarse* pide nombre, correo y contraseña). A partir de ahí el registro público se cierra: los entrenadores entran solo con una **invitación** del dueño (enlace o código de un solo uso que vence a los 7 días). Los miembros del gimnasio no tienen cuenta todavía (segunda parte del proyecto).
 
 📘 **Documentación interactiva**: http://127.0.0.1:8000/docs (Swagger UI generado automáticamente).
 
@@ -59,8 +81,19 @@ navegador), para abrirlo con doble clic. Vuelve a ejecutarlo cada vez que edites
 |---|---|---|
 | `PORT` | Puerto del servidor (Render lo define solo) | `8000` |
 | `DATABASE_URL` | Base de datos. Con Postgres los datos sobreviven a los redeploys | SQLite local (`backend/gympro.db`) |
-| `ADMIN_EMAIL` / `ADMIN_PASSWORD` | Credenciales que pide el botón "Editar perfil". **Obligatorias en producción** (sin ellas `/api/auth/verify` responde 503) | En local (SQLite): `admin@gymanalytics.co` / `gympro123` |
+| `ENABLE_DOCS` | Pon `1` para mostrar `/docs` en producción. En local siempre está activo | desactivado con `DATABASE_URL` |
+| `FORWARDED_ALLOW_IPS` | Proxies de confianza para leer `X-Forwarded-*` (IP real y https) | `*` |
 | `CORS_ORIGINS` | Orígenes permitidos separados por coma. Solo si sirves el front desde otro dominio | desactivado (mismo origen) |
+
+## Pruebas del backend
+
+```bash
+cd backend
+pip install -r requirements-dev.txt
+pytest -q
+```
+
+Cubre el flujo completo: crear al dueño, login, invitaciones, permisos por rol y límite de intentos.
 
 ## Despliegue en Render
 

@@ -206,6 +206,32 @@ body{font-family:var(--font);background:#f0f4f8;color:var(--gray-800);min-height
 .auth-modal-icon svg{width:22px;height:22px;color:var(--gym-accent);}
 .modal-text{font-size:13px;color:var(--gray-500);line-height:1.6;margin:-6px 0 16px;text-align:center;}
 .modal-hint{font-size:12px;color:var(--gray-500);background:var(--gray-100);border-radius:var(--radius-xs);padding:8px 10px;line-height:1.5;}
+/* Sesión: mientras se comprueba y para invitados */
+body.booting .sidebar,body.booting .main{visibility:hidden;}
+body.is-guest .sidebar{display:none;}
+body.is-guest .main{margin-left:0;}
+
+/* Cabeceras de tarjeta con botón, acciones de tabla y copiar enlaces */
+.card-header-actions{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;}
+.btn-header{padding:7px 14px;border-radius:var(--radius-xs);border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.14);color:white;font-size:12px;font-weight:600;font-family:var(--font);cursor:pointer;transition:background .15s;}
+.btn-header:hover{background:rgba(255,255,255,.26);}
+.btn-header:focus-visible{outline:2px solid white;outline-offset:2px;}
+.tbl-actions .link-btn{background:none;border:none;padding:0;font-size:12px;font-weight:600;color:var(--gym-accent);cursor:pointer;font-family:var(--font);}
+.tbl-actions .link-btn:hover{text-decoration:underline;}
+.tbl-actions .link-btn.danger:hover{color:#ef4444;}
+.chip.ok{background:#dcfce7;color:#166534;}
+body.theme-dark .chip.ok{background:rgba(34,197,94,.16);color:#86efac;}
+.empty-row td{text-align:center;padding:24px;color:var(--gray-400);font-size:13px;}
+.copy-row{display:flex;gap:8px;align-items:stretch;}
+.copy-row .form-input{flex:1;min-width:0;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;}
+.copy-row .btn-dark{width:auto;padding:10px 16px;flex-shrink:0;}
+.sidebar-user-text{flex:1;min-width:0;}
+.sidebar-user-text .user-name{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.logout-btn{margin-left:auto;flex-shrink:0;width:34px;height:34px;display:grid;place-items:center;border-radius:8px;border:none;background:transparent;color:rgba(255,255,255,.6);cursor:pointer;transition:background .15s,color .15s;}
+.logout-btn svg{width:18px;height:18px;}
+.logout-btn:hover,.logout-btn:focus-visible{background:#ef4444;color:white;outline:none;}
+body.theme-light .sidebar:not(.tinted) .logout-btn{color:var(--gray-500);}
+body.theme-light .sidebar:not(.tinted) .logout-btn:hover,body.theme-light .sidebar:not(.tinted) .logout-btn:focus-visible{background:#ef4444;color:white;}
 .btn-text{font-size:12px;font-weight:600;color:var(--gym-accent);background:transparent;border:none;cursor:pointer;font-family:var(--font);}
 .divider{border:none;border-top:1px solid var(--gray-100);margin:16px 0;}
 .projects-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:16px;}
@@ -413,7 +439,7 @@ html{scroll-padding-top:env(safe-area-inset-top,0px);}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/apexcharts@3.54.1/dist/apexcharts.min.js"></script>
 </head>
-<body class="theme-dark">
+<body class="theme-dark booting">
 
 <!-- SIDEBAR -->
 <aside class="sidebar" id="sidebar">
@@ -445,19 +471,19 @@ html{scroll-padding-top:env(safe-area-inset-top,0px);}
       <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
       Alertas
     </button>
-    <div class="sidebar-section-title">Acceso</div>
-    <button class="nav-item" onclick="navigate('signin',this)">
-      <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14M12 5l7 7-7 7"/></svg>
-      Entrar o registrarse
+    <button class="nav-item" data-roles="owner" onclick="navigate('trainers',this)" hidden>
+      <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a4 4 0 00-3-3.87M9 20H4v-2a4 4 0 013-3.87m6-2.13a4 4 0 100-8 4 4 0 000 8zm6 0a3 3 0 100-6M3 8a3 3 0 106 0"/></svg>
+      Entrenadores
     </button>
   </nav>
   <div class="sidebar-footer">
     <div class="sidebar-user">
       <div class="avatar-sm placeholder" data-profile="initials">CM</div>
-      <div>
+      <div class="sidebar-user-text">
         <div class="user-name" data-profile="name">Cristian Montoya</div>
-        <div class="user-role">Administrador</div>
+        <div class="user-role" id="sidebarRole">Dueño</div>
       </div>
+      <button type="button" class="logout-btn" id="logoutBtn" aria-label="Cerrar sesión" title="Cerrar sesión"><svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg></button>
     </div>
   </div>
 </aside>
@@ -709,7 +735,7 @@ html{scroll-padding-top:env(safe-area-inset-top,0px);}
   <!-- ══ TABLES ══ -->
   <div class="content page tables-page" id="page-tables">
     <div class="card">
-      <div class="card-header-gradient"><h3>Directorio de Miembros</h3></div>
+      <div class="card-header-gradient card-header-actions"><h3>Directorio de Miembros</h3><button type="button" class="btn-header" id="addMemberBtn">+ Agregar miembro</button></div>
       <div style="overflow-x:auto;">
         <table class="data-table">
           <thead><tr><th>Miembro</th><th>Plan / Disciplina</th><th>Estado</th><th>Inscrito</th><th></th></tr></thead>
@@ -742,6 +768,29 @@ html{scroll-padding-top:env(safe-area-inset-top,0px);}
     </div>
   </div>
 
+  <!-- ══ ENTRENADORES (solo dueño) ══ -->
+  <div class="content page tables-page" id="page-trainers">
+    <div class="form-feedback" id="trainersFeedback" role="alert"></div>
+    <div class="card">
+      <div class="card-header-gradient card-header-actions"><h3>Entrenadores</h3><button type="button" class="btn-header" id="inviteTrainerBtn">+ Invitar entrenador</button></div>
+      <div style="overflow-x:auto;">
+        <table class="data-table">
+          <thead><tr><th>Entrenador</th><th>Estado</th><th>Desde</th><th></th></tr></thead>
+          <tbody id="trainers-table-body"></tbody>
+        </table>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header-gradient"><h3>Invitaciones pendientes</h3></div>
+      <div style="overflow-x:auto;">
+        <table class="data-table">
+          <thead><tr><th>Correo</th><th>Vence</th><th></th></tr></thead>
+          <tbody id="invites-table-body"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
   <!-- ══ ACCESO: iniciar sesión / registrarse (una sola ventana) ══ -->
   <div class="page" id="page-auth" style="display:none;">
     <div class="auth-page">
@@ -755,40 +804,37 @@ html{scroll-padding-top:env(safe-area-inset-top,0px);}
             <section class="auth-panel" id="auth-panel-signin" role="tabpanel" aria-labelledby="authTabSignin">
           <div class="auth-title">Bienvenido 💪</div>
           <div class="auth-subtitle">Ingresa tus credenciales para acceder al panel.</div>
-          <div class="form-group"><label class="form-label">Correo electrónico</label><input class="form-input" type="email" placeholder="admin@.co"/></div>
-          <div class="form-group"><label class="form-label">Contraseña</label><input class="form-input" type="password" placeholder="••••••••"/></div>
-          <div class="checkbox-row" style="margin:8px 0 4px;"><input type="checkbox" id="terms" style="accent-color:#e94560;"/><label for="terms">Acepto los <a href="#">Términos y Condiciones</a></label></div>
-          <button class="btn-primary">Iniciar Sesión</button>
-          <div class="form-row"><div></div><a href="#" class="link-sm">¿Olvidaste tu contraseña?</a></div>
+          <form id="loginForm" novalidate>
+            <div class="form-group"><label class="form-label" for="loginEmail">Correo electrónico</label><input class="form-input" type="email" id="loginEmail" placeholder="correo@gymanalytics.co" maxlength="160" autocomplete="username" required/></div>
+            <div class="form-group"><label class="form-label" for="loginPassword">Contraseña</label><input class="form-input" type="password" id="loginPassword" placeholder="••••••••" maxlength="200" autocomplete="current-password" required/></div>
+            <p class="modal-hint" id="loginHint" hidden></p>
+            <button class="btn-primary" type="submit" id="loginSubmit" style="margin-top:12px;">Iniciar Sesión</button>
+            <div class="form-feedback" id="loginFeedback" role="alert"></div>
+          </form>
             </section>
             <section class="auth-panel" id="auth-panel-signup" role="tabpanel" aria-labelledby="authTabSignup" hidden>
-          <div class="auth-title">Registrar miembro</div>
-          <div class="auth-subtitle">Completa los datos para sumar un nuevo miembro al gimnasio.</div>
-          <form id="signupForm" novalidate>
-            <div class="form-group"><label class="form-label" for="signupName">Nombre completo</label><input class="form-input" type="text" id="signupName" placeholder="Tu nombre" required/></div>
-            <div class="form-group"><label class="form-label" for="signupEmail">Correo electrónico</label><input class="form-input" type="email" id="signupEmail" placeholder="correo@gymanalytics.co" required/></div>
-            <div class="form-group" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
-              <div><label class="form-label" for="signupPlan">Plan</label>
-                <select class="form-input" id="signupPlan">
-                  <option value="Básico">Básico</option>
-                  <option value="Premium" selected>Premium</option>
-                </select>
-              </div>
-              <div><label class="form-label" for="signupActivity">Disciplina</label>
-                <select class="form-input" id="signupActivity">
-                  <option>CrossFit</option>
-                  <option>Pesas</option>
-                  <option>Spinning</option>
-                  <option selected>Yoga</option>
-                  <option>Pilates</option>
-                  <option>Cardio</option>
-                </select>
-              </div>
-            </div>
-            <div class="checkbox-row" style="margin:8px 0 4px;"><input type="checkbox" id="terms2" style="accent-color:#e94560;" checked/><label for="terms2">Acepto los <a href="#">Términos y Condiciones</a></label></div>
-            <button class="btn-primary" type="submit" style="margin-top:12px;">Registrarse</button>
-            <div class="form-feedback" id="signupFeedback"></div>
-          </form>
+          <div id="signupOwnerBox" hidden>
+            <div class="auth-title">Crea tu gimnasio</div>
+            <div class="auth-subtitle">Es el primer uso del sistema: esta será la cuenta del dueño.</div>
+            <form id="ownerSetupForm" novalidate>
+              <div class="form-group"><label class="form-label" for="setupName">Nombre completo</label><input class="form-input" type="text" id="setupName" maxlength="120" autocomplete="name" required/></div>
+              <div class="form-group"><label class="form-label" for="setupEmail">Correo electrónico</label><input class="form-input" type="email" id="setupEmail" maxlength="160" autocomplete="username" required/></div>
+              <div class="form-group"><label class="form-label" for="setupPassword">Contraseña</label><input class="form-input" type="password" id="setupPassword" placeholder="Mínimo 8 caracteres" maxlength="128" autocomplete="new-password" required/></div>
+              <button class="btn-primary" type="submit" id="setupSubmit" style="margin-top:12px;">Crear cuenta de dueño</button>
+              <div class="form-feedback" id="setupFeedback" role="alert"></div>
+            </form>
+          </div>
+          <div id="signupInviteBox">
+            <div class="auth-title">Únete con tu invitación</div>
+            <div class="auth-subtitle">El dueño del gimnasio te envió un enlace o un código. Pégalo aquí para crear tu cuenta de entrenador.</div>
+            <form id="inviteForm" novalidate>
+              <div class="form-group"><label class="form-label" for="inviteCode">Código de invitación</label><input class="form-input" type="text" id="inviteCode" maxlength="200" autocomplete="off" spellcheck="false" required/></div>
+              <div class="form-group"><label class="form-label" for="inviteName">Nombre completo</label><input class="form-input" type="text" id="inviteName" maxlength="120" autocomplete="name" required/></div>
+              <div class="form-group"><label class="form-label" for="invitePassword">Contraseña</label><input class="form-input" type="password" id="invitePassword" placeholder="Mínimo 8 caracteres" maxlength="128" autocomplete="new-password" required/></div>
+              <button class="btn-primary" type="submit" id="inviteSubmit" style="margin-top:12px;">Crear mi cuenta</button>
+              <div class="form-feedback" id="inviteFeedback" role="alert"></div>
+            </form>
+          </div>
             </section>
           </div>
         </div>
@@ -873,27 +919,25 @@ html{scroll-padding-top:env(safe-area-inset-top,0px);}
         <button type="button" class="btn-danger" id="editDelete">Eliminar</button>
         <span style="flex:1"></span>
         <button type="button" class="btn-border" id="editCancel">Cancelar</button>
-        <button type="submit" class="btn-dark">Guardar</button>
+        <button type="submit" class="btn-dark" id="editSubmit">Guardar</button>
       </div>
     </form>
   </div>
 </div>
 
-<!-- Modal: verificar credenciales para editar el perfil -->
+<!-- Modal: confirmar contraseña para editar el perfil -->
 <div class="modal-backdrop" id="authModal" role="dialog" aria-modal="true" aria-labelledby="authModalTitle">
   <div class="modal-box">
     <div class="auth-modal-icon"><svg class="lock-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path stroke-linecap="round" stroke-linejoin="round" d="M8 11V7a4 4 0 118 0v4"/></svg></div>
-    <h3 id="authModalTitle" style="text-align:center;">Verifica tu identidad</h3>
-    <p class="modal-text">Para editar el perfil, ingresa las credenciales de administrador.</p>
+    <h3 id="authModalTitle" style="text-align:center;">Confirma tu contraseña</h3>
+    <p class="modal-text">Para editar el perfil, escribe la contraseña de tu cuenta.</p>
     <form id="authForm" novalidate>
-      <div class="form-group"><label class="form-label" for="authEmail">Correo electrónico</label><input class="form-input" type="email" id="authEmail" maxlength="160" autocomplete="username" required/></div>
       <div class="form-group"><label class="form-label" for="authPassword">Contraseña</label><input class="form-input" type="password" id="authPassword" maxlength="200" autocomplete="current-password" required/></div>
-      <p class="modal-hint" id="authHint" hidden></p>
       <div class="form-feedback" id="authFeedback" role="alert"></div>
       <div class="modal-actions">
         <span style="flex:1"></span>
         <button type="button" class="btn-border" id="authCancel">Cancelar</button>
-        <button type="submit" class="btn-dark" id="authSubmit">Verificar</button>
+        <button type="submit" class="btn-dark" id="authSubmit">Confirmar</button>
       </div>
     </form>
   </div>
@@ -906,13 +950,13 @@ html{scroll-padding-top:env(safe-area-inset-top,0px);}
     <form id="profileForm" novalidate>
       <div class="form-group"><label class="form-label" for="pfName">Nombre completo</label><input class="form-input" type="text" id="pfName" maxlength="60" required/></div>
       <div class="form-group"><label class="form-label" for="pfRole">Cargo</label><input class="form-input" type="text" id="pfRole" maxlength="60"/></div>
-      <div class="form-group"><label class="form-label" for="pfGymName">Nombre del gimnasio</label><input class="form-input" type="text" id="pfGymName" maxlength="80"/></div>
-      <div class="form-group" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+      <div class="form-group" data-roles="owner"><label class="form-label" for="pfGymName">Nombre del gimnasio</label><input class="form-input" type="text" id="pfGymName" maxlength="80"/></div>
+      <div class="form-group" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;" data-roles="owner">
         <div><label class="form-label" for="pfPhone">Teléfono</label><input class="form-input" type="text" id="pfPhone" maxlength="30"/></div>
         <div><label class="form-label" for="pfGymEmail">Email</label><input class="form-input" type="email" id="pfGymEmail" maxlength="160"/></div>
       </div>
-      <div class="form-group"><label class="form-label" for="pfVenue">Sede</label><input class="form-input" type="text" id="pfVenue" maxlength="80"/></div>
-      <div class="form-group"><label class="form-label" for="pfHours">Horario</label><input class="form-input" type="text" id="pfHours" maxlength="80"/></div>
+      <div class="form-group" data-roles="owner"><label class="form-label" for="pfVenue">Sede</label><input class="form-input" type="text" id="pfVenue" maxlength="80"/></div>
+      <div class="form-group" data-roles="owner"><label class="form-label" for="pfHours">Horario</label><input class="form-input" type="text" id="pfHours" maxlength="80"/></div>
       <div class="form-feedback" id="profileFeedback" role="alert"></div>
       <div class="modal-actions">
         <button type="button" class="btn-text" id="pfReset">Restablecer</button>
@@ -921,6 +965,33 @@ html{scroll-padding-top:env(safe-area-inset-top,0px);}
         <button type="submit" class="btn-dark">Guardar</button>
       </div>
     </form>
+  </div>
+</div>
+
+<!-- Modal: invitar entrenador -->
+<div class="modal-backdrop" id="inviteModal" role="dialog" aria-modal="true" aria-labelledby="inviteModalTitle">
+  <div class="modal-box">
+    <h3 id="inviteModalTitle">Invitar entrenador</h3>
+    <form id="inviteTrainerForm" novalidate>
+      <p class="modal-text" style="text-align:left;margin:-6px 0 16px;">Crearemos un enlace de un solo uso para que la persona cree su cuenta de entrenador.</p>
+      <div class="form-group"><label class="form-label" for="invEmail">Correo del entrenador</label><input class="form-input" type="email" id="invEmail" maxlength="160" required/></div>
+      <div class="form-group"><label class="form-label" for="invName">Nombre (opcional)</label><input class="form-input" type="text" id="invName" maxlength="120"/></div>
+      <div class="form-feedback" id="invFeedback" role="alert"></div>
+      <div class="modal-actions">
+        <span style="flex:1"></span>
+        <button type="button" class="btn-border" id="invCancel">Cancelar</button>
+        <button type="submit" class="btn-dark" id="invSubmit">Crear invitación</button>
+      </div>
+    </form>
+    <div id="inviteResult" hidden>
+      <p class="modal-text" style="text-align:left;margin:-6px 0 16px;">Comparte este enlace con <strong id="invTarget"></strong> (por WhatsApp o correo). Vence en 7 días y <strong>solo se muestra ahora</strong>: si lo pierdes, crea otra invitación.</p>
+      <label class="form-label" for="invLink">Enlace de invitación</label>
+      <div class="copy-row"><input class="form-input" id="invLink" readonly/><button type="button" class="btn-dark" id="invCopyLink">Copiar</button></div>
+      <label class="form-label" for="invCode" style="margin-top:14px;">Código (por si prefiere escribirlo)</label>
+      <div class="copy-row"><input class="form-input" id="invCode" readonly/><button type="button" class="btn-dark" id="invCopyCode">Copiar</button></div>
+      <div class="form-feedback" id="invCopyFeedback" role="status"></div>
+      <div class="modal-actions"><span style="flex:1"></span><button type="button" class="btn-dark" id="invDone">Listo</button></div>
+    </div>
   </div>
 </div>
 
@@ -978,6 +1049,37 @@ html{scroll-padding-top:env(safe-area-inset-top,0px);}
   const emailTaken = (email, exceptId) => db.members.some((m) => m.email === email && m.id !== exceptId);
   const reply = (v) => new Promise((resolve) => setTimeout(() => resolve(v === undefined ? v : clone(v)), 60));
   const fail = (msg) => new Promise((_, reject) => setTimeout(() => reject(new Error(msg)), 60));
+
+  // ── Cuentas: usuarios, invitaciones y sesión (en el sistema real viven en el servidor) ──
+  const ACCT_KEY = 'gympro-preview-accounts-v1';
+  const ACCT_SEED = {
+    session: null,
+    users: [{ id: 1, name: 'Cristian Montoya', email: 'admin@gymanalytics.co', password: 'gympro123', role: 'owner', active: true, created_at: new Date().toISOString() }],
+    invitations: [],
+  };
+  function loadAcct() {
+    try { const raw = localStorage.getItem(ACCT_KEY); if (raw) return JSON.parse(raw); } catch (_) { /* memoria */ }
+    return clone(ACCT_SEED);
+  }
+  const acct = loadAcct();
+  function saveAcct() { try { localStorage.setItem(ACCT_KEY, JSON.stringify(acct)); } catch (_) { /* ignorar */ } }
+  const currentAcct = () => acct.users.find((u) => u.id === acct.session && u.active) || null;
+  const userOut = (u) => ({ id: u.id, name: u.name, email: u.email, role: u.role });
+  const unauthorized = () => { window.dispatchEvent(new Event('gympro:unauthorized')); return fail('Inicia sesión para continuar'); };
+  const forbidden = () => fail('No tienes permiso para esta acción');
+  // Igual que el servidor: sin sesión 401; con sesión pero sin el rol, 403.
+  const guard = (roles, fn) => (...args) => {
+    const u = currentAcct();
+    if (!u) return unauthorized();
+    if (!roles.includes(u.role)) return forbidden();
+    return fn(...args);
+  };
+  const STAFF = ['owner', 'trainer'];
+  const OWNER = ['owner'];
+  const pwProblem = (p) => (String(p || '').length < 8 ? 'La contraseña debe tener al menos 8 caracteres.' : null);
+  const newToken = () => Array.from(crypto.getRandomValues(new Uint8Array(24)), (b) => b.toString(16).padStart(2, '0')).join('');
+  const startSession = (u) => { acct.session = u.id; saveAcct(); return reply(userOut(u)); };
+  const inviteOut = (i) => ({ id: i.id, email: i.email, name: i.name, created_at: i.created_at, expires_at: i.expires_at, expired: new Date(i.expires_at) < new Date() });
 
   window.api = {
     members: {
@@ -1070,12 +1172,79 @@ html{scroll-padding-top:env(safe-area-inset-top,0px);}
       },
     },
     auth: {
-      // Solo vista previa: en el sistema real la verificación ocurre en el servidor (/api/auth/verify).
-      hint: 'Vista previa: usa admin@gymanalytics.co / gympro123',
-      verify: (email, password) =>
-        String(email).trim().toLowerCase() === 'admin@gymanalytics.co' && password === 'gympro123'
-          ? reply({ ok: true })
-          : fail('Credenciales incorrectas'),
+      // Solo vista previa: pista que se muestra en el login.
+      hint: 'Vista previa · dueño: admin@gymanalytics.co / gympro123',
+      status: () => reply({ needs_setup: acct.users.length === 0 }),
+      me: () => { const u = currentAcct(); return u ? reply(userOut(u)) : fail('Inicia sesión para continuar'); },
+      login: (email, password) => {
+        const u = acct.users.find((x) => x.email === String(email).trim().toLowerCase());
+        if (!u || !u.active || u.password !== password) return fail('Correo o contraseña incorrectos');
+        return startSession(u);
+      },
+      logout: () => { acct.session = null; saveAcct(); return reply({ ok: true }); },
+      setup: (data) => {
+        const name = String(data.name || '').trim();
+        const email = String(data.email || '').trim().toLowerCase();
+        const problem = pwProblem(data.password);
+        if (problem) return fail(problem);
+        if (acct.users.length > 0) return fail('Este gimnasio ya tiene un dueño. Pide una invitación para unirte.');
+        if (!name || !EMAIL_RE.test(email)) return fail(INVALID);
+        const u = { id: 1, name, email, password: data.password, role: 'owner', active: true, created_at: new Date().toISOString() };
+        acct.users.push(u);
+        return startSession(u);
+      },
+      acceptInvite: (data) => {
+        const problem = pwProblem(data.password);
+        if (problem) return fail(problem);
+        const inv = acct.invitations.find((i) => i.token === String(data.token || '').trim());
+        if (!inv || inv.accepted_at || new Date(inv.expires_at) < new Date()) return fail('La invitación no es válida o ya venció.');
+        if (acct.users.some((x) => x.email === inv.email)) return fail('Ya existe una cuenta con ese correo.');
+        const name = String(data.name || '').trim();
+        if (!name) return fail(INVALID);
+        const u = { id: nextId(acct.users), name, email: inv.email, password: data.password, role: 'trainer', active: true, created_at: new Date().toISOString() };
+        acct.users.push(u);
+        inv.accepted_at = new Date().toISOString();
+        return startSession(u);
+      },
+      // Reconfirma la contraseña de quien tiene la sesión (403 si es incorrecta, como el servidor).
+      verify: (password) => {
+        const u = currentAcct();
+        if (!u) return unauthorized();
+        return u.password === password ? reply({ ok: true }) : fail('Contraseña incorrecta');
+      },
+    },
+    trainers: {
+      list: () => reply({
+        trainers: acct.users.filter((u) => u.role === 'trainer').map((u) => ({ id: u.id, name: u.name, email: u.email, active: u.active, created_at: u.created_at })),
+        invitations: acct.invitations.filter((i) => !i.accepted_at).sort((x, y) => y.id - x.id).map(inviteOut),
+      }),
+      invite: (data) => {
+        const email = String(data.email || '').trim().toLowerCase();
+        if (!EMAIL_RE.test(email) || email.length > 160) return fail(INVALID);
+        if (acct.users.some((u) => u.email === email)) return fail('Ya existe una cuenta con ese correo.');
+        acct.invitations = acct.invitations.filter((i) => !(i.email === email && !i.accepted_at)); // la nueva reemplaza a la anterior
+        const inv = {
+          id: nextId(acct.invitations), email, name: String(data.name || '').trim() || null, token: newToken(),
+          created_at: new Date().toISOString(), expires_at: new Date(Date.now() + 7 * 864e5).toISOString(), accepted_at: null,
+        };
+        acct.invitations.push(inv);
+        saveAcct();
+        return reply({ ...inviteOut(inv), token: inv.token }); // el código solo se entrega aquí
+      },
+      revokeInvitation: (id) => {
+        const i = acct.invitations.findIndex((x) => x.id === id && !x.accepted_at);
+        if (i < 0) return fail('Invitación no encontrada');
+        acct.invitations.splice(i, 1);
+        saveAcct();
+        return reply(null);
+      },
+      setActive: (id, active) => {
+        const u = acct.users.find((x) => x.id === id && x.role === 'trainer');
+        if (!u) return fail('Entrenador no encontrado');
+        u.active = !!active;
+        saveAcct();
+        return reply({ id: u.id, name: u.name, email: u.email, active: u.active, created_at: u.created_at });
+      },
     },
     stats: {
       get: () => {
@@ -1092,6 +1261,14 @@ html{scroll-padding-top:env(safe-area-inset-top,0px);}
       },
     },
   };
+
+  // Permisos por rol (iguales a los del servidor).
+  ['list', 'create', 'update'].forEach((k) => { window.api.members[k] = guard(STAFF, window.api.members[k]); });
+  window.api.members.remove = guard(OWNER, window.api.members.remove);
+  window.api.programs.list = guard(STAFF, window.api.programs.list);
+  ['create', 'update', 'remove'].forEach((k) => { window.api.programs[k] = guard(OWNER, window.api.programs[k]); });
+  window.api.stats.get = guard(STAFF, window.api.stats.get);
+  Object.keys(window.api.trainers).forEach((k) => { window.api.trainers[k] = guard(OWNER, window.api.trainers[k]); });
 })();
 
 </script>
@@ -1373,8 +1550,41 @@ function attachSearch() {
   });
 }
 
-// ── EDITAR / ELIMINAR MIEMBRO ─────────────────────────────────
-let editingMemberId = null;
+// ── AGREGAR / EDITAR / ELIMINAR MIEMBRO ───────────────────────
+let editingMemberId = null;       // id del miembro que se edita
+let memberModalCreating = false;  // true: el modal está en modo "agregar"
+let deleteArmedTimer = null;
+
+function disarmDelete() {
+  clearTimeout(deleteArmedTimer);
+  const b = document.getElementById('editDelete');
+  b.textContent = 'Eliminar';
+  b.dataset.armed = '';
+}
+
+function setMemberModalMode(creating) {
+  memberModalCreating = creating;
+  document.getElementById('editModalTitle').textContent = creating ? 'Agregar miembro' : 'Editar miembro';
+  document.getElementById('editSubmit').textContent = creating ? 'Agregar' : 'Guardar';
+  // Solo el dueño elimina, y solo tiene sentido al editar.
+  document.getElementById('editDelete').hidden = creating || !isOwner();
+  disarmDelete();
+  const fb = document.getElementById('editFeedback');
+  fb.className = 'form-feedback';
+  fb.textContent = '';
+}
+
+function openCreateModal() {
+  editingMemberId = null;
+  document.getElementById('editName').value = '';
+  document.getElementById('editEmail').value = '';
+  document.getElementById('editPlan').selectedIndex = 0;
+  document.getElementById('editActivity').selectedIndex = 0;
+  document.getElementById('editActive').value = 'true';
+  setMemberModalMode(true);
+  document.getElementById('editModal').classList.add('open');
+  document.getElementById('editName').focus();
+}
 
 function openEditModal(id) {
   const m = membersData.find(x => x.id === id);
@@ -1393,9 +1603,7 @@ function openEditModal(id) {
   actSel.value = activity || actSel.options[0].value;
 
   document.getElementById('editActive').value = m.active ? 'true' : 'false';
-  const fb = document.getElementById('editFeedback');
-  fb.className = 'form-feedback';
-  fb.textContent = '';
+  setMemberModalMode(false);
   document.getElementById('editModal').classList.add('open');
   document.getElementById('editName').focus();
 }
@@ -1403,6 +1611,7 @@ function openEditModal(id) {
 function closeEditModal() {
   document.getElementById('editModal').classList.remove('open');
   editingMemberId = null;
+  disarmDelete();
 }
 
 function attachEditModal() {
@@ -1419,6 +1628,7 @@ function attachEditModal() {
     e.preventDefault();
     openEditModal(Number(link.dataset.memberId));
   });
+  document.getElementById('addMemberBtn').addEventListener('click', openCreateModal);
 
   modal.addEventListener('click', (e) => { if (e.target === modal) closeEditModal(); });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeEditModal(); });
@@ -1426,7 +1636,7 @@ function attachEditModal() {
 
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
-    if (editingMemberId === null) return;
+    if (!memberModalCreating && editingMemberId === null) return;
     const name = document.getElementById('editName').value.trim();
     const email = document.getElementById('editEmail').value.trim();
     if (!name || !email) {
@@ -1434,13 +1644,15 @@ function attachEditModal() {
       fb.textContent = 'Completa nombre y email.';
       return;
     }
+    const payload = {
+      name,
+      email,
+      plan: [document.getElementById('editPlan').value, document.getElementById('editActivity').value],
+      active: document.getElementById('editActive').value === 'true',
+    };
     try {
-      await api.members.update(editingMemberId, {
-        name,
-        email,
-        plan: [document.getElementById('editPlan').value, document.getElementById('editActivity').value],
-        active: document.getElementById('editActive').value === 'true',
-      });
+      if (memberModalCreating) await api.members.create(payload);
+      else await api.members.update(editingMemberId, payload);
       closeEditModal();
       await loadMembers();
     } catch (err) {
@@ -1449,15 +1661,22 @@ function attachEditModal() {
     }
   });
 
-  document.getElementById('editDelete').addEventListener('click', async () => {
+  // Eliminar en dos pasos (sin confirm(): algunos entornos lo bloquean): el segundo clic confirma.
+  document.getElementById('editDelete').addEventListener('click', async (e) => {
     if (editingMemberId === null) return;
-    const m = membersData.find(x => x.id === editingMemberId);
-    if (!confirm(`¿Eliminar a ${m ? m.name : 'este miembro'}? Esta acción no se puede deshacer.`)) return;
+    const btn = e.currentTarget;
+    if (!btn.dataset.armed) {
+      btn.dataset.armed = '1';
+      btn.textContent = '¿Seguro? Pulsa de nuevo';
+      deleteArmedTimer = setTimeout(disarmDelete, 4000);
+      return;
+    }
     try {
       await api.members.remove(editingMemberId);
       closeEditModal();
       await loadMembers();
     } catch (err) {
+      disarmDelete();
       fb.className = 'form-feedback err';
       fb.textContent = err.message || 'Error al eliminar el miembro.';
     }
@@ -1510,45 +1729,275 @@ function attachAuthSwitch() {
   });
 }
 
-// ── SIGN UP (crea miembro en la DB) ───────────────────────────
-function attachSignupForm() {
-  const form = document.getElementById('signupForm');
-  if (!form) return;
-  const feedback = document.getElementById('signupFeedback');
+// ── SESIÓN: ENTRAR, SALIR Y ROLES ─────────────────────────────
+const ROLE_LABEL = { owner: 'Dueño', trainer: 'Entrenador', member: 'Miembro' };
+let currentUser = null;
+
+function isOwner() { return !!currentUser && currentUser.role === 'owner'; }
+
+// Muestra u oculta lo que depende del rol: [data-roles="owner"] o [data-roles="owner,trainer"].
+function applyRole() {
+  const role = currentUser ? currentUser.role : null;
+  document.querySelectorAll('[data-roles]').forEach(el => {
+    el.hidden = !role || !el.dataset.roles.split(',').includes(role);
+  });
+  const roleEl = document.getElementById('sidebarRole');
+  if (roleEl) roleEl.textContent = role ? (ROLE_LABEL[role] || role) : '';
+}
+
+function passwordProblem(p) {
+  return p.length < 8 ? 'La contraseña debe tener al menos 8 caracteres.' : null;
+}
+
+// Acepta el código solo o el enlace completo (?invite=...) pegado desde el mensaje.
+function extractInviteToken(raw) {
+  const text = String(raw || '').trim();
+  try { return new URL(text).searchParams.get('invite') || text; } catch (_) { return text; }
+}
+
+function setBusy(btn, busy, busyText) {
+  if (!btn) return;
+  if (busy) { btn.dataset.idleText = btn.textContent; btn.textContent = busyText; btn.disabled = true; }
+  else { btn.textContent = btn.dataset.idleText || btn.textContent; btn.disabled = false; }
+}
+
+async function enterApp() {
+  document.body.classList.remove('is-guest');
+  applyRole();
+  loadProfile();
+  await Promise.all([loadPrograms(), loadMembers()]);
+  navigate('home', document.querySelector('.sidebar-nav .nav-item'));
+  document.body.classList.remove('booting');
+}
+
+// Sin sesión: solo se ve la pantalla de acceso, a pantalla completa.
+async function enterGuest(message) {
+  currentUser = null;
+  const booting = document.body.classList.contains('booting');
+  document.body.classList.add('is-guest');
+  applyRole();
+
+  // No dejar en pantalla nada de la sesión anterior.
+  membersData = []; programsData = []; trainersData = { trainers: [], invitations: [] };
+  refreshMembersView();
+  renderProgramsTable('projects-table-body');
+  renderProgramsTable('projects-table-body-2');
+  renderTrainers();
+  ['editModal', 'authModal', 'profileModal', 'inviteModal'].forEach(closeModal);
+  document.getElementById('configPanel').classList.remove('open');
+  document.getElementById('searchInput').value = '';
+  document.querySelectorAll('#page-auth form').forEach(f => f.reset());
+  document.querySelectorAll('#page-auth .form-feedback').forEach(el => setFeedback(el, '', ''));
+  if (booting) { // primera carga: sin disolvencia desde el dashboard
+    const home = document.getElementById('page-home');
+    home.classList.remove('active');
+    home.style.display = 'none';
+  }
+
+  let needsSetup = false;
+  try { needsSetup = (await api.auth.status()).needs_setup; } catch (_) { /* se asume que ya hay dueño */ }
+  document.getElementById('signupOwnerBox').hidden = !needsSetup;
+  document.getElementById('signupInviteBox').hidden = needsSetup;
+  const hint = document.getElementById('loginHint');
+  hint.textContent = api.auth.hint || '';
+  hint.hidden = !api.auth.hint;
+
+  // Primer uso: abre directo en "Crear tu gimnasio". Enlace de invitación: abre con el código puesto.
+  let mode = needsSetup ? 'signup' : 'signin';
+  const invite = new URLSearchParams(location.search).get('invite');
+  if (invite && !needsSetup) { document.getElementById('inviteCode').value = invite; mode = 'signup'; }
+  if (invite) { try { history.replaceState(null, '', location.pathname + location.hash); } catch (_) { /* ignorar */ } }
+  navigate(mode, null);
+  if (message) setFeedback(document.getElementById('loginFeedback'), 'err', message);
+  document.body.classList.remove('booting');
+}
+
+async function bootstrapSession() {
+  try { currentUser = await api.auth.me(); } catch (_) { currentUser = null; }
+  if (currentUser) await enterApp(); else await enterGuest();
+}
+
+// Conecta un formulario de acceso: botón ocupado, errores en pantalla y contraseña limpia si falla.
+function wireAuthForm(formId, feedbackId, buttonId, busyText, run) {
+  const form = document.getElementById(formId);
+  const fb = document.getElementById(feedbackId);
+  const btn = document.getElementById(buttonId);
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    setFeedback(fb, '', '');
+    setBusy(btn, true, busyText);
+    try {
+      const problem = await run(); // texto de validación, o null si todo salió bien
+      if (problem) setFeedback(fb, 'err', problem);
+    } catch (err) {
+      setFeedback(fb, 'err', err.message || 'No se pudo completar. Inténtalo de nuevo.');
+      form.querySelectorAll('input[type=password]').forEach(i => { i.value = ''; });
+    } finally {
+      setBusy(btn, false);
+    }
+  });
+}
+
+function attachAuthForms() {
+  if (!document.getElementById('loginForm')) return;
+  const val = (id) => document.getElementById(id).value;
+
+  wireAuthForm('loginForm', 'loginFeedback', 'loginSubmit', 'Entrando…', async () => {
+    const email = val('loginEmail').trim(), password = val('loginPassword');
+    if (!email || !password) return 'Ingresa tu correo y tu contraseña.';
+    currentUser = await api.auth.login(email, password);
+    document.getElementById('loginForm').reset();
+    await enterApp();
+    return null;
+  });
+
+  wireAuthForm('ownerSetupForm', 'setupFeedback', 'setupSubmit', 'Creando…', async () => {
+    const name = val('setupName').trim(), email = val('setupEmail').trim(), password = val('setupPassword');
+    if (!name || !email || !password) return 'Completa todos los campos.';
+    const problem = passwordProblem(password);
+    if (problem) return problem;
+    currentUser = await api.auth.setup({ name, email, password });
+    document.getElementById('ownerSetupForm').reset();
+    await enterApp();
+    return null;
+  });
+
+  wireAuthForm('inviteForm', 'inviteFeedback', 'inviteSubmit', 'Creando…', async () => {
+    const token = extractInviteToken(val('inviteCode')), name = val('inviteName').trim(), password = val('invitePassword');
+    if (!token || !name || !password) return 'Completa todos los campos.';
+    const problem = passwordProblem(password);
+    if (problem) return problem;
+    currentUser = await api.auth.acceptInvite({ token, name, password });
+    document.getElementById('inviteForm').reset();
+    await enterApp();
+    return null;
+  });
+
+  document.getElementById('logoutBtn').addEventListener('click', async () => {
+    try { await api.auth.logout(); } catch (_) { /* aunque falle, se sale de la pantalla */ }
+    await enterGuest();
+  });
+}
+
+// ── ENTRENADORES (solo dueño) ─────────────────────────────────
+let trainersData = { trainers: [], invitations: [] };
+
+function fmtDate(iso) {
+  if (!iso) return '';
+  const d = new Date(/(Z|[+-]\d\d:?\d\d)$/.test(iso) ? iso : iso + 'Z'); // el servidor guarda UTC
+  return isNaN(d) ? '' : d.toLocaleDateString('es-CO', { day: 'numeric', month: 'short', year: 'numeric' });
+}
+
+async function loadTrainers() {
+  if (!isOwner()) return;
+  try {
+    trainersData = await api.trainers.list();
+    renderTrainers();
+  } catch (e) {
+    console.error('Error cargando entrenadores:', e);
+  }
+}
+
+function renderTrainers() {
+  const tb = document.getElementById('trainers-table-body');
+  const ib = document.getElementById('invites-table-body');
+  if (!tb || !ib) return;
+  tb.innerHTML = trainersData.trainers.length ? trainersData.trainers.map(t => `
+    <tr>
+      <td><div class="author-cell">
+        <div style="width:36px;height:36px;border-radius:8px;background:${safeColor(memberColors[Number(t.id) % memberColors.length])};display:grid;place-items:center;font-size:13px;font-weight:700;color:white;flex-shrink:0;">${esc(initialsOf(t.name))}</div>
+        <div><div class="author-name">${esc(t.name)}</div><div class="author-email">${esc(t.email)}</div></div>
+      </div></td>
+      <td><span class="chip ${t.active ? 'ok' : 'inactive'}">${t.active ? 'ACTIVO' : 'INACTIVO'}</span></td>
+      <td>${esc(fmtDate(t.created_at))}</td>
+      <td class="tbl-actions"><button type="button" class="link-btn" data-trainer-id="${Number(t.id)}" data-make-active="${t.active ? 'false' : 'true'}">${t.active ? 'Desactivar' : 'Activar'}</button></td>
+    </tr>`).join('')
+    : `<tr class="empty-row"><td colspan="4">Aún no tienes entrenadores. Invita al primero con el botón de arriba.</td></tr>`;
+
+  ib.innerHTML = trainersData.invitations.length ? trainersData.invitations.map(i => `
+    <tr>
+      <td><div class="author-name">${esc(i.email)}</div>${i.name ? `<div class="author-email">${esc(i.name)}</div>` : ''}</td>
+      <td>${i.expired ? '<span class="chip inactive">VENCIDA</span>' : esc(fmtDate(i.expires_at))}</td>
+      <td class="tbl-actions"><button type="button" class="link-btn danger" data-invite-revoke="${Number(i.id)}">Revocar</button></td>
+    </tr>`).join('')
+    : `<tr class="empty-row"><td colspan="3">No hay invitaciones pendientes.</td></tr>`;
+}
+
+async function copyField(input, fb) {
+  try {
+    await navigator.clipboard.writeText(input.value);
+    setFeedback(fb, 'ok', '✓ Copiado.');
+  } catch (_) {
+    input.focus(); input.select();
+    setFeedback(fb, 'err', 'No se pudo copiar solo: el texto quedó seleccionado, pulsa Ctrl+C.');
+  }
+}
+
+function attachTrainers() {
+  const page = document.getElementById('page-trainers');
+  if (!page) return;
+  const pageFb = document.getElementById('trainersFeedback');
+  const form = document.getElementById('inviteTrainerForm');
+  const result = document.getElementById('inviteResult');
+  const invFb = document.getElementById('invFeedback');
+  const copyFb = document.getElementById('invCopyFeedback');
+  const closeInvite = () => closeModal('inviteModal');
+
+  page.addEventListener('click', async (e) => {
+    const toggle = e.target.closest('[data-trainer-id]');
+    const revoke = e.target.closest('[data-invite-revoke]');
+    if (!toggle && !revoke) return;
+    setFeedback(pageFb, '', '');
+    try {
+      if (toggle) await api.trainers.setActive(Number(toggle.dataset.trainerId), toggle.dataset.makeActive === 'true');
+      else await api.trainers.revokeInvitation(Number(revoke.dataset.inviteRevoke));
+      await loadTrainers();
+    } catch (err) {
+      setFeedback(pageFb, 'err', err.message || 'No se pudo completar la acción.');
+    }
+  });
+
+  document.getElementById('inviteTrainerBtn').addEventListener('click', () => {
+    form.reset();
+    setFeedback(invFb, '', ''); setFeedback(copyFb, '', '');
+    form.hidden = false; result.hidden = true;
+    document.getElementById('inviteModalTitle').textContent = 'Invitar entrenador';
+    openModal('inviteModal');
+    document.getElementById('invEmail').focus();
+  });
 
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
-    feedback.className = 'form-feedback';
-    feedback.textContent = '';
-
-    const name = document.getElementById('signupName').value.trim();
-    const email = document.getElementById('signupEmail').value.trim();
-    const plan = document.getElementById('signupPlan').value;
-    const activity = document.getElementById('signupActivity').value;
-
-    if (!name || !email) {
-      feedback.className = 'form-feedback err';
-      feedback.textContent = 'Completa nombre y email.';
-      return;
-    }
-
+    const email = document.getElementById('invEmail').value.trim();
+    const name = document.getElementById('invName').value.trim();
+    if (!email) { setFeedback(invFb, 'err', 'Escribe el correo del entrenador.'); return; }
+    const btn = document.getElementById('invSubmit');
+    setBusy(btn, true, 'Creando…');
     try {
-      await api.members.create({
-        name,
-        email,
-        plan: [plan, activity],
-        active: true,
-      });
-      feedback.className = 'form-feedback ok';
-      feedback.textContent = '✓ Miembro registrado correctamente.';
-      form.reset();
-      await loadMembers();
-      setTimeout(() => navigate('tables', null), 800);
+      const inv = await api.trainers.invite({ email, name: name || null });
+      const url = new URL(location.href);
+      url.search = ''; url.hash = '';
+      url.searchParams.set('invite', inv.token);
+      document.getElementById('invTarget').textContent = inv.name || inv.email;
+      document.getElementById('invLink').value = url.toString();
+      document.getElementById('invCode').value = inv.token;
+      form.hidden = true; result.hidden = false;
+      document.getElementById('inviteModalTitle').textContent = 'Invitación lista';
+      loadTrainers();
     } catch (err) {
-      feedback.className = 'form-feedback err';
-      feedback.textContent = err.message || 'Error al registrar miembro.';
+      setFeedback(invFb, 'err', err.message || 'No se pudo crear la invitación.');
+    } finally {
+      setBusy(btn, false);
     }
   });
+
+  document.getElementById('invCopyLink').addEventListener('click', () => copyField(document.getElementById('invLink'), copyFb));
+  document.getElementById('invCopyCode').addEventListener('click', () => copyField(document.getElementById('invCode'), copyFb));
+  document.getElementById('invCancel').addEventListener('click', closeInvite);
+  document.getElementById('invDone').addEventListener('click', closeInvite);
+  const modal = document.getElementById('inviteModal');
+  modal.addEventListener('click', (e) => { if (e.target === modal) closeInvite(); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeInvite(); });
 }
 
 // ── PERFIL: PESTAÑAS Y MENSAJES ───────────────────────────────
@@ -1700,25 +2149,32 @@ function attachProfile() {
   });
 }
 
-// ── EDITAR PERFIL (protegido por credenciales) ────────────────
-// El botón de Configuración pide primero las credenciales de administrador (se verifican
-// en el servidor: POST /api/auth/verify). Solo si son correctas se abre el formulario.
-// Los datos del perfil se guardan en este navegador (todavía no hay API de perfil).
+// ── EDITAR PERFIL (protegido con la contraseña de la cuenta) ───
+// El botón de Configuración pide primero la contraseña de quien tiene la sesión abierta
+// (se comprueba en el servidor: POST /api/auth/verify). Solo si es correcta se abre el formulario.
+// Los datos se guardan en este navegador, por usuario (todavía no hay API de perfil).
 const PROFILE_KEY = 'gympro-profile';
-const PROFILE_DEFAULTS = {
-  name: 'Cristian Montoya', role: 'Administrador General', gymName: 'Gym Analytics Bogotá',
-  phone: '(+57) 310 555 0192', gymEmail: 'admin@gymanalytics.co', venue: 'Chapinero, Bogotá',
-  hours: '5 AM – 11 PM · Todos los días',
+const PROFILE_GYM_DEFAULTS = {
+  gymName: 'Gym Analytics Bogotá', phone: '(+57) 310 555 0192', gymEmail: 'admin@gymanalytics.co',
+  venue: 'Chapinero, Bogotá', hours: '5 AM – 11 PM · Todos los días',
 };
 const PROFILE_FIELDS = { name: 'pfName', role: 'pfRole', gymName: 'pfGymName', phone: 'pfPhone', gymEmail: 'pfGymEmail', venue: 'pfVenue', hours: 'pfHours' };
-let profileData = { ...PROFILE_DEFAULTS };
-try {
-  const saved = JSON.parse(localStorage.getItem(PROFILE_KEY) || 'null');
-  if (saved && typeof saved === 'object') {
-    Object.keys(PROFILE_DEFAULTS).forEach(k => { if (typeof saved[k] === 'string') profileData[k] = saved[k].slice(0, 160); });
-    if (!profileData.name.trim()) profileData.name = PROFILE_DEFAULTS.name;
-  }
-} catch (_) { /* sin almacenamiento: valores por defecto */ }
+let profileDefaults = { name: '', role: '', ...PROFILE_GYM_DEFAULTS };
+let profileData = { ...profileDefaults };
+
+// Se llama al entrar: nombre y cargo salen de la cuenta; lo editado se recupera por usuario.
+function loadProfile() {
+  profileDefaults = { ...PROFILE_GYM_DEFAULTS, name: currentUser.name, role: ROLE_LABEL[currentUser.role] || '' };
+  profileData = { ...profileDefaults };
+  try {
+    const saved = JSON.parse(localStorage.getItem(`${PROFILE_KEY}:${currentUser.id}`) || 'null');
+    if (saved && typeof saved === 'object') {
+      Object.keys(profileDefaults).forEach(k => { if (typeof saved[k] === 'string') profileData[k] = saved[k].slice(0, 160); });
+      if (!profileData.name.trim()) profileData.name = profileDefaults.name;
+    }
+  } catch (_) { /* sin almacenamiento: valores por defecto */ }
+  applyProfile();
+}
 
 function initialsOf(name) {
   // Solo letras: así "<b>" u otros símbolos no acaban como iniciales.
@@ -1743,7 +2199,6 @@ function fillProfileForm(values) {
 }
 
 function attachProfileEdit() {
-  applyProfile();
   const btn = document.getElementById('editProfileBtn');
   const authForm = document.getElementById('authForm');
   const profileForm = document.getElementById('profileForm');
@@ -1751,30 +2206,25 @@ function attachProfileEdit() {
   const authFb = document.getElementById('authFeedback');
   const profileFb = document.getElementById('profileFeedback');
   const submit = document.getElementById('authSubmit');
-  const hint = document.getElementById('authHint');
 
-  // 1) Candado: pedir credenciales
+  // 1) Candado: pedir la contraseña
   btn.addEventListener('click', () => {
     authForm.reset();
     setFeedback(authFb, '', '');
-    const text = window.api && window.api.auth && window.api.auth.hint;
-    hint.hidden = !text;
-    hint.textContent = text || '';
     openModal('authModal');
-    document.getElementById('authEmail').focus();
+    document.getElementById('authPassword').focus();
   });
 
   authForm.addEventListener('submit', async (e) => {
     e.preventDefault();
-    const email = document.getElementById('authEmail').value.trim();
     const password = document.getElementById('authPassword').value;
-    if (!email || !password) { setFeedback(authFb, 'err', 'Ingresa tu correo y tu contraseña.'); return; }
-    submit.disabled = true; submit.textContent = 'Verificando…';
+    if (!password) { setFeedback(authFb, 'err', 'Escribe tu contraseña.'); return; }
+    setBusy(submit, true, 'Verificando…');
     try {
-      await api.auth.verify(email, password);
+      await api.auth.verify(password);
       closeModal('authModal');
       authForm.reset();
-      // 2) Credenciales correctas: abrir el formulario de edición
+      // 2) Contraseña correcta: abrir el formulario de edición
       document.getElementById('configPanel').classList.remove('open');
       fillProfileForm(profileData);
       setFeedback(profileFb, '', '');
@@ -1785,7 +2235,7 @@ function attachProfileEdit() {
       document.getElementById('authPassword').value = '';
       document.getElementById('authPassword').focus();
     } finally {
-      submit.disabled = false; submit.textContent = 'Verificar';
+      setBusy(submit, false);
     }
   });
 
@@ -1798,12 +2248,12 @@ function attachProfileEdit() {
       setFeedback(profileFb, 'err', 'El email debe tener formato nombre@dominio.com.'); return;
     }
     profileData = next;
-    try { localStorage.setItem(PROFILE_KEY, JSON.stringify(profileData)); } catch (_) { /* ignorar */ }
+    try { localStorage.setItem(`${PROFILE_KEY}:${currentUser.id}`, JSON.stringify(profileData)); } catch (_) { /* ignorar */ }
     applyProfile();
     closeModal('profileModal');
   });
 
-  document.getElementById('pfReset').addEventListener('click', () => { fillProfileForm(PROFILE_DEFAULTS); setFeedback(profileFb, '', ''); });
+  document.getElementById('pfReset').addEventListener('click', () => { fillProfileForm(profileDefaults); setFeedback(profileFb, '', ''); });
   document.getElementById('authCancel').addEventListener('click', () => closeModal('authModal'));
   document.getElementById('pfCancel').addEventListener('click', () => closeModal('profileModal'));
   ['authModal', 'profileModal'].forEach(id => {
@@ -1840,12 +2290,18 @@ function showPage(id) {
   setTimeout(reveal, PAGE_FADE_MS);
 }
 
-const pages = {home:'Dashboard',profile:'Mi Perfil',tables:'Miembros',notifications:'Alertas'};
+const pages = {home:'Dashboard',profile:'Mi Perfil',tables:'Miembros',notifications:'Alertas',trainers:'Entrenadores'};
 function navigate(id, btn) {
+  const homeBtn = document.querySelector('.sidebar-nav .nav-item');
+  const wantsAuth = id === 'signin' || id === 'signup';
+  if (!currentUser && !wantsAuth) return navigate('signin', null);          // sin sesión, solo el acceso
+  if (currentUser && wantsAuth) return navigate('home', homeBtn);            // con sesión, no hay acceso
+  if (id === 'trainers' && !isOwner()) return navigate('home', homeBtn);     // solo el dueño
   document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
   const isAuth = id === 'signin' || id === 'signup'; // las dos viven en la página "auth"
   showPage(isAuth ? 'auth' : id);
   if (isAuth) setAuthMode(id, true);
+  if (id === 'trainers') loadTrainers();
   if(btn) btn.classList.add('active');
   document.getElementById('topbar').style.display = isAuth ? 'none' : 'flex';
   document.getElementById('main-footer').style.display = isAuth ? 'none' : 'flex';
@@ -1905,21 +2361,25 @@ function restoreSettings() {
   }
 }
 // ── INIT ──────────────────────────────────────────────────────
+document.body.classList.add('booting'); // oculta el panel hasta saber si hay sesión
 document.addEventListener('DOMContentLoaded', async () => {
   restoreSettings();
   renderActividad();
   renderAlerts();
   // Si el CDN de ApexCharts no carga, el resto del panel debe seguir funcionando.
   try { initCharts(); } catch (e) { console.error('Gráficas no disponibles:', e); }
-  await loadPrograms();
-  await loadMembers();
   attachSearch();
   attachEditModal();
-  attachSignupForm();
   attachAuthSwitch();
+  attachAuthForms();
+  attachTrainers();
   attachProfile();
   attachProfileEdit();
-  document.getElementById('page-home').style.display = 'block';
+  // Si el servidor responde 401 en cualquier llamada, la sesión terminó: volver al acceso.
+  window.addEventListener('gympro:unauthorized', () => {
+    if (currentUser) enterGuest('Tu sesión venció. Inicia sesión de nuevo.');
+  });
+  await bootstrapSession();
 });
 
 </script>

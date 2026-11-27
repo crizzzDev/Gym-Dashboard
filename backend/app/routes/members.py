@@ -5,10 +5,11 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from ..database import get_db
+from ..deps import require_owner, require_staff
 from ..models import Member
 from ..schemas import MemberCreate, MemberOut, MemberUpdate
 
-router = APIRouter(prefix="/members", tags=["members"])
+router = APIRouter(prefix="/members", tags=["members"], dependencies=[Depends(require_staff)])
 
 PALETTE = ["#e94560", "#0891b2", "#059669", "#d97706", "#7c3aed", "#be123c"]
 
@@ -125,7 +126,7 @@ def update_member(member_id: int, payload: MemberUpdate, db: Session = Depends(g
 
 
 @router.delete("/{member_id}", status_code=status.HTTP_204_NO_CONTENT)
-def delete_member(member_id: int, db: Session = Depends(get_db)):
+def delete_member(member_id: int, db: Session = Depends(get_db), _owner=Depends(require_owner)):
     member = db.query(Member).filter(Member.id == member_id).first()
     if not member:
         raise HTTPException(status_code=404, detail="Miembro no encontrado")

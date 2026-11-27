@@ -2,27 +2,36 @@
 // Thin wrapper around fetch for the GymPro backend.
 const API_BASE = "/api";
 
+// Estas rutas devuelven 401 cuando las credenciales son incorrectas; eso no significa "sesión vencida".
+const _NO_SESSION_EVENT = ["/auth/login", "/auth/setup", "/auth/accept-invite", "/auth/me", "/auth/status"];
+
 async function _request(path, opts = {}) {
   const res = await fetch(`${API_BASE}${path}`, {
     headers: { "Content-Type": "application/json" },
+    credentials: "same-origin", // la sesión viaja en una cookie HttpOnly
     ...opts,
   });
   if (!res.ok) {
     let detail = `HTTP ${res.status}`;
     try {
       const body = await res.json();
-      if (res.status === 422) {
-        // FastAPI devuelve una lista de errores técnicos; mostramos un mensaje claro.
-        detail = 'Datos inválidos: revisa el nombre y que el correo tenga formato nombre@dominio.com';
-      } else if (body && typeof body.detail === 'string') {
+      if (body && typeof body.detail === 'string') {
         detail = body.detail;
+      } else if (res.status === 422) {
+        // FastAPI devuelve una lista de errores técnicos; mostramos un mensaje claro.
+        detail = 'Datos inválidos: revisa los campos y que el correo tenga formato nombre@dominio.com';
       }
     } catch (_) { /* ignore */ }
+    if (res.status === 401 && !_NO_SESSION_EVENT.includes(path)) {
+      window.dispatchEvent(new Event("gympro:unauthorized"));
+    }
     throw new Error(detail);
   }
   if (res.status === 204) return null;
   return res.json();
 }
+
+const _json = (method, body) => ({ method, body: JSON.stringify(body) });
 
 window.api = {
   members: {
@@ -41,7 +50,19 @@ window.api = {
     get: () => _request(`/stats`),
   },
   auth: {
-    // Verifica las credenciales de administrador en el servidor (no devuelve sesión).
-    verify: (email, password) => _request(`/auth/verify`, { method: "POST", body: JSON.stringify({ email, password }) }),
+    status:       ()  => _request(`/auth/status`),
+    me:           ()  => _request(`/auth/me`),
+    login:        (email, password) => _request(`/auth/login`, _json("POST", { email, password })),
+    logout:       ()  => _request(`/auth/logout`, { method: "POST" }),
+    setup:        (data) => _request(`/auth/setup`, _json("POST", data)),
+    acceptInvite: (data) => _request(`/auth/accept-invite`, _json("POST", data)),
+    // Reconfirma la contraseña de quien ya tiene sesión (candado de "Editar perfil").
+    verify:       (password) => _request(`/auth/verify`, _json("POST", { password })),
+  },
+  trainers: {
+    list:             ()  => _request(`/trainers`),
+    invite:           (data) => _request(`/trainers/invitations`, _json("POST", data)),
+    revokeInvitation: (id) => _request(`/trainers/invitations/${id}`, { method: "DELETE" }),
+    setActive:        (id, active) => _request(`/trainers/${id}`, _json("PATCH", { active })),
   },
 };

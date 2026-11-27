@@ -1,5 +1,6 @@
-from sqlalchemy import Column, Integer, String, Boolean
+from sqlalchemy import Column, Integer, String, Boolean, DateTime, ForeignKey
 from .database import Base
+from .security import utcnow
 
 
 class Member(Base):
@@ -26,3 +27,48 @@ class Program(Base):
     members_csv = Column(String(120), nullable=False, default="")
     budget = Column(String(40), nullable=False)
     completion = Column(Integer, nullable=False, default=0)
+
+
+# Roles de las cuentas que pueden entrar al sistema.
+ROLE_OWNER = "owner"      # dueño del gimnasio: todo
+ROLE_TRAINER = "trainer"  # entrenador: miembros y consulta; sin configuración ni borrados
+ROLE_MEMBER = "member"    # miembro del gym: reservado para la app de usuarios (segunda parte)
+
+
+class User(Base):
+    """Cuenta con acceso al sistema (no es lo mismo que un Member, que es el perfil del cliente)."""
+    __tablename__ = "users"
+
+    id = Column(Integer, primary_key=True, index=True)
+    name = Column(String(120), nullable=False)
+    email = Column(String(160), nullable=False, unique=True, index=True)
+    password_hash = Column(String(255), nullable=False)
+    role = Column(String(16), nullable=False, default=ROLE_TRAINER)
+    active = Column(Boolean, nullable=False, default=True)
+    created_at = Column(DateTime, nullable=False, default=utcnow)
+
+
+class SessionToken(Base):
+    """Sesión iniciada. Se guarda solo el hash del token que viaja en la cookie."""
+    __tablename__ = "sessions"
+
+    id = Column(Integer, primary_key=True)
+    token_hash = Column(String(64), nullable=False, unique=True, index=True)
+    user_id = Column(Integer, ForeignKey("users.id"), nullable=False, index=True)
+    expires_at = Column(DateTime, nullable=False)
+    created_at = Column(DateTime, nullable=False, default=utcnow)
+
+
+class Invitation(Base):
+    """Invitación de un solo uso para que un entrenador cree su cuenta."""
+    __tablename__ = "invitations"
+
+    id = Column(Integer, primary_key=True)
+    email = Column(String(160), nullable=False, index=True)
+    name = Column(String(120), nullable=True)
+    role = Column(String(16), nullable=False, default=ROLE_TRAINER)
+    token_hash = Column(String(64), nullable=False, unique=True, index=True)
+    invited_by = Column(Integer, ForeignKey("users.id"), nullable=False)
+    expires_at = Column(DateTime, nullable=False)
+    accepted_at = Column(DateTime, nullable=True)
+    created_at = Column(DateTime, nullable=False, default=utcnow)

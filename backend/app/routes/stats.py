@@ -3,10 +3,11 @@ from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from ..database import get_db
+from ..deps import require_staff
 from ..models import Member, Program
 from ..schemas import StatsOut
 
-router = APIRouter(prefix="/stats", tags=["stats"])
+router = APIRouter(prefix="/stats", tags=["stats"], dependencies=[Depends(require_staff)])
 
 
 @router.get("", response_model=StatsOut)

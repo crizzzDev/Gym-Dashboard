@@ -1,0 +1,102 @@
+"""Prueba de humo del flujo de cuentas y permisos.
+
+Ejecutar desde la carpeta backend:
+    pip install -r requirements-dev.txt
+    pytest -q
+Usa una base SQLite temporal; no toca gympro.db.
+"""
+import os
+import tempfile
+
+import pytest
+
+_tmp = tempfile.NamedTemporaryFile(suffix=".db", delete=False)
+_tmp.close()
+os.environ["DATABASE_URL"] = f"sqlite:///{_tmp.name}"
+
+from fastapi.testclient import TestClient  # noqa: E402
+
+from app import ratelimit  # noqa: E402
+from app.main import app  # noqa: E402
+
+OWNER = {"name": "Dueña Prueba", "email": "duena@gym.co", "password": "ClaveSegura1"}
+TRAINER = {"name": "Entrenador Prueba", "password": "OtraClave123"}
+
+
+@pytest.fixture(scope="module")
+def client():
+    with TestClient(app) as c:  # el contexto ejecuta el lifespan (crea tablas)
+        yield c
+
+
+@pytest.fixture(autouse=True)
+def _clear_limits():
+    ratelimit._hits.clear()
+
+
+def test_flow(client):
+    # Sin sesión no se puede usar la API y el sistema pide crear al dueño
+    assert client.get("/api/auth/status").json() == {"needs_setup": True}
+    assert client.get("/api/members").status_code == 401
+
+    # Crear al dueño: contraseña corta rechazada, correcta aceptada, segunda vez prohibida
+    assert client.post("/api/auth/setup", json={**OWNER, "password": "corta"}).status_code == 422
+    r = client.post("/api/auth/setup", json=OWNER)
+    assert r.status_code == 200 and r.json()["role"] == "owner"
+    assert "httponly" in r.headers["set-cookie"].lower()
+    assert client.post("/api/auth/setup", json={**OWNER, "email": "otro@gym.co"}).status_code == 403
+    assert client.get("/api/auth/status").json() == {"needs_setup": False}
+
+    # El dueño ve datos y confirma su contraseña
+    assert client.get("/api/members").status_code == 200
+    assert client.post("/api/auth/verify", json={"password": "mala"}).status_code == 403
+    assert client.post("/api/auth/verify", json={"password": OWNER["password"]}).status_code == 200
+
+    # Invitar a un entrenador (el token solo se devuelve una vez)
+    r = client.post("/api/trainers/invitations", json={"email": "Trainer@Gym.co", "name": "Entrenador"})
+    assert r.status_code == 201
+    token = r.json()["token"]
+    listing = client.get("/api/trainers").json()
+    assert len(listing["invitations"]) == 1 and "token" not in listing["invitations"][0]
+
+    # Cerrar sesión invalida la cookie
+    assert client.post("/api/auth/logout").status_code == 200
+    assert client.get("/api/auth/me").status_code == 401
+
+    # El entrenador acepta la invitación (token inválido y de un solo uso)
+    assert client.post("/api/auth/accept-invite", json={**TRAINER, "token": "x" * 20}).status_code == 400
+    r = client.post("/api/auth/accept-invite", json={**TRAINER, "token": token})
+    assert r.status_code == 200 and r.json()["role"] == "trainer" and r.json()["email"] == "trainer@gym.co"
+    client.post("/api/auth/logout")
+    assert client.post("/api/auth/accept-invite", json={**TRAINER, "token": token}).status_code == 400
+
+    # Permisos del entrenador: ve miembros, pero no borra, no crea programas ni ve entrenadores
+    assert client.post("/api/auth/login", json={"email": "trainer@gym.co", "password": TRAINER["password"]}).status_code == 200
+    assert client.get("/api/members").status_code == 200
+    assert client.get("/api/stats").status_code == 200
+    created = client.post("/api/members", json={"name": "Socio Uno", "email": "socio@gym.co", "plan": ["Premium", "Yoga"]})
+    assert created.status_code == 201
+    member_id = created.json()["id"]
+    assert client.delete(f"/api/members/{member_id}").status_code == 403
+    assert client.post("/api/programs", json={"name": "Nuevo"}).status_code == 403
+    assert client.get("/api/trainers").status_code == 403
+    client.post("/api/auth/logout")
+
+    # Login con contraseña incorrecta o correo inexistente: mismo mensaje
+    bad1 = client.post("/api/auth/login", json={"email": "trainer@gym.co", "password": "incorrecta"})
+    bad2 = client.post("/api/auth/login", json={"email": "nadie@gym.co", "password": "incorrecta"})
+    assert bad1.status_code == bad2.status_code == 401 and bad1.json() == bad2.json()
+
+    # El dueño puede borrar y desactivar al entrenador (se cierran sus sesiones)
+    client.post("/api/auth/login", json={"email": OWNER["email"], "password": OWNER["password"]})
+    assert client.delete(f"/api/members/{member_id}").status_code == 204
+    trainer_id = client.get("/api/trainers").json()["trainers"][0]["id"]
+    assert client.patch(f"/api/trainers/{trainer_id}", json={"active": False}).status_code == 200
+    client.post("/api/auth/logout")
+    assert client.post("/api/auth/login", json={"email": "trainer@gym.co", "password": TRAINER["password"]}).status_code == 401
+
+
+def test_login_rate_limit(client):
+    for _ in range(5):
+        assert client.post("/api/auth/login", json={"email": "x@gym.co", "password": "mala"}).status_code == 401
+    assert client.post("/api/auth/login", json={"email": "x@gym.co", "password": "mala"}).status_code == 429

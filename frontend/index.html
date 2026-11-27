@@ -8,7 +8,7 @@
 <link rel="stylesheet" href="styles.css"/>
 <script src="https://cdn.jsdelivr.net/npm/apexcharts@3.54.1/dist/apexcharts.min.js"></script>
 </head>
-<body class="theme-dark">
+<body class="theme-dark booting">
 
 <!-- SIDEBAR -->
 <aside class="sidebar" id="sidebar">
@@ -40,19 +40,19 @@
       <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
       Alertas
     </button>
-    <div class="sidebar-section-title">Acceso</div>
-    <button class="nav-item" onclick="navigate('signin',this)">
-      <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14M12 5l7 7-7 7"/></svg>
-      Entrar o registrarse
+    <button class="nav-item" data-roles="owner" onclick="navigate('trainers',this)" hidden>
+      <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a4 4 0 00-3-3.87M9 20H4v-2a4 4 0 013-3.87m6-2.13a4 4 0 100-8 4 4 0 000 8zm6 0a3 3 0 100-6M3 8a3 3 0 106 0"/></svg>
+      Entrenadores
     </button>
   </nav>
   <div class="sidebar-footer">
     <div class="sidebar-user">
       <div class="avatar-sm placeholder" data-profile="initials">CM</div>
-      <div>
+      <div class="sidebar-user-text">
         <div class="user-name" data-profile="name">Cristian Montoya</div>
-        <div class="user-role">Administrador</div>
+        <div class="user-role" id="sidebarRole">Dueño</div>
       </div>
+      <button type="button" class="logout-btn" id="logoutBtn" aria-label="Cerrar sesión" title="Cerrar sesión"><svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg></button>
     </div>
   </div>
 </aside>
@@ -304,7 +304,7 @@
   <!-- ══ TABLES ══ -->
   <div class="content page tables-page" id="page-tables">
     <div class="card">
-      <div class="card-header-gradient"><h3>Directorio de Miembros</h3></div>
+      <div class="card-header-gradient card-header-actions"><h3>Directorio de Miembros</h3><button type="button" class="btn-header" id="addMemberBtn">+ Agregar miembro</button></div>
       <div style="overflow-x:auto;">
         <table class="data-table">
           <thead><tr><th>Miembro</th><th>Plan / Disciplina</th><th>Estado</th><th>Inscrito</th><th></th></tr></thead>
@@ -337,6 +337,29 @@
     </div>
   </div>
 
+  <!-- ══ ENTRENADORES (solo dueño) ══ -->
+  <div class="content page tables-page" id="page-trainers">
+    <div class="form-feedback" id="trainersFeedback" role="alert"></div>
+    <div class="card">
+      <div class="card-header-gradient card-header-actions"><h3>Entrenadores</h3><button type="button" class="btn-header" id="inviteTrainerBtn">+ Invitar entrenador</button></div>
+      <div style="overflow-x:auto;">
+        <table class="data-table">
+          <thead><tr><th>Entrenador</th><th>Estado</th><th>Desde</th><th></th></tr></thead>
+          <tbody id="trainers-table-body"></tbody>
+        </table>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header-gradient"><h3>Invitaciones pendientes</h3></div>
+      <div style="overflow-x:auto;">
+        <table class="data-table">
+          <thead><tr><th>Correo</th><th>Vence</th><th></th></tr></thead>
+          <tbody id="invites-table-body"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
   <!-- ══ ACCESO: iniciar sesión / registrarse (una sola ventana) ══ -->
   <div class="page" id="page-auth" style="display:none;">
     <div class="auth-page">
@@ -350,40 +373,37 @@
             <section class="auth-panel" id="auth-panel-signin" role="tabpanel" aria-labelledby="authTabSignin">
           <div class="auth-title">Bienvenido 💪</div>
           <div class="auth-subtitle">Ingresa tus credenciales para acceder al panel.</div>
-          <div class="form-group"><label class="form-label">Correo electrónico</label><input class="form-input" type="email" placeholder="admin@.co"/></div>
-          <div class="form-group"><label class="form-label">Contraseña</label><input class="form-input" type="password" placeholder="••••••••"/></div>
-          <div class="checkbox-row" style="margin:8px 0 4px;"><input type="checkbox" id="terms" style="accent-color:#e94560;"/><label for="terms">Acepto los <a href="#">Términos y Condiciones</a></label></div>
-          <button class="btn-primary">Iniciar Sesión</button>
-          <div class="form-row"><div></div><a href="#" class="link-sm">¿Olvidaste tu contraseña?</a></div>
+          <form id="loginForm" novalidate>
+            <div class="form-group"><label class="form-label" for="loginEmail">Correo electrónico</label><input class="form-input" type="email" id="loginEmail" placeholder="correo@gymanalytics.co" maxlength="160" autocomplete="username" required/></div>
+            <div class="form-group"><label class="form-label" for="loginPassword">Contraseña</label><input class="form-input" type="password" id="loginPassword" placeholder="••••••••" maxlength="200" autocomplete="current-password" required/></div>
+            <p class="modal-hint" id="loginHint" hidden></p>
+            <button class="btn-primary" type="submit" id="loginSubmit" style="margin-top:12px;">Iniciar Sesión</button>
+            <div class="form-feedback" id="loginFeedback" role="alert"></div>
+          </form>
             </section>
             <section class="auth-panel" id="auth-panel-signup" role="tabpanel" aria-labelledby="authTabSignup" hidden>
-          <div class="auth-title">Registrar miembro</div>
-          <div class="auth-subtitle">Completa los datos para sumar un nuevo miembro al gimnasio.</div>
-          <form id="signupForm" novalidate>
-            <div class="form-group"><label class="form-label" for="signupName">Nombre completo</label><input class="form-input" type="text" id="signupName" placeholder="Tu nombre" required/></div>
-            <div class="form-group"><label class="form-label" for="signupEmail">Correo electrónico</label><input class="form-input" type="email" id="signupEmail" placeholder="correo@gymanalytics.co" required/></div>
-            <div class="form-group" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
-              <div><label class="form-label" for="signupPlan">Plan</label>
-                <select class="form-input" id="signupPlan">
-                  <option value="Básico">Básico</option>
-                  <option value="Premium" selected>Premium</option>
-                </select>
-              </div>
-              <div><label class="form-label" for="signupActivity">Disciplina</label>
-                <select class="form-input" id="signupActivity">
-                  <option>CrossFit</option>
-                  <option>Pesas</option>
-                  <option>Spinning</option>
-                  <option selected>Yoga</option>
-                  <option>Pilates</option>
-                  <option>Cardio</option>
-                </select>
-              </div>
-            </div>
-            <div class="checkbox-row" style="margin:8px 0 4px;"><input type="checkbox" id="terms2" style="accent-color:#e94560;" checked/><label for="terms2">Acepto los <a href="#">Términos y Condiciones</a></label></div>
-            <button class="btn-primary" type="submit" style="margin-top:12px;">Registrarse</button>
-            <div class="form-feedback" id="signupFeedback"></div>
-          </form>
+          <div id="signupOwnerBox" hidden>
+            <div class="auth-title">Crea tu gimnasio</div>
+            <div class="auth-subtitle">Es el primer uso del sistema: esta será la cuenta del dueño.</div>
+            <form id="ownerSetupForm" novalidate>
+              <div class="form-group"><label class="form-label" for="setupName">Nombre completo</label><input class="form-input" type="text" id="setupName" maxlength="120" autocomplete="name" required/></div>
+              <div class="form-group"><label class="form-label" for="setupEmail">Correo electrónico</label><input class="form-input" type="email" id="setupEmail" maxlength="160" autocomplete="username" required/></div>
+              <div class="form-group"><label class="form-label" for="setupPassword">Contraseña</label><input class="form-input" type="password" id="setupPassword" placeholder="Mínimo 8 caracteres" maxlength="128" autocomplete="new-password" required/></div>
+              <button class="btn-primary" type="submit" id="setupSubmit" style="margin-top:12px;">Crear cuenta de dueño</button>
+              <div class="form-feedback" id="setupFeedback" role="alert"></div>
+            </form>
+          </div>
+          <div id="signupInviteBox">
+            <div class="auth-title">Únete con tu invitación</div>
+            <div class="auth-subtitle">El dueño del gimnasio te envió un enlace o un código. Pégalo aquí para crear tu cuenta de entrenador.</div>
+            <form id="inviteForm" novalidate>
+              <div class="form-group"><label class="form-label" for="inviteCode">Código de invitación</label><input class="form-input" type="text" id="inviteCode" maxlength="200" autocomplete="off" spellcheck="false" required/></div>
+              <div class="form-group"><label class="form-label" for="inviteName">Nombre completo</label><input class="form-input" type="text" id="inviteName" maxlength="120" autocomplete="name" required/></div>
+              <div class="form-group"><label class="form-label" for="invitePassword">Contraseña</label><input class="form-input" type="password" id="invitePassword" placeholder="Mínimo 8 caracteres" maxlength="128" autocomplete="new-password" required/></div>
+              <button class="btn-primary" type="submit" id="inviteSubmit" style="margin-top:12px;">Crear mi cuenta</button>
+              <div class="form-feedback" id="inviteFeedback" role="alert"></div>
+            </form>
+          </div>
             </section>
           </div>
         </div>
@@ -468,27 +488,25 @@
         <button type="button" class="btn-danger" id="editDelete">Eliminar</button>
         <span style="flex:1"></span>
         <button type="button" class="btn-border" id="editCancel">Cancelar</button>
-        <button type="submit" class="btn-dark">Guardar</button>
+        <button type="submit" class="btn-dark" id="editSubmit">Guardar</button>
       </div>
     </form>
   </div>
 </div>
 
-<!-- Modal: verificar credenciales para editar el perfil -->
+<!-- Modal: confirmar contraseña para editar el perfil -->
 <div class="modal-backdrop" id="authModal" role="dialog" aria-modal="true" aria-labelledby="authModalTitle">
   <div class="modal-box">
     <div class="auth-modal-icon"><svg class="lock-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path stroke-linecap="round" stroke-linejoin="round" d="M8 11V7a4 4 0 118 0v4"/></svg></div>
-    <h3 id="authModalTitle" style="text-align:center;">Verifica tu identidad</h3>
-    <p class="modal-text">Para editar el perfil, ingresa las credenciales de administrador.</p>
+    <h3 id="authModalTitle" style="text-align:center;">Confirma tu contraseña</h3>
+    <p class="modal-text">Para editar el perfil, escribe la contraseña de tu cuenta.</p>
     <form id="authForm" novalidate>
-      <div class="form-group"><label class="form-label" for="authEmail">Correo electrónico</label><input class="form-input" type="email" id="authEmail" maxlength="160" autocomplete="username" required/></div>
       <div class="form-group"><label class="form-label" for="authPassword">Contraseña</label><input class="form-input" type="password" id="authPassword" maxlength="200" autocomplete="current-password" required/></div>
-      <p class="modal-hint" id="authHint" hidden></p>
       <div class="form-feedback" id="authFeedback" role="alert"></div>
       <div class="modal-actions">
         <span style="flex:1"></span>
         <button type="button" class="btn-border" id="authCancel">Cancelar</button>
-        <button type="submit" class="btn-dark" id="authSubmit">Verificar</button>
+        <button type="submit" class="btn-dark" id="authSubmit">Confirmar</button>
       </div>
     </form>
   </div>
@@ -501,13 +519,13 @@
     <form id="profileForm" novalidate>
       <div class="form-group"><label class="form-label" for="pfName">Nombre completo</label><input class="form-input" type="text" id="pfName" maxlength="60" required/></div>
       <div class="form-group"><label class="form-label" for="pfRole">Cargo</label><input class="form-input" type="text" id="pfRole" maxlength="60"/></div>
-      <div class="form-group"><label class="form-label" for="pfGymName">Nombre del gimnasio</label><input class="form-input" type="text" id="pfGymName" maxlength="80"/></div>
-      <div class="form-group" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+      <div class="form-group" data-roles="owner"><label class="form-label" for="pfGymName">Nombre del gimnasio</label><input class="form-input" type="text" id="pfGymName" maxlength="80"/></div>
+      <div class="form-group" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;" data-roles="owner">
         <div><label class="form-label" for="pfPhone">Teléfono</label><input class="form-input" type="text" id="pfPhone" maxlength="30"/></div>
         <div><label class="form-label" for="pfGymEmail">Email</label><input class="form-input" type="email" id="pfGymEmail" maxlength="160"/></div>
       </div>
-      <div class="form-group"><label class="form-label" for="pfVenue">Sede</label><input class="form-input" type="text" id="pfVenue" maxlength="80"/></div>
-      <div class="form-group"><label class="form-label" for="pfHours">Horario</label><input class="form-input" type="text" id="pfHours" maxlength="80"/></div>
+      <div class="form-group" data-roles="owner"><label class="form-label" for="pfVenue">Sede</label><input class="form-input" type="text" id="pfVenue" maxlength="80"/></div>
+      <div class="form-group" data-roles="owner"><label class="form-label" for="pfHours">Horario</label><input class="form-input" type="text" id="pfHours" maxlength="80"/></div>
       <div class="form-feedback" id="profileFeedback" role="alert"></div>
       <div class="modal-actions">
         <button type="button" class="btn-text" id="pfReset">Restablecer</button>
@@ -516,6 +534,33 @@
         <button type="submit" class="btn-dark">Guardar</button>
       </div>
     </form>
+  </div>
+</div>
+
+<!-- Modal: invitar entrenador -->
+<div class="modal-backdrop" id="inviteModal" role="dialog" aria-modal="true" aria-labelledby="inviteModalTitle">
+  <div class="modal-box">
+    <h3 id="inviteModalTitle">Invitar entrenador</h3>
+    <form id="inviteTrainerForm" novalidate>
+      <p class="modal-text" style="text-align:left;margin:-6px 0 16px;">Crearemos un enlace de un solo uso para que la persona cree su cuenta de entrenador.</p>
+      <div class="form-group"><label class="form-label" for="invEmail">Correo del entrenador</label><input class="form-input" type="email" id="invEmail" maxlength="160" required/></div>
+      <div class="form-group"><label class="form-label" for="invName">Nombre (opcional)</label><input class="form-input" type="text" id="invName" maxlength="120"/></div>
+      <div class="form-feedback" id="invFeedback" role="alert"></div>
+      <div class="modal-actions">
+        <span style="flex:1"></span>
+        <button type="button" class="btn-border" id="invCancel">Cancelar</button>
+        <button type="submit" class="btn-dark" id="invSubmit">Crear invitación</button>
+      </div>
+    </form>
+    <div id="inviteResult" hidden>
+      <p class="modal-text" style="text-align:left;margin:-6px 0 16px;">Comparte este enlace con <strong id="invTarget"></strong> (por WhatsApp o correo). Vence en 7 días y <strong>solo se muestra ahora</strong>: si lo pierdes, crea otra invitación.</p>
+      <label class="form-label" for="invLink">Enlace de invitación</label>
+      <div class="copy-row"><input class="form-input" id="invLink" readonly/><button type="button" class="btn-dark" id="invCopyLink">Copiar</button></div>
+      <label class="form-label" for="invCode" style="margin-top:14px;">Código (por si prefiere escribirlo)</label>
+      <div class="copy-row"><input class="form-input" id="invCode" readonly/><button type="button" class="btn-dark" id="invCopyCode">Copiar</button></div>
+      <div class="form-feedback" id="invCopyFeedback" role="status"></div>
+      <div class="modal-actions"><span style="flex:1"></span><button type="button" class="btn-dark" id="invDone">Listo</button></div>
+    </div>
   </div>
 </div>
 

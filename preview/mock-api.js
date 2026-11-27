@@ -52,6 +52,37 @@
   const reply = (v) => new Promise((resolve) => setTimeout(() => resolve(v === undefined ? v : clone(v)), 60));
   const fail = (msg) => new Promise((_, reject) => setTimeout(() => reject(new Error(msg)), 60));
 
+  // ── Cuentas: usuarios, invitaciones y sesión (en el sistema real viven en el servidor) ──
+  const ACCT_KEY = 'gympro-preview-accounts-v1';
+  const ACCT_SEED = {
+    session: null,
+    users: [{ id: 1, name: 'Cristian Montoya', email: 'admin@gymanalytics.co', password: 'gympro123', role: 'owner', active: true, created_at: new Date().toISOString() }],
+    invitations: [],
+  };
+  function loadAcct() {
+    try { const raw = localStorage.getItem(ACCT_KEY); if (raw) return JSON.parse(raw); } catch (_) { /* memoria */ }
+    return clone(ACCT_SEED);
+  }
+  const acct = loadAcct();
+  function saveAcct() { try { localStorage.setItem(ACCT_KEY, JSON.stringify(acct)); } catch (_) { /* ignorar */ } }
+  const currentAcct = () => acct.users.find((u) => u.id === acct.session && u.active) || null;
+  const userOut = (u) => ({ id: u.id, name: u.name, email: u.email, role: u.role });
+  const unauthorized = () => { window.dispatchEvent(new Event('gympro:unauthorized')); return fail('Inicia sesión para continuar'); };
+  const forbidden = () => fail('No tienes permiso para esta acción');
+  // Igual que el servidor: sin sesión 401; con sesión pero sin el rol, 403.
+  const guard = (roles, fn) => (...args) => {
+    const u = currentAcct();
+    if (!u) return unauthorized();
+    if (!roles.includes(u.role)) return forbidden();
+    return fn(...args);
+  };
+  const STAFF = ['owner', 'trainer'];
+  const OWNER = ['owner'];
+  const pwProblem = (p) => (String(p || '').length < 8 ? 'La contraseña debe tener al menos 8 caracteres.' : null);
+  const newToken = () => Array.from(crypto.getRandomValues(new Uint8Array(24)), (b) => b.toString(16).padStart(2, '0')).join('');
+  const startSession = (u) => { acct.session = u.id; saveAcct(); return reply(userOut(u)); };
+  const inviteOut = (i) => ({ id: i.id, email: i.email, name: i.name, created_at: i.created_at, expires_at: i.expires_at, expired: new Date(i.expires_at) < new Date() });
+
   window.api = {
     members: {
       list: (q = '') => {
@@ -143,12 +174,79 @@
       },
     },
     auth: {
-      // Solo vista previa: en el sistema real la verificación ocurre en el servidor (/api/auth/verify).
-      hint: 'Vista previa: usa admin@gymanalytics.co / gympro123',
-      verify: (email, password) =>
-        String(email).trim().toLowerCase() === 'admin@gymanalytics.co' && password === 'gympro123'
-          ? reply({ ok: true })
-          : fail('Credenciales incorrectas'),
+      // Solo vista previa: pista que se muestra en el login.
+      hint: 'Vista previa · dueño: admin@gymanalytics.co / gympro123',
+      status: () => reply({ needs_setup: acct.users.length === 0 }),
+      me: () => { const u = currentAcct(); return u ? reply(userOut(u)) : fail('Inicia sesión para continuar'); },
+      login: (email, password) => {
+        const u = acct.users.find((x) => x.email === String(email).trim().toLowerCase());
+        if (!u || !u.active || u.password !== password) return fail('Correo o contraseña incorrectos');
+        return startSession(u);
+      },
+      logout: () => { acct.session = null; saveAcct(); return reply({ ok: true }); },
+      setup: (data) => {
+        const name = String(data.name || '').trim();
+        const email = String(data.email || '').trim().toLowerCase();
+        const problem = pwProblem(data.password);
+        if (problem) return fail(problem);
+        if (acct.users.length > 0) return fail('Este gimnasio ya tiene un dueño. Pide una invitación para unirte.');
+        if (!name || !EMAIL_RE.test(email)) return fail(INVALID);
+        const u = { id: 1, name, email, password: data.password, role: 'owner', active: true, created_at: new Date().toISOString() };
+        acct.users.push(u);
+        return startSession(u);
+      },
+      acceptInvite: (data) => {
+        const problem = pwProblem(data.password);
+        if (problem) return fail(problem);
+        const inv = acct.invitations.find((i) => i.token === String(data.token || '').trim());
+        if (!inv || inv.accepted_at || new Date(inv.expires_at) < new Date()) return fail('La invitación no es válida o ya venció.');
+        if (acct.users.some((x) => x.email === inv.email)) return fail('Ya existe una cuenta con ese correo.');
+        const name = String(data.name || '').trim();
+        if (!name) return fail(INVALID);
+        const u = { id: nextId(acct.users), name, email: inv.email, password: data.password, role: 'trainer', active: true, created_at: new Date().toISOString() };
+        acct.users.push(u);
+        inv.accepted_at = new Date().toISOString();
+        return startSession(u);
+      },
+      // Reconfirma la contraseña de quien tiene la sesión (403 si es incorrecta, como el servidor).
+      verify: (password) => {
+        const u = currentAcct();
+        if (!u) return unauthorized();
+        return u.password === password ? reply({ ok: true }) : fail('Contraseña incorrecta');
+      },
+    },
+    trainers: {
+      list: () => reply({
+        trainers: acct.users.filter((u) => u.role === 'trainer').map((u) => ({ id: u.id, name: u.name, email: u.email, active: u.active, created_at: u.created_at })),
+        invitations: acct.invitations.filter((i) => !i.accepted_at).sort((x, y) => y.id - x.id).map(inviteOut),
+      }),
+      invite: (data) => {
+        const email = String(data.email || '').trim().toLowerCase();
+        if (!EMAIL_RE.test(email) || email.length > 160) return fail(INVALID);
+        if (acct.users.some((u) => u.email === email)) return fail('Ya existe una cuenta con ese correo.');
+        acct.invitations = acct.invitations.filter((i) => !(i.email === email && !i.accepted_at)); // la nueva reemplaza a la anterior
+        const inv = {
+          id: nextId(acct.invitations), email, name: String(data.name || '').trim() || null, token: newToken(),
+          created_at: new Date().toISOString(), expires_at: new Date(Date.now() + 7 * 864e5).toISOString(), accepted_at: null,
+        };
+        acct.invitations.push(inv);
+        saveAcct();
+        return reply({ ...inviteOut(inv), token: inv.token }); // el código solo se entrega aquí
+      },
+      revokeInvitation: (id) => {
+        const i = acct.invitations.findIndex((x) => x.id === id && !x.accepted_at);
+        if (i < 0) return fail('Invitación no encontrada');
+        acct.invitations.splice(i, 1);
+        saveAcct();
+        return reply(null);
+      },
+      setActive: (id, active) => {
+        const u = acct.users.find((x) => x.id === id && x.role === 'trainer');
+        if (!u) return fail('Entrenador no encontrado');
+        u.active = !!active;
+        saveAcct();
+        return reply({ id: u.id, name: u.name, email: u.email, active: u.active, created_at: u.created_at });
+      },
     },
     stats: {
       get: () => {
@@ -165,4 +263,12 @@
       },
     },
   };
+
+  // Permisos por rol (iguales a los del servidor).
+  ['list', 'create', 'update'].forEach((k) => { window.api.members[k] = guard(STAFF, window.api.members[k]); });
+  window.api.members.remove = guard(OWNER, window.api.members.remove);
+  window.api.programs.list = guard(STAFF, window.api.programs.list);
+  ['create', 'update', 'remove'].forEach((k) => { window.api.programs[k] = guard(OWNER, window.api.programs[k]); });
+  window.api.stats.get = guard(STAFF, window.api.stats.get);
+  Object.keys(window.api.trainers).forEach((k) => { window.api.trainers[k] = guard(OWNER, window.api.trainers[k]); });
 })();

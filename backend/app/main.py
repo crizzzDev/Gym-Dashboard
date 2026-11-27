@@ -7,7 +7,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
 from .database import Base, engine, SessionLocal
-from .routes import auth, members, programs, stats
+from .routes import auth, members, programs, stats, trainers
 from .seed import seed_if_empty
 
 
@@ -25,11 +25,17 @@ async def lifespan(app: FastAPI):
     yield
 
 
+# La documentación interactiva (/docs) solo está activa en local, o con ENABLE_DOCS=1.
+_docs_on = os.environ.get("ENABLE_DOCS") == "1" or not os.environ.get("DATABASE_URL")
+
 app = FastAPI(
     title="GymPro API",
     description="Backend del panel administrativo GymPro — CRUD de miembros y programas.",
     version="1.0.0",
     lifespan=lifespan,
+    docs_url="/docs" if _docs_on else None,
+    redoc_url="/redoc" if _docs_on else None,
+    openapi_url="/openapi.json" if _docs_on else None,
 )
 
 # El frontend se sirve desde este mismo origen, así que CORS no hace falta.
@@ -47,5 +53,6 @@ app.include_router(members.router, prefix="/api")
 app.include_router(programs.router, prefix="/api")
 app.include_router(stats.router, prefix="/api")
 app.include_router(auth.router, prefix="/api")
+app.include_router(trainers.router, prefix="/api")
 
 app.mount("/", StaticFiles(directory=str(FRONTEND_DIR), html=True), name="frontend")
