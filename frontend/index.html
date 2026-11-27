@@ -50,7 +50,7 @@
       <div class="avatar-sm placeholder" data-profile="initials">CM</div>
       <div class="sidebar-user-text">
         <div class="user-name" data-profile="name">Cristian Montoya</div>
-        <div class="user-role" id="sidebarRole">Dueño</div>
+        <div class="user-role" id="sidebarRole">Administrador</div>
       </div>
       <button type="button" class="logout-btn" id="logoutBtn" aria-label="Cerrar sesión" title="Cerrar sesión"><svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg></button>
     </div>
@@ -337,15 +337,29 @@
     </div>
   </div>
 
-  <!-- ══ ENTRENADORES (solo dueño) ══ -->
+  <!-- ══ ENTRENADORES (solo administrador) ══ -->
   <div class="content page tables-page" id="page-trainers">
     <div class="form-feedback" id="trainersFeedback" role="alert"></div>
     <div class="card">
       <div class="card-header-gradient card-header-actions"><h3>Entrenadores</h3><button type="button" class="btn-header" id="inviteTrainerBtn">+ Invitar entrenador</button></div>
       <div style="overflow-x:auto;">
         <table class="data-table">
-          <thead><tr><th>Entrenador</th><th>Estado</th><th>Desde</th><th></th></tr></thead>
+          <thead><tr><th>Entrenador</th><th>Especialidades</th><th>Semana</th><th>Estado</th><th></th></tr></thead>
           <tbody id="trainers-table-body"></tbody>
+        </table>
+      </div>
+    </div>
+    <div class="card" id="scheduleCard">
+      <div class="card-header-gradient"><h3>Turnos de la semana</h3></div>
+      <div class="schedule-top">
+        <p class="schedule-summary" id="coverageSummary" role="status"></p>
+        <p class="modal-hint" style="margin:0;">Gimnasio abierto 12 h: turno de mañana 06:00–12:00 y de tarde 12:00–18:00, de lunes a sábado. Una persona por zona en cada turno; máximo 42 h por entrenador a la semana.</p>
+        <div class="form-feedback" id="scheduleFeedback" role="alert"></div>
+      </div>
+      <div style="overflow-x:auto;">
+        <table class="data-table schedule-table">
+          <thead><tr><th>Día</th><th>Turno</th><th>Pesas</th><th>CrossFit</th><th>Clases</th></tr></thead>
+          <tbody id="schedule-body"></tbody>
         </table>
       </div>
     </div>
@@ -384,18 +398,18 @@
             <section class="auth-panel" id="auth-panel-signup" role="tabpanel" aria-labelledby="authTabSignup" hidden>
           <div id="signupOwnerBox" hidden>
             <div class="auth-title">Crea tu gimnasio</div>
-            <div class="auth-subtitle">Es el primer uso del sistema: esta será la cuenta del dueño.</div>
+            <div class="auth-subtitle">Es el primer uso del sistema: esta será la cuenta del administrador.</div>
             <form id="ownerSetupForm" novalidate>
               <div class="form-group"><label class="form-label" for="setupName">Nombre completo</label><input class="form-input" type="text" id="setupName" maxlength="120" autocomplete="name" required/></div>
               <div class="form-group"><label class="form-label" for="setupEmail">Correo electrónico</label><input class="form-input" type="email" id="setupEmail" maxlength="160" autocomplete="username" required/></div>
               <div class="form-group"><label class="form-label" for="setupPassword">Contraseña</label><input class="form-input" type="password" id="setupPassword" placeholder="Mínimo 8 caracteres" maxlength="128" autocomplete="new-password" required/></div>
-              <button class="btn-primary" type="submit" id="setupSubmit" style="margin-top:12px;">Crear cuenta de dueño</button>
+              <button class="btn-primary" type="submit" id="setupSubmit" style="margin-top:12px;">Crear cuenta de administrador</button>
               <div class="form-feedback" id="setupFeedback" role="alert"></div>
             </form>
           </div>
           <div id="signupInviteBox">
             <div class="auth-title">Únete con tu invitación</div>
-            <div class="auth-subtitle">El dueño del gimnasio te envió un enlace o un código. Pégalo aquí para crear tu cuenta de entrenador.</div>
+            <div class="auth-subtitle">El administrador del gimnasio te envió un enlace o un código. Pégalo aquí para crear tu cuenta de entrenador.</div>
             <form id="inviteForm" novalidate>
               <div class="form-group"><label class="form-label" for="inviteCode">Código de invitación</label><input class="form-input" type="text" id="inviteCode" maxlength="200" autocomplete="off" spellcheck="false" required/></div>
               <div class="form-group"><label class="form-label" for="inviteName">Nombre completo</label><input class="form-input" type="text" id="inviteName" maxlength="120" autocomplete="name" required/></div>
@@ -561,6 +575,22 @@
       <div class="form-feedback" id="invCopyFeedback" role="status"></div>
       <div class="modal-actions"><span style="flex:1"></span><button type="button" class="btn-dark" id="invDone">Listo</button></div>
     </div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="specModal" role="dialog" aria-modal="true" aria-labelledby="specModalTitle">
+  <div class="modal-box">
+    <h3 id="specModalTitle">Especialidades</h3>
+    <form id="specForm" novalidate>
+      <p class="modal-text" style="text-align:left;margin:-6px 0 12px;">Entrenador: <strong id="specTarget"></strong></p>
+      <div class="spec-grid" id="specGrid"></div>
+      <div class="form-feedback" id="specFeedback" role="alert"></div>
+      <div class="modal-actions">
+        <span style="flex:1"></span>
+        <button type="button" class="btn-border" id="specCancel">Cancelar</button>
+        <button type="submit" class="btn-dark" id="specSubmit">Guardar</button>
+      </div>
+    </form>
   </div>
 </div>
 

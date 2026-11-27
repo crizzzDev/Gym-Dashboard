@@ -207,8 +207,8 @@ body.is-guest .main{margin-left:0;}
 .btn-header{padding:7px 14px;border-radius:var(--radius-xs);border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.14);color:white;font-size:12px;font-weight:600;font-family:var(--font);cursor:pointer;transition:background .15s;}
 .btn-header:hover{background:rgba(255,255,255,.26);}
 .btn-header:focus-visible{outline:2px solid white;outline-offset:2px;}
-.tbl-actions .link-btn{background:none;border:none;padding:0;font-size:12px;font-weight:600;color:var(--gym-accent);cursor:pointer;font-family:var(--font);}
-.tbl-actions .link-btn:hover{text-decoration:underline;}
+.tbl-actions .link-btn,.spec-cell .link-btn{background:none;border:none;padding:0;font-size:12px;font-weight:600;color:var(--gym-accent);cursor:pointer;font-family:var(--font);}
+.tbl-actions .link-btn:hover,.spec-cell .link-btn:hover{text-decoration:underline;}
 .tbl-actions .link-btn.danger:hover{color:#ef4444;}
 .chip.ok{background:#dcfce7;color:#166534;}
 body.theme-dark .chip.ok{background:rgba(34,197,94,.16);color:#86efac;}
@@ -361,6 +361,11 @@ body.theme-light .sidebar:not(.tinted) .sidebar-close:is(:hover,:focus-visible) 
   .menu-btn{display:grid;}
   .sidebar-close{display:grid;}
   .auth-img-side{display:none;}
+  .topbar{padding:10px 14px;gap:10px;}
+  .topbar-right{gap:6px;min-width:0;}
+  .search-box{min-width:0;flex:1 1 auto;padding:7px 10px;}
+  .search-box input{width:100%;min-width:0;}
+  .topbar-title{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;}
 }
 
 [data-tooltip]{position:relative;}
@@ -419,3 +424,29 @@ body.theme-light .sidebar:not(.tinted) :is(.sidebar-header,.sidebar-footer){bord
 body.theme-light .sidebar:not(.tinted) .user-name{color:var(--gray-800);}
 body.theme-light .sidebar:not(.tinted) .user-role{color:var(--gray-500);}
 body.theme-light .sidebar:not(.tinted) .avatar-sm{border-color:var(--gray-200);}
+
+/* ── Entrenadores: especialidades y turnos ── */
+.chip.spec{background:var(--blue-100);color:var(--blue-700);font-weight:600;letter-spacing:.2px;margin:0 2px 2px 0;}
+body.theme-dark .chip.spec{background:rgba(96,165,250,.18);color:#93c5fd;}
+.spec-cell{display:flex;flex-wrap:wrap;align-items:center;gap:2px 4px;min-width:150px;}
+.wk-strip{display:flex;gap:3px;margin-bottom:3px;}
+.wk-pill{width:22px;height:22px;border-radius:6px;display:grid;place-items:center;font-size:10px;font-weight:700;background:var(--gray-100);color:var(--gray-400);}
+.wk-pill.full{background:var(--blue-600);color:#fff;}
+.wk-pill.am{background:linear-gradient(135deg,var(--blue-600) 50%,var(--gray-100) 50%);color:#fff;text-shadow:0 0 2px rgba(0,0,0,.45);}
+.wk-pill.pm{background:linear-gradient(135deg,var(--gray-100) 50%,var(--blue-600) 50%);color:#fff;text-shadow:0 0 2px rgba(0,0,0,.45);}
+body.theme-dark .wk-pill.off{background:rgba(148,163,184,.14);color:var(--gray-500);}
+.schedule-top{padding:14px 20px 4px;display:flex;flex-direction:column;gap:6px;}
+.schedule-summary{margin:0;font-size:13px;font-weight:600;}
+.schedule-summary.ok{color:#15803d;}
+.schedule-summary.warn{color:#b45309;}
+body.theme-dark .schedule-summary.ok{color:#86efac;}
+body.theme-dark .schedule-summary.warn{color:#fcd34d;}
+.schedule-table td{vertical-align:top;}
+.schedule-table tr.day-start td{border-top:2px solid var(--gray-200);}
+.sch-day{font-weight:700;white-space:nowrap;}
+.sch-block{white-space:nowrap;}
+.sch-select{width:100%;min-width:150px;padding:7px 8px;border:1px solid var(--gray-300);border-radius:8px;background:var(--surface,#fff);color:var(--gray-800);font:inherit;font-size:12.5px;}
+.sch-select.gap{border-color:#ef4444;background:var(--red-100);color:#991b1b;}
+body.theme-dark .sch-select.gap{background:rgba(239,68,68,.14);color:#fca5a5;}
+.spec-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px 14px;margin-bottom:6px;}
+.spec-opt{display:flex;align-items:center;gap:8px;font-size:14px;cursor:pointer;}

@@ -6,14 +6,19 @@ from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from ..database import get_db
-from ..deps import require_owner
-from ..models import ROLE_TRAINER, Invitation, SessionToken, User
+from ..deps import require_owner, require_staff
+from ..models import ROLE_TRAINER, Invitation, SessionToken, Shift, TrainerProfile, User
 from ..security import hash_token, new_token, utcnow
 
-# Todo este módulo es solo para el dueño.
+# Todo este módulo es solo para el administrador.
 router = APIRouter(prefix="/trainers", tags=["trainers"])
 
 INVITE_DAYS = 7
+SPECIALTIES = ("pesas", "crossfit", "pilates", "cardio", "spinning", "yoga", "funcional", "zumba")
+POSTS = ("pesas", "crossfit", "clases")
+BLOCKS = ("am", "pm")
+WEEKDAYS = range(6)  # lunes a sábado
+MAX_BLOCKS_PER_WEEK = 7  # 7 turnos de 6 h = 42 h
 EMAIL_PATTERN = r"^[^@\s]+@[^@\s]+\.[^@\s]+$"
 
 
@@ -22,17 +27,35 @@ class InviteIn(BaseModel):
     name: Optional[str] = Field(None, max_length=120)
 
 
-class ActiveIn(BaseModel):
-    active: bool
+class TrainerPatch(BaseModel):
+    active: Optional[bool] = None
+    specialties: Optional[List[str]] = None
 
 
-def _trainer_out(u: User) -> dict:
+class ShiftIn(BaseModel):
+    user_id: int
+    weekday: int = Field(..., ge=0, le=5)
+    block: str
+    post: str
+
+
+class ScheduleIn(BaseModel):
+    shifts: List[ShiftIn] = Field(..., max_length=100)
+
+
+def _specialties_of(db: Session, user_id: int) -> List[str]:
+    profile = db.get(TrainerProfile, user_id)
+    return [x for x in (profile.specialties.split(",") if profile else []) if x]
+
+
+def _trainer_out(u: User, specialties: List[str]) -> dict:
     return {
         "id": u.id,
         "name": u.name,
         "email": u.email,
         "active": u.active,
         "created_at": u.created_at.isoformat(),
+        "specialties": specialties,
     }
 
 
@@ -56,7 +79,50 @@ def list_trainers(owner: User = Depends(require_owner), db: Session = Depends(ge
         .order_by(Invitation.id.desc())
         .all()
     )
-    return {"trainers": [_trainer_out(t) for t in trainers], "invitations": [_invite_out(i) for i in pending]}
+    profiles = {p.user_id: [x for x in p.specialties.split(",") if x] for p in db.query(TrainerProfile).all()}
+    return {
+        "trainers": [_trainer_out(t, profiles.get(t.id, [])) for t in trainers],
+        "invitations": [_invite_out(i) for i in pending],
+    }
+
+
+def _shift_out(s: Shift) -> dict:
+    return {"user_id": s.user_id, "weekday": s.weekday, "block": s.block, "post": s.post}
+
+
+@router.get("/schedule")
+def get_schedule(user: User = Depends(require_staff), db: Session = Depends(get_db)):
+    """Turnos de la semana (los puede consultar todo el personal)."""
+    shifts = db.query(Shift).order_by(Shift.weekday, Shift.block, Shift.post).all()
+    return {"shifts": [_shift_out(s) for s in shifts]}
+
+
+@router.put("/schedule")
+def put_schedule(payload: ScheduleIn, owner: User = Depends(require_owner), db: Session = Depends(get_db)):
+    """Reemplaza todos los turnos. Valida zonas, bloques, choques y el máximo de 42 h semanales."""
+    active_ids = {
+        u.id for u in db.query(User).filter(User.role == ROLE_TRAINER, User.active.is_(True)).all()
+    }
+    slots, busy, per_trainer = set(), set(), {}
+    for sh in payload.shifts:
+        if sh.block not in BLOCKS or sh.post not in POSTS:
+            raise HTTPException(status_code=422, detail="Turno no válido.")
+        if sh.user_id not in active_ids:
+            raise HTTPException(status_code=422, detail="Solo puedes asignar entrenadores activos.")
+        slot = (sh.weekday, sh.block, sh.post)
+        if slot in slots:
+            raise HTTPException(status_code=422, detail="Esa zona ya tiene entrenador en ese turno.")
+        if (sh.user_id, sh.weekday, sh.block) in busy:
+            raise HTTPException(status_code=422, detail="Un entrenador no puede estar en dos zonas a la vez.")
+        slots.add(slot)
+        busy.add((sh.user_id, sh.weekday, sh.block))
+        per_trainer[sh.user_id] = per_trainer.get(sh.user_id, 0) + 1
+        if per_trainer[sh.user_id] > MAX_BLOCKS_PER_WEEK:
+            raise HTTPException(status_code=422, detail="Un entrenador no puede superar 42 horas a la semana.")
+    db.query(Shift).delete()
+    db.add_all(Shift(user_id=s.user_id, weekday=s.weekday, block=s.block, post=s.post) for s in payload.shifts)
+    db.commit()
+    return get_schedule(owner, db)
 
 
 @router.post("/invitations", status_code=201)
@@ -97,16 +163,31 @@ def revoke_invitation(invitation_id: int, owner: User = Depends(require_owner), 
 
 
 @router.patch("/{trainer_id}")
-def set_trainer_active(
-    trainer_id: int, payload: ActiveIn, owner: User = Depends(require_owner), db: Session = Depends(get_db)
+def update_trainer(
+    trainer_id: int, payload: TrainerPatch, owner: User = Depends(require_owner), db: Session = Depends(get_db)
 ):
     trainer = db.query(User).filter(User.id == trainer_id, User.role == ROLE_TRAINER).first()
     if trainer is None:
         raise HTTPException(status_code=404, detail="Entrenador no encontrado")
-    trainer.active = payload.active
-    if not payload.active:
-        # Al desactivarlo se cierran todas sus sesiones abiertas.
-        db.query(SessionToken).filter(SessionToken.user_id == trainer.id).delete()
+    if payload.active is not None:
+        trainer.active = payload.active
+        if not payload.active:
+            # Al desactivarlo se cierran sus sesiones y se liberan sus turnos.
+            db.query(SessionToken).filter(SessionToken.user_id == trainer.id).delete()
+            db.query(Shift).filter(Shift.user_id == trainer.id).delete()
+    if payload.specialties is not None:
+        wanted = []
+        for item in payload.specialties:
+            key = item.strip().lower()
+            if key not in SPECIALTIES:
+                raise HTTPException(status_code=422, detail=f"Especialidad no válida: {item}")
+            if key not in wanted:
+                wanted.append(key)
+        profile = db.get(TrainerProfile, trainer.id)
+        if profile is None:
+            db.add(TrainerProfile(user_id=trainer.id, specialties=",".join(wanted)))
+        else:
+            profile.specialties = ",".join(wanted)
     db.commit()
     db.refresh(trainer)
-    return _trainer_out(trainer)
+    return _trainer_out(trainer, _specialties_of(db, trainer.id))

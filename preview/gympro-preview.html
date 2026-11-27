@@ -216,8 +216,8 @@ body.is-guest .main{margin-left:0;}
 .btn-header{padding:7px 14px;border-radius:var(--radius-xs);border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.14);color:white;font-size:12px;font-weight:600;font-family:var(--font);cursor:pointer;transition:background .15s;}
 .btn-header:hover{background:rgba(255,255,255,.26);}
 .btn-header:focus-visible{outline:2px solid white;outline-offset:2px;}
-.tbl-actions .link-btn{background:none;border:none;padding:0;font-size:12px;font-weight:600;color:var(--gym-accent);cursor:pointer;font-family:var(--font);}
-.tbl-actions .link-btn:hover{text-decoration:underline;}
+.tbl-actions .link-btn,.spec-cell .link-btn{background:none;border:none;padding:0;font-size:12px;font-weight:600;color:var(--gym-accent);cursor:pointer;font-family:var(--font);}
+.tbl-actions .link-btn:hover,.spec-cell .link-btn:hover{text-decoration:underline;}
 .tbl-actions .link-btn.danger:hover{color:#ef4444;}
 .chip.ok{background:#dcfce7;color:#166534;}
 body.theme-dark .chip.ok{background:rgba(34,197,94,.16);color:#86efac;}
@@ -370,6 +370,11 @@ body.theme-light .sidebar:not(.tinted) .sidebar-close:is(:hover,:focus-visible) 
   .menu-btn{display:grid;}
   .sidebar-close{display:grid;}
   .auth-img-side{display:none;}
+  .topbar{padding:10px 14px;gap:10px;}
+  .topbar-right{gap:6px;min-width:0;}
+  .search-box{min-width:0;flex:1 1 auto;padding:7px 10px;}
+  .search-box input{width:100%;min-width:0;}
+  .topbar-title{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;}
 }
 
 [data-tooltip]{position:relative;}
@@ -429,6 +434,32 @@ body.theme-light .sidebar:not(.tinted) .user-name{color:var(--gray-800);}
 body.theme-light .sidebar:not(.tinted) .user-role{color:var(--gray-500);}
 body.theme-light .sidebar:not(.tinted) .avatar-sm{border-color:var(--gray-200);}
 
+/* ── Entrenadores: especialidades y turnos ── */
+.chip.spec{background:var(--blue-100);color:var(--blue-700);font-weight:600;letter-spacing:.2px;margin:0 2px 2px 0;}
+body.theme-dark .chip.spec{background:rgba(96,165,250,.18);color:#93c5fd;}
+.spec-cell{display:flex;flex-wrap:wrap;align-items:center;gap:2px 4px;min-width:150px;}
+.wk-strip{display:flex;gap:3px;margin-bottom:3px;}
+.wk-pill{width:22px;height:22px;border-radius:6px;display:grid;place-items:center;font-size:10px;font-weight:700;background:var(--gray-100);color:var(--gray-400);}
+.wk-pill.full{background:var(--blue-600);color:#fff;}
+.wk-pill.am{background:linear-gradient(135deg,var(--blue-600) 50%,var(--gray-100) 50%);color:#fff;text-shadow:0 0 2px rgba(0,0,0,.45);}
+.wk-pill.pm{background:linear-gradient(135deg,var(--gray-100) 50%,var(--blue-600) 50%);color:#fff;text-shadow:0 0 2px rgba(0,0,0,.45);}
+body.theme-dark .wk-pill.off{background:rgba(148,163,184,.14);color:var(--gray-500);}
+.schedule-top{padding:14px 20px 4px;display:flex;flex-direction:column;gap:6px;}
+.schedule-summary{margin:0;font-size:13px;font-weight:600;}
+.schedule-summary.ok{color:#15803d;}
+.schedule-summary.warn{color:#b45309;}
+body.theme-dark .schedule-summary.ok{color:#86efac;}
+body.theme-dark .schedule-summary.warn{color:#fcd34d;}
+.schedule-table td{vertical-align:top;}
+.schedule-table tr.day-start td{border-top:2px solid var(--gray-200);}
+.sch-day{font-weight:700;white-space:nowrap;}
+.sch-block{white-space:nowrap;}
+.sch-select{width:100%;min-width:150px;padding:7px 8px;border:1px solid var(--gray-300);border-radius:8px;background:var(--surface,#fff);color:var(--gray-800);font:inherit;font-size:12.5px;}
+.sch-select.gap{border-color:#ef4444;background:var(--red-100);color:#991b1b;}
+body.theme-dark .sch-select.gap{background:rgba(239,68,68,.14);color:#fca5a5;}
+.spec-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px 14px;margin-bottom:6px;}
+.spec-opt{display:flex;align-items:center;gap:8px;font-size:14px;cursor:pointer;}
+
 /* ── Solo vista previa ── */
 :root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);}
 html{scroll-padding-top:env(safe-area-inset-top,0px);}
@@ -481,7 +512,7 @@ html{scroll-padding-top:env(safe-area-inset-top,0px);}
       <div class="avatar-sm placeholder" data-profile="initials">CM</div>
       <div class="sidebar-user-text">
         <div class="user-name" data-profile="name">Cristian Montoya</div>
-        <div class="user-role" id="sidebarRole">Dueño</div>
+        <div class="user-role" id="sidebarRole">Administrador</div>
       </div>
       <button type="button" class="logout-btn" id="logoutBtn" aria-label="Cerrar sesión" title="Cerrar sesión"><svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg></button>
     </div>
@@ -768,15 +799,29 @@ html{scroll-padding-top:env(safe-area-inset-top,0px);}
     </div>
   </div>
 
-  <!-- ══ ENTRENADORES (solo dueño) ══ -->
+  <!-- ══ ENTRENADORES (solo administrador) ══ -->
   <div class="content page tables-page" id="page-trainers">
     <div class="form-feedback" id="trainersFeedback" role="alert"></div>
     <div class="card">
       <div class="card-header-gradient card-header-actions"><h3>Entrenadores</h3><button type="button" class="btn-header" id="inviteTrainerBtn">+ Invitar entrenador</button></div>
       <div style="overflow-x:auto;">
         <table class="data-table">
-          <thead><tr><th>Entrenador</th><th>Estado</th><th>Desde</th><th></th></tr></thead>
+          <thead><tr><th>Entrenador</th><th>Especialidades</th><th>Semana</th><th>Estado</th><th></th></tr></thead>
           <tbody id="trainers-table-body"></tbody>
+        </table>
+      </div>
+    </div>
+    <div class="card" id="scheduleCard">
+      <div class="card-header-gradient"><h3>Turnos de la semana</h3></div>
+      <div class="schedule-top">
+        <p class="schedule-summary" id="coverageSummary" role="status"></p>
+        <p class="modal-hint" style="margin:0;">Gimnasio abierto 12 h: turno de mañana 06:00–12:00 y de tarde 12:00–18:00, de lunes a sábado. Una persona por zona en cada turno; máximo 42 h por entrenador a la semana.</p>
+        <div class="form-feedback" id="scheduleFeedback" role="alert"></div>
+      </div>
+      <div style="overflow-x:auto;">
+        <table class="data-table schedule-table">
+          <thead><tr><th>Día</th><th>Turno</th><th>Pesas</th><th>CrossFit</th><th>Clases</th></tr></thead>
+          <tbody id="schedule-body"></tbody>
         </table>
       </div>
     </div>
@@ -815,18 +860,18 @@ html{scroll-padding-top:env(safe-area-inset-top,0px);}
             <section class="auth-panel" id="auth-panel-signup" role="tabpanel" aria-labelledby="authTabSignup" hidden>
           <div id="signupOwnerBox" hidden>
             <div class="auth-title">Crea tu gimnasio</div>
-            <div class="auth-subtitle">Es el primer uso del sistema: esta será la cuenta del dueño.</div>
+            <div class="auth-subtitle">Es el primer uso del sistema: esta será la cuenta del administrador.</div>
             <form id="ownerSetupForm" novalidate>
               <div class="form-group"><label class="form-label" for="setupName">Nombre completo</label><input class="form-input" type="text" id="setupName" maxlength="120" autocomplete="name" required/></div>
               <div class="form-group"><label class="form-label" for="setupEmail">Correo electrónico</label><input class="form-input" type="email" id="setupEmail" maxlength="160" autocomplete="username" required/></div>
               <div class="form-group"><label class="form-label" for="setupPassword">Contraseña</label><input class="form-input" type="password" id="setupPassword" placeholder="Mínimo 8 caracteres" maxlength="128" autocomplete="new-password" required/></div>
-              <button class="btn-primary" type="submit" id="setupSubmit" style="margin-top:12px;">Crear cuenta de dueño</button>
+              <button class="btn-primary" type="submit" id="setupSubmit" style="margin-top:12px;">Crear cuenta de administrador</button>
               <div class="form-feedback" id="setupFeedback" role="alert"></div>
             </form>
           </div>
           <div id="signupInviteBox">
             <div class="auth-title">Únete con tu invitación</div>
-            <div class="auth-subtitle">El dueño del gimnasio te envió un enlace o un código. Pégalo aquí para crear tu cuenta de entrenador.</div>
+            <div class="auth-subtitle">El administrador del gimnasio te envió un enlace o un código. Pégalo aquí para crear tu cuenta de entrenador.</div>
             <form id="inviteForm" novalidate>
               <div class="form-group"><label class="form-label" for="inviteCode">Código de invitación</label><input class="form-input" type="text" id="inviteCode" maxlength="200" autocomplete="off" spellcheck="false" required/></div>
               <div class="form-group"><label class="form-label" for="inviteName">Nombre completo</label><input class="form-input" type="text" id="inviteName" maxlength="120" autocomplete="name" required/></div>
@@ -995,6 +1040,22 @@ html{scroll-padding-top:env(safe-area-inset-top,0px);}
   </div>
 </div>
 
+<div class="modal-backdrop" id="specModal" role="dialog" aria-modal="true" aria-labelledby="specModalTitle">
+  <div class="modal-box">
+    <h3 id="specModalTitle">Especialidades</h3>
+    <form id="specForm" novalidate>
+      <p class="modal-text" style="text-align:left;margin:-6px 0 12px;">Entrenador: <strong id="specTarget"></strong></p>
+      <div class="spec-grid" id="specGrid"></div>
+      <div class="form-feedback" id="specFeedback" role="alert"></div>
+      <div class="modal-actions">
+        <span style="flex:1"></span>
+        <button type="button" class="btn-border" id="specCancel">Cancelar</button>
+        <button type="submit" class="btn-dark" id="specSubmit">Guardar</button>
+      </div>
+    </form>
+  </div>
+</div>
+
 <script>
 // ── API SIMULADA (solo para la vista previa) ──────────────────
 // Reemplaza a frontend/api.js: mismos métodos, pero los datos viven en el navegador.
@@ -1051,17 +1112,33 @@ html{scroll-padding-top:env(safe-area-inset-top,0px);}
   const fail = (msg) => new Promise((_, reject) => setTimeout(() => reject(new Error(msg)), 60));
 
   // ── Cuentas: usuarios, invitaciones y sesión (en el sistema real viven en el servidor) ──
-  const ACCT_KEY = 'gympro-preview-accounts-v1';
+  const ACCT_KEY = 'gympro-preview-accounts-v2';
+  const DEMO_TRAINERS = [
+    ['Andrés Ruiz', 'andres@gymanalytics.co', ['pesas']],
+    ['Valentina Mora', 'valentina@gymanalytics.co', ['pesas']],
+    ['Sebastián Cruz', 'sebastian@gymanalytics.co', ['crossfit']],
+    ['Camila Herrera', 'camila@gymanalytics.co', ['pilates', 'yoga']],
+    ['Julián Vargas', 'julian@gymanalytics.co', ['cardio', 'spinning']],
+  ];
+  const DEMO_SHIFTS = [{"user_id":4,"weekday":0,"block":"am","post":"crossfit"},{"user_id":2,"weekday":0,"block":"am","post":"pesas"},{"user_id":6,"weekday":0,"block":"am","post":"clases"},{"user_id":4,"weekday":0,"block":"pm","post":"crossfit"},{"user_id":3,"weekday":0,"block":"pm","post":"pesas"},{"user_id":5,"weekday":0,"block":"pm","post":"clases"},{"user_id":4,"weekday":1,"block":"am","post":"crossfit"},{"user_id":3,"weekday":1,"block":"am","post":"pesas"},{"user_id":5,"weekday":1,"block":"am","post":"clases"},{"user_id":4,"weekday":1,"block":"pm","post":"crossfit"},{"user_id":2,"weekday":1,"block":"pm","post":"pesas"},{"user_id":6,"weekday":1,"block":"pm","post":"clases"},{"user_id":4,"weekday":2,"block":"am","post":"crossfit"},{"user_id":2,"weekday":2,"block":"am","post":"pesas"},{"user_id":6,"weekday":2,"block":"am","post":"clases"},{"user_id":4,"weekday":2,"block":"pm","post":"crossfit"},{"user_id":3,"weekday":2,"block":"pm","post":"pesas"},{"user_id":5,"weekday":2,"block":"pm","post":"clases"},{"user_id":4,"weekday":3,"block":"am","post":"crossfit"},{"user_id":3,"weekday":3,"block":"am","post":"pesas"},{"user_id":5,"weekday":3,"block":"am","post":"clases"},{"user_id":2,"weekday":3,"block":"pm","post":"crossfit"},{"user_id":3,"weekday":3,"block":"pm","post":"pesas"},{"user_id":6,"weekday":3,"block":"pm","post":"clases"},{"user_id":2,"weekday":4,"block":"am","post":"crossfit"},{"user_id":3,"weekday":4,"block":"am","post":"pesas"},{"user_id":6,"weekday":4,"block":"am","post":"clases"},{"user_id":2,"weekday":4,"block":"pm","post":"crossfit"},{"user_id":3,"weekday":4,"block":"pm","post":"pesas"},{"user_id":5,"weekday":4,"block":"pm","post":"clases"},{"user_id":2,"weekday":5,"block":"am","post":"crossfit"},{"user_id":5,"weekday":5,"block":"am","post":"clases"},{"user_id":6,"weekday":5,"block":"pm","post":"clases"}];
   const ACCT_SEED = {
     session: null,
-    users: [{ id: 1, name: 'Cristian Montoya', email: 'admin@gymanalytics.co', password: 'gympro123', role: 'owner', active: true, created_at: new Date().toISOString() }],
+    users: [
+      { id: 1, name: 'Cristian Montoya', email: 'admin@gymanalytics.co', password: 'gympro123', role: 'owner', active: true, created_at: new Date().toISOString() },
+      ...DEMO_TRAINERS.map(([name, email, specialties], i) => ({
+        id: i + 2, name, email, password: 'entrena123', role: 'trainer', active: true, specialties,
+        created_at: new Date(Date.now() - (40 - i * 7) * 864e5).toISOString(),
+      })),
+    ],
     invitations: [],
+    shifts: DEMO_SHIFTS,
   };
   function loadAcct() {
     try { const raw = localStorage.getItem(ACCT_KEY); if (raw) return JSON.parse(raw); } catch (_) { /* memoria */ }
     return clone(ACCT_SEED);
   }
   const acct = loadAcct();
+  if (!acct.shifts) acct.shifts = [];
   function saveAcct() { try { localStorage.setItem(ACCT_KEY, JSON.stringify(acct)); } catch (_) { /* ignorar */ } }
   const currentAcct = () => acct.users.find((u) => u.id === acct.session && u.active) || null;
   const userOut = (u) => ({ id: u.id, name: u.name, email: u.email, role: u.role });
@@ -1079,6 +1156,7 @@ html{scroll-padding-top:env(safe-area-inset-top,0px);}
   const pwProblem = (p) => (String(p || '').length < 8 ? 'La contraseña debe tener al menos 8 caracteres.' : null);
   const newToken = () => Array.from(crypto.getRandomValues(new Uint8Array(24)), (b) => b.toString(16).padStart(2, '0')).join('');
   const startSession = (u) => { acct.session = u.id; saveAcct(); return reply(userOut(u)); };
+  const trainerOut = (u) => ({ id: u.id, name: u.name, email: u.email, active: u.active, created_at: u.created_at, specialties: u.specialties || [] });
   const inviteOut = (i) => ({ id: i.id, email: i.email, name: i.name, created_at: i.created_at, expires_at: i.expires_at, expired: new Date(i.expires_at) < new Date() });
 
   window.api = {
@@ -1173,7 +1251,7 @@ html{scroll-padding-top:env(safe-area-inset-top,0px);}
     },
     auth: {
       // Solo vista previa: pista que se muestra en el login.
-      hint: 'Vista previa · dueño: admin@gymanalytics.co / gympro123',
+      hint: 'Vista previa · administrador: admin@gymanalytics.co / gympro123 · entrenador: andres@gymanalytics.co / entrena123',
       status: () => reply({ needs_setup: acct.users.length === 0 }),
       me: () => { const u = currentAcct(); return u ? reply(userOut(u)) : fail('Inicia sesión para continuar'); },
       login: (email, password) => {
@@ -1187,7 +1265,7 @@ html{scroll-padding-top:env(safe-area-inset-top,0px);}
         const email = String(data.email || '').trim().toLowerCase();
         const problem = pwProblem(data.password);
         if (problem) return fail(problem);
-        if (acct.users.length > 0) return fail('Este gimnasio ya tiene un dueño. Pide una invitación para unirte.');
+        if (acct.users.length > 0) return fail('Este gimnasio ya tiene un administrador. Pide una invitación para unirte.');
         if (!name || !EMAIL_RE.test(email)) return fail(INVALID);
         const u = { id: 1, name, email, password: data.password, role: 'owner', active: true, created_at: new Date().toISOString() };
         acct.users.push(u);
@@ -1215,9 +1293,28 @@ html{scroll-padding-top:env(safe-area-inset-top,0px);}
     },
     trainers: {
       list: () => reply({
-        trainers: acct.users.filter((u) => u.role === 'trainer').map((u) => ({ id: u.id, name: u.name, email: u.email, active: u.active, created_at: u.created_at })),
+        trainers: acct.users.filter((u) => u.role === 'trainer').map(trainerOut),
         invitations: acct.invitations.filter((i) => !i.accepted_at).sort((x, y) => y.id - x.id).map(inviteOut),
       }),
+      schedule: () => reply({ shifts: acct.shifts }),
+      saveSchedule: (shifts) => {
+        const activeIds = new Set(acct.users.filter((u) => u.role === 'trainer' && u.active).map((u) => u.id));
+        const slots = new Set(); const busy = new Set(); const per = {};
+        for (const sh of shifts) {
+          if (!['am', 'pm'].includes(sh.block) || !['pesas', 'crossfit', 'clases'].includes(sh.post) || !(sh.weekday >= 0 && sh.weekday <= 5)) return fail('Turno no válido.');
+          if (!activeIds.has(sh.user_id)) return fail('Solo puedes asignar entrenadores activos.');
+          const slot = `${sh.weekday}|${sh.block}|${sh.post}`;
+          if (slots.has(slot)) return fail('Esa zona ya tiene entrenador en ese turno.');
+          const who = `${sh.user_id}|${sh.weekday}|${sh.block}`;
+          if (busy.has(who)) return fail('Un entrenador no puede estar en dos zonas a la vez.');
+          slots.add(slot); busy.add(who);
+          per[sh.user_id] = (per[sh.user_id] || 0) + 1;
+          if (per[sh.user_id] > 7) return fail('Un entrenador no puede superar 42 horas a la semana.');
+        }
+        acct.shifts = shifts.map((x) => ({ user_id: x.user_id, weekday: x.weekday, block: x.block, post: x.post }));
+        saveAcct();
+        return reply({ shifts: acct.shifts });
+      },
       invite: (data) => {
         const email = String(data.email || '').trim().toLowerCase();
         if (!EMAIL_RE.test(email) || email.length > 160) return fail(INVALID);
@@ -1242,8 +1339,23 @@ html{scroll-padding-top:env(safe-area-inset-top,0px);}
         const u = acct.users.find((x) => x.id === id && x.role === 'trainer');
         if (!u) return fail('Entrenador no encontrado');
         u.active = !!active;
+        if (!u.active) acct.shifts = acct.shifts.filter((x) => x.user_id !== u.id); // libera sus turnos
         saveAcct();
-        return reply({ id: u.id, name: u.name, email: u.email, active: u.active, created_at: u.created_at });
+        return reply(trainerOut(u));
+      },
+      setSpecialties: (id, specialties) => {
+        const u = acct.users.find((x) => x.id === id && x.role === 'trainer');
+        if (!u) return fail('Entrenador no encontrado');
+        const valid = ['pesas', 'crossfit', 'pilates', 'cardio', 'spinning', 'yoga', 'funcional', 'zumba'];
+        const wanted = [];
+        for (const raw of specialties || []) {
+          const k = String(raw).trim().toLowerCase();
+          if (!valid.includes(k)) return fail('Especialidad no válida: ' + raw);
+          if (!wanted.includes(k)) wanted.push(k);
+        }
+        u.specialties = wanted;
+        saveAcct();
+        return reply(trainerOut(u));
       },
     },
     stats: {
@@ -1566,7 +1678,7 @@ function setMemberModalMode(creating) {
   memberModalCreating = creating;
   document.getElementById('editModalTitle').textContent = creating ? 'Agregar miembro' : 'Editar miembro';
   document.getElementById('editSubmit').textContent = creating ? 'Agregar' : 'Guardar';
-  // Solo el dueño elimina, y solo tiene sentido al editar.
+  // Solo el administrador elimina, y solo tiene sentido al editar.
   document.getElementById('editDelete').hidden = creating || !isOwner();
   disarmDelete();
   const fb = document.getElementById('editFeedback');
@@ -1730,7 +1842,7 @@ function attachAuthSwitch() {
 }
 
 // ── SESIÓN: ENTRAR, SALIR Y ROLES ─────────────────────────────
-const ROLE_LABEL = { owner: 'Dueño', trainer: 'Entrenador', member: 'Miembro' };
+const ROLE_LABEL = { owner: 'Administrador', trainer: 'Entrenador', member: 'Miembro' };
 let currentUser = null;
 
 function isOwner() { return !!currentUser && currentUser.role === 'owner'; }
@@ -1778,12 +1890,12 @@ async function enterGuest(message) {
   applyRole();
 
   // No dejar en pantalla nada de la sesión anterior.
-  membersData = []; programsData = []; trainersData = { trainers: [], invitations: [] };
+  membersData = []; programsData = []; trainersData = { trainers: [], invitations: [] }; scheduleShifts = [];
   refreshMembersView();
   renderProgramsTable('projects-table-body');
   renderProgramsTable('projects-table-body-2');
   renderTrainers();
-  ['editModal', 'authModal', 'profileModal', 'inviteModal'].forEach(closeModal);
+  ['editModal', 'authModal', 'profileModal', 'inviteModal', 'specModal'].forEach(closeModal);
   document.getElementById('configPanel').classList.remove('open');
   document.getElementById('searchInput').value = '';
   document.querySelectorAll('#page-auth form').forEach(f => f.reset());
@@ -1795,7 +1907,7 @@ async function enterGuest(message) {
   }
 
   let needsSetup = false;
-  try { needsSetup = (await api.auth.status()).needs_setup; } catch (_) { /* se asume que ya hay dueño */ }
+  try { needsSetup = (await api.auth.status()).needs_setup; } catch (_) { /* se asume que ya hay administrador */ }
   document.getElementById('signupOwnerBox').hidden = !needsSetup;
   document.getElementById('signupInviteBox').hidden = needsSetup;
   const hint = document.getElementById('loginHint');
@@ -1879,8 +1991,17 @@ function attachAuthForms() {
   });
 }
 
-// ── ENTRENADORES (solo dueño) ─────────────────────────────────
+// ── ENTRENADORES (solo administrador) ─────────────────────────────────
 let trainersData = { trainers: [], invitations: [] };
+let scheduleShifts = [];
+
+const SPECIALTY_LABEL = { pesas: 'Pesas', crossfit: 'CrossFit', pilates: 'Pilates', cardio: 'Cardio', spinning: 'Spinning', yoga: 'Yoga', funcional: 'Funcional', zumba: 'Zumba' };
+const postOfSpecialty = (sp) => (sp === 'pesas' || sp === 'crossfit') ? sp : 'clases';
+const DAY_NAMES = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
+const DAY_LETTERS = ['L', 'M', 'X', 'J', 'V', 'S'];
+const BLOCK_INFO = { am: { label: 'Mañana', hours: '06:00–12:00' }, pm: { label: 'Tarde', hours: '12:00–18:00' } };
+const POST_LIST = ['pesas', 'crossfit', 'clases'];
+const MAX_WEEK_BLOCKS = 7; // 7 turnos de 6 h = 42 h
 
 function fmtDate(iso) {
   if (!iso) return '';
@@ -1891,28 +2012,47 @@ function fmtDate(iso) {
 async function loadTrainers() {
   if (!isOwner()) return;
   try {
-    trainersData = await api.trainers.list();
+    const [list, sched] = await Promise.all([api.trainers.list(), api.trainers.schedule()]);
+    trainersData = list;
+    scheduleShifts = sched.shifts || [];
     renderTrainers();
   } catch (e) {
     console.error('Error cargando entrenadores:', e);
   }
 }
 
+function weekStrip(userId) {
+  return DAY_LETTERS.map((letter, d) => {
+    const blocks = scheduleShifts.filter(x => x.user_id === userId && x.weekday === d).map(x => x.block);
+    const am = blocks.includes('am'), pm = blocks.includes('pm');
+    const kind = am && pm ? 'full' : am ? 'am' : pm ? 'pm' : 'off';
+    const tip = am && pm ? '06:00–18:00' : am ? 'Mañana 06:00–12:00' : pm ? 'Tarde 12:00–18:00' : 'Libre';
+    return `<span class="wk-pill ${kind}" title="${DAY_NAMES[d]}: ${tip}">${letter}</span>`;
+  }).join('');
+}
+
 function renderTrainers() {
   const tb = document.getElementById('trainers-table-body');
   const ib = document.getElementById('invites-table-body');
   if (!tb || !ib) return;
-  tb.innerHTML = trainersData.trainers.length ? trainersData.trainers.map(t => `
+  tb.innerHTML = trainersData.trainers.length ? trainersData.trainers.map(t => {
+    const sp = (t.specialties || []).map(k => `<span class="chip spec">${esc(SPECIALTY_LABEL[k] || k)}</span>`).join(' ');
+    const hours = scheduleShifts.filter(x => x.user_id === t.id).length * 6;
+    return `
     <tr>
       <td><div class="author-cell">
         <div style="width:36px;height:36px;border-radius:8px;background:${safeColor(memberColors[Number(t.id) % memberColors.length])};display:grid;place-items:center;font-size:13px;font-weight:700;color:white;flex-shrink:0;">${esc(initialsOf(t.name))}</div>
         <div><div class="author-name">${esc(t.name)}</div><div class="author-email">${esc(t.email)}</div></div>
       </div></td>
+      <td><div class="spec-cell">${sp || '<span class="author-email">Sin definir</span>'} <button type="button" class="link-btn" data-spec-edit="${Number(t.id)}">Editar</button></div></td>
+      <td>${t.active ? `<div class="wk-strip">${weekStrip(t.id)}</div><div class="author-email">${hours} h / semana</div>` : '<span class="author-email">—</span>'}</td>
       <td><span class="chip ${t.active ? 'ok' : 'inactive'}">${t.active ? 'ACTIVO' : 'INACTIVO'}</span></td>
-      <td>${esc(fmtDate(t.created_at))}</td>
       <td class="tbl-actions"><button type="button" class="link-btn" data-trainer-id="${Number(t.id)}" data-make-active="${t.active ? 'false' : 'true'}">${t.active ? 'Desactivar' : 'Activar'}</button></td>
-    </tr>`).join('')
-    : `<tr class="empty-row"><td colspan="4">Aún no tienes entrenadores. Invita al primero con el botón de arriba.</td></tr>`;
+    </tr>`;
+  }).join('')
+    : `<tr class="empty-row"><td colspan="5">Aún no tienes entrenadores. Invita al primero con el botón de arriba.</td></tr>`;
+
+  renderSchedule();
 
   ib.innerHTML = trainersData.invitations.length ? trainersData.invitations.map(i => `
     <tr>
@@ -1921,6 +2061,104 @@ function renderTrainers() {
       <td class="tbl-actions"><button type="button" class="link-btn danger" data-invite-revoke="${Number(i.id)}">Revocar</button></td>
     </tr>`).join('')
     : `<tr class="empty-row"><td colspan="3">No hay invitaciones pendientes.</td></tr>`;
+}
+
+function renderSchedule() {
+  const body = document.getElementById('schedule-body');
+  const summary = document.getElementById('coverageSummary');
+  if (!body) return;
+  const active = trainersData.trainers.filter(t => t.active);
+  const slotMap = new Map(scheduleShifts.map(x => [`${x.weekday}|${x.block}|${x.post}`, x.user_id]));
+  const optionsFor = (post, current) => {
+    const own = active.filter(t => (t.specialties || []).some(k => postOfSpecialty(k) === post));
+    const rest = active.filter(t => !own.includes(t));
+    const opt = (t) => `<option value="${Number(t.id)}"${t.id === current ? ' selected' : ''}>${esc(t.name)}</option>`;
+    return `<option value="">— Sin cubrir —</option>`
+      + (own.length ? `<optgroup label="Especialistas">${own.map(opt).join('')}</optgroup>` : '')
+      + (rest.length ? `<optgroup label="Apoyo de otra zona">${rest.map(opt).join('')}</optgroup>` : '');
+  };
+  let covered = 0, total = 0;
+  body.innerHTML = DAY_NAMES.map((day, d) => ['am', 'pm'].map((b, bi) => `
+    <tr class="${bi === 0 ? 'day-start' : ''}">
+      ${bi === 0 ? `<td rowspan="2" class="sch-day">${day}</td>` : ''}
+      <td class="sch-block"><strong>${BLOCK_INFO[b].label}</strong><div class="author-email">${BLOCK_INFO[b].hours}</div></td>
+      ${POST_LIST.map(post => {
+        total++;
+        const uid = slotMap.get(`${d}|${b}|${post}`) || null;
+        if (uid) covered++;
+        const who = active.find(t => t.id === uid);
+        const hint = post === 'clases' && who && (who.specialties || []).length
+          ? `<div class="author-email">${esc(who.specialties.map(k => SPECIALTY_LABEL[k] || k).join(' · '))}</div>` : '';
+        return `<td><select class="sch-select${uid ? '' : ' gap'}" data-day="${d}" data-block="${b}" data-post="${post}" aria-label="${day} ${BLOCK_INFO[b].label}, ${post}">${optionsFor(post, uid)}</select>${hint}</td>`;
+      }).join('')}
+    </tr>`).join('')).join('');
+  if (summary) {
+    const gaps = total - covered;
+    summary.className = 'schedule-summary ' + (gaps ? 'warn' : 'ok');
+    summary.textContent = gaps
+      ? `${covered} de ${total} turnos cubiertos · ${gaps} sin cubrir (marcados en rojo). Reasigna turnos o suma un entrenador.`
+      : `✓ Los ${total} turnos de la semana están cubiertos.`;
+  }
+}
+
+function attachSchedule() {
+  const body = document.getElementById('schedule-body');
+  if (!body) return;
+  const fb = document.getElementById('scheduleFeedback');
+  body.addEventListener('change', async (e) => {
+    const sel = e.target.closest('.sch-select');
+    if (!sel) return;
+    setFeedback(fb, '', '');
+    const shifts = [...body.querySelectorAll('.sch-select')].filter(x => x.value).map(x => ({
+      user_id: Number(x.value), weekday: Number(x.dataset.day), block: x.dataset.block, post: x.dataset.post,
+    }));
+    try {
+      const res = await api.trainers.saveSchedule(shifts);
+      scheduleShifts = res.shifts || [];
+      renderTrainers();
+    } catch (err) {
+      setFeedback(fb, 'err', err.message || 'No se pudo guardar el turno.');
+      renderTrainers(); // vuelve a mostrar lo que sí está guardado
+    }
+  });
+}
+
+// Especialidades de un entrenador
+let specEditId = null;
+function attachSpecialties() {
+  const form = document.getElementById('specForm');
+  const grid = document.getElementById('specGrid');
+  if (!form) return;
+  const fb = document.getElementById('specFeedback');
+  grid.innerHTML = Object.entries(SPECIALTY_LABEL).map(([k, label]) =>
+    `<label class="spec-opt"><input type="checkbox" value="${k}"/> ${esc(label)}</label>`).join('');
+  document.getElementById('page-trainers').addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-spec-edit]');
+    if (!btn) return;
+    const t = trainersData.trainers.find(x => x.id === Number(btn.dataset.specEdit));
+    if (!t) return;
+    specEditId = t.id;
+    document.getElementById('specTarget').textContent = t.name;
+    grid.querySelectorAll('input').forEach(i => { i.checked = (t.specialties || []).includes(i.value); });
+    setFeedback(fb, '', '');
+    openModal('specModal');
+  });
+  document.getElementById('specCancel').addEventListener('click', () => closeModal('specModal'));
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const chosen = [...grid.querySelectorAll('input:checked')].map(i => i.value);
+    const btn = document.getElementById('specSubmit');
+    setBusy(btn, true, 'Guardando…');
+    try {
+      await api.trainers.setSpecialties(specEditId, chosen);
+      closeModal('specModal');
+      await loadTrainers();
+    } catch (err) {
+      setFeedback(fb, 'err', err.message || 'No se pudo guardar.');
+    } finally {
+      setBusy(btn, false);
+    }
+  });
 }
 
 async function copyField(input, fb) {
@@ -2296,7 +2534,7 @@ function navigate(id, btn) {
   const wantsAuth = id === 'signin' || id === 'signup';
   if (!currentUser && !wantsAuth) return navigate('signin', null);          // sin sesión, solo el acceso
   if (currentUser && wantsAuth) return navigate('home', homeBtn);            // con sesión, no hay acceso
-  if (id === 'trainers' && !isOwner()) return navigate('home', homeBtn);     // solo el dueño
+  if (id === 'trainers' && !isOwner()) return navigate('home', homeBtn);     // solo el administrador
   document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
   const isAuth = id === 'signin' || id === 'signup'; // las dos viven en la página "auth"
   showPage(isAuth ? 'auth' : id);
@@ -2373,6 +2611,8 @@ document.addEventListener('DOMContentLoaded', async () => {
   attachAuthSwitch();
   attachAuthForms();
   attachTrainers();
+  attachSchedule();
+  attachSpecialties();
   attachProfile();
   attachProfileEdit();
   // Si el servidor responde 401 en cualquier llamada, la sesión terminó: volver al acceso.

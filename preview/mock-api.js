@@ -53,17 +53,33 @@
   const fail = (msg) => new Promise((_, reject) => setTimeout(() => reject(new Error(msg)), 60));
 
   // ── Cuentas: usuarios, invitaciones y sesión (en el sistema real viven en el servidor) ──
-  const ACCT_KEY = 'gympro-preview-accounts-v1';
+  const ACCT_KEY = 'gympro-preview-accounts-v2';
+  const DEMO_TRAINERS = [
+    ['Andrés Ruiz', 'andres@gymanalytics.co', ['pesas']],
+    ['Valentina Mora', 'valentina@gymanalytics.co', ['pesas']],
+    ['Sebastián Cruz', 'sebastian@gymanalytics.co', ['crossfit']],
+    ['Camila Herrera', 'camila@gymanalytics.co', ['pilates', 'yoga']],
+    ['Julián Vargas', 'julian@gymanalytics.co', ['cardio', 'spinning']],
+  ];
+  const DEMO_SHIFTS = [{"user_id":4,"weekday":0,"block":"am","post":"crossfit"},{"user_id":2,"weekday":0,"block":"am","post":"pesas"},{"user_id":6,"weekday":0,"block":"am","post":"clases"},{"user_id":4,"weekday":0,"block":"pm","post":"crossfit"},{"user_id":3,"weekday":0,"block":"pm","post":"pesas"},{"user_id":5,"weekday":0,"block":"pm","post":"clases"},{"user_id":4,"weekday":1,"block":"am","post":"crossfit"},{"user_id":3,"weekday":1,"block":"am","post":"pesas"},{"user_id":5,"weekday":1,"block":"am","post":"clases"},{"user_id":4,"weekday":1,"block":"pm","post":"crossfit"},{"user_id":2,"weekday":1,"block":"pm","post":"pesas"},{"user_id":6,"weekday":1,"block":"pm","post":"clases"},{"user_id":4,"weekday":2,"block":"am","post":"crossfit"},{"user_id":2,"weekday":2,"block":"am","post":"pesas"},{"user_id":6,"weekday":2,"block":"am","post":"clases"},{"user_id":4,"weekday":2,"block":"pm","post":"crossfit"},{"user_id":3,"weekday":2,"block":"pm","post":"pesas"},{"user_id":5,"weekday":2,"block":"pm","post":"clases"},{"user_id":4,"weekday":3,"block":"am","post":"crossfit"},{"user_id":3,"weekday":3,"block":"am","post":"pesas"},{"user_id":5,"weekday":3,"block":"am","post":"clases"},{"user_id":2,"weekday":3,"block":"pm","post":"crossfit"},{"user_id":3,"weekday":3,"block":"pm","post":"pesas"},{"user_id":6,"weekday":3,"block":"pm","post":"clases"},{"user_id":2,"weekday":4,"block":"am","post":"crossfit"},{"user_id":3,"weekday":4,"block":"am","post":"pesas"},{"user_id":6,"weekday":4,"block":"am","post":"clases"},{"user_id":2,"weekday":4,"block":"pm","post":"crossfit"},{"user_id":3,"weekday":4,"block":"pm","post":"pesas"},{"user_id":5,"weekday":4,"block":"pm","post":"clases"},{"user_id":2,"weekday":5,"block":"am","post":"crossfit"},{"user_id":5,"weekday":5,"block":"am","post":"clases"},{"user_id":6,"weekday":5,"block":"pm","post":"clases"}];
   const ACCT_SEED = {
     session: null,
-    users: [{ id: 1, name: 'Cristian Montoya', email: 'admin@gymanalytics.co', password: 'gympro123', role: 'owner', active: true, created_at: new Date().toISOString() }],
+    users: [
+      { id: 1, name: 'Cristian Montoya', email: 'admin@gymanalytics.co', password: 'gympro123', role: 'owner', active: true, created_at: new Date().toISOString() },
+      ...DEMO_TRAINERS.map(([name, email, specialties], i) => ({
+        id: i + 2, name, email, password: 'entrena123', role: 'trainer', active: true, specialties,
+        created_at: new Date(Date.now() - (40 - i * 7) * 864e5).toISOString(),
+      })),
+    ],
     invitations: [],
+    shifts: DEMO_SHIFTS,
   };
   function loadAcct() {
     try { const raw = localStorage.getItem(ACCT_KEY); if (raw) return JSON.parse(raw); } catch (_) { /* memoria */ }
     return clone(ACCT_SEED);
   }
   const acct = loadAcct();
+  if (!acct.shifts) acct.shifts = [];
   function saveAcct() { try { localStorage.setItem(ACCT_KEY, JSON.stringify(acct)); } catch (_) { /* ignorar */ } }
   const currentAcct = () => acct.users.find((u) => u.id === acct.session && u.active) || null;
   const userOut = (u) => ({ id: u.id, name: u.name, email: u.email, role: u.role });
@@ -81,6 +97,7 @@
   const pwProblem = (p) => (String(p || '').length < 8 ? 'La contraseña debe tener al menos 8 caracteres.' : null);
   const newToken = () => Array.from(crypto.getRandomValues(new Uint8Array(24)), (b) => b.toString(16).padStart(2, '0')).join('');
   const startSession = (u) => { acct.session = u.id; saveAcct(); return reply(userOut(u)); };
+  const trainerOut = (u) => ({ id: u.id, name: u.name, email: u.email, active: u.active, created_at: u.created_at, specialties: u.specialties || [] });
   const inviteOut = (i) => ({ id: i.id, email: i.email, name: i.name, created_at: i.created_at, expires_at: i.expires_at, expired: new Date(i.expires_at) < new Date() });
 
   window.api = {
@@ -175,7 +192,7 @@
     },
     auth: {
       // Solo vista previa: pista que se muestra en el login.
-      hint: 'Vista previa · dueño: admin@gymanalytics.co / gympro123',
+      hint: 'Vista previa · administrador: admin@gymanalytics.co / gympro123 · entrenador: andres@gymanalytics.co / entrena123',
       status: () => reply({ needs_setup: acct.users.length === 0 }),
       me: () => { const u = currentAcct(); return u ? reply(userOut(u)) : fail('Inicia sesión para continuar'); },
       login: (email, password) => {
@@ -189,7 +206,7 @@
         const email = String(data.email || '').trim().toLowerCase();
         const problem = pwProblem(data.password);
         if (problem) return fail(problem);
-        if (acct.users.length > 0) return fail('Este gimnasio ya tiene un dueño. Pide una invitación para unirte.');
+        if (acct.users.length > 0) return fail('Este gimnasio ya tiene un administrador. Pide una invitación para unirte.');
         if (!name || !EMAIL_RE.test(email)) return fail(INVALID);
         const u = { id: 1, name, email, password: data.password, role: 'owner', active: true, created_at: new Date().toISOString() };
         acct.users.push(u);
@@ -217,9 +234,28 @@
     },
     trainers: {
       list: () => reply({
-        trainers: acct.users.filter((u) => u.role === 'trainer').map((u) => ({ id: u.id, name: u.name, email: u.email, active: u.active, created_at: u.created_at })),
+        trainers: acct.users.filter((u) => u.role === 'trainer').map(trainerOut),
         invitations: acct.invitations.filter((i) => !i.accepted_at).sort((x, y) => y.id - x.id).map(inviteOut),
       }),
+      schedule: () => reply({ shifts: acct.shifts }),
+      saveSchedule: (shifts) => {
+        const activeIds = new Set(acct.users.filter((u) => u.role === 'trainer' && u.active).map((u) => u.id));
+        const slots = new Set(); const busy = new Set(); const per = {};
+        for (const sh of shifts) {
+          if (!['am', 'pm'].includes(sh.block) || !['pesas', 'crossfit', 'clases'].includes(sh.post) || !(sh.weekday >= 0 && sh.weekday <= 5)) return fail('Turno no válido.');
+          if (!activeIds.has(sh.user_id)) return fail('Solo puedes asignar entrenadores activos.');
+          const slot = `${sh.weekday}|${sh.block}|${sh.post}`;
+          if (slots.has(slot)) return fail('Esa zona ya tiene entrenador en ese turno.');
+          const who = `${sh.user_id}|${sh.weekday}|${sh.block}`;
+          if (busy.has(who)) return fail('Un entrenador no puede estar en dos zonas a la vez.');
+          slots.add(slot); busy.add(who);
+          per[sh.user_id] = (per[sh.user_id] || 0) + 1;
+          if (per[sh.user_id] > 7) return fail('Un entrenador no puede superar 42 horas a la semana.');
+        }
+        acct.shifts = shifts.map((x) => ({ user_id: x.user_id, weekday: x.weekday, block: x.block, post: x.post }));
+        saveAcct();
+        return reply({ shifts: acct.shifts });
+      },
       invite: (data) => {
         const email = String(data.email || '').trim().toLowerCase();
         if (!EMAIL_RE.test(email) || email.length > 160) return fail(INVALID);
@@ -244,8 +280,23 @@
         const u = acct.users.find((x) => x.id === id && x.role === 'trainer');
         if (!u) return fail('Entrenador no encontrado');
         u.active = !!active;
+        if (!u.active) acct.shifts = acct.shifts.filter((x) => x.user_id !== u.id); // libera sus turnos
         saveAcct();
-        return reply({ id: u.id, name: u.name, email: u.email, active: u.active, created_at: u.created_at });
+        return reply(trainerOut(u));
+      },
+      setSpecialties: (id, specialties) => {
+        const u = acct.users.find((x) => x.id === id && x.role === 'trainer');
+        if (!u) return fail('Entrenador no encontrado');
+        const valid = ['pesas', 'crossfit', 'pilates', 'cardio', 'spinning', 'yoga', 'funcional', 'zumba'];
+        const wanted = [];
+        for (const raw of specialties || []) {
+          const k = String(raw).trim().toLowerCase();
+          if (!valid.includes(k)) return fail('Especialidad no válida: ' + raw);
+          if (!wanted.includes(k)) wanted.push(k);
+        }
+        u.specialties = wanted;
+        saveAcct();
+        return reply(trainerOut(u));
       },
     },
     stats: {

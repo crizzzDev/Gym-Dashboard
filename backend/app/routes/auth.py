@@ -79,13 +79,13 @@ def _start_session(response: Response, request: Request, db: Session, user: User
 
 @router.get("/status")
 def auth_status(db: Session = Depends(get_db)):
-    """Indica si falta crear la cuenta del dueño (primer uso del sistema)."""
+    """Indica si falta crear la cuenta del administrador (primer uso del sistema)."""
     return {"needs_setup": db.query(User).count() == 0}
 
 
 @router.post("/setup")
 def setup_owner(payload: SetupIn, request: Request, response: Response, db: Session = Depends(get_db)):
-    """Crea la cuenta del dueño. Solo funciona mientras no exista ningún usuario."""
+    """Crea la cuenta del administrador. Solo funciona mientras no exista ningún usuario."""
     ratelimit.check(f"setup:{_client(request)}", 10, 60)
     problem = password_problem(payload.password)
     if problem:
@@ -94,7 +94,7 @@ def setup_owner(payload: SetupIn, request: Request, response: Response, db: Sess
         if db.query(User).count() > 0:
             raise HTTPException(
                 status_code=403,
-                detail="Este gimnasio ya tiene un dueño. Pide una invitación para unirte.",
+                detail="Este gimnasio ya tiene un administrador. Pide una invitación para unirte.",
             )
         user = User(
             name=payload.name.strip(),

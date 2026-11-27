@@ -36,6 +36,6 @@ def require_roles(*roles: str):
     return checker
 
 
-# Dueño y entrenadores usan el panel; solo el dueño administra lo delicado.
+# Administrador y entrenadores usan el panel; solo el administrador administra lo delicado.
 require_staff = require_roles(ROLE_OWNER, ROLE_TRAINER)
 require_owner = require_roles(ROLE_OWNER)

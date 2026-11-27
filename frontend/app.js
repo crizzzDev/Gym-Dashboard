@@ -291,7 +291,7 @@ function setMemberModalMode(creating) {
   memberModalCreating = creating;
   document.getElementById('editModalTitle').textContent = creating ? 'Agregar miembro' : 'Editar miembro';
   document.getElementById('editSubmit').textContent = creating ? 'Agregar' : 'Guardar';
-  // Solo el dueño elimina, y solo tiene sentido al editar.
+  // Solo el administrador elimina, y solo tiene sentido al editar.
   document.getElementById('editDelete').hidden = creating || !isOwner();
   disarmDelete();
   const fb = document.getElementById('editFeedback');
@@ -455,7 +455,7 @@ function attachAuthSwitch() {
 }
 
 // ── SESIÓN: ENTRAR, SALIR Y ROLES ─────────────────────────────
-const ROLE_LABEL = { owner: 'Dueño', trainer: 'Entrenador', member: 'Miembro' };
+const ROLE_LABEL = { owner: 'Administrador', trainer: 'Entrenador', member: 'Miembro' };
 let currentUser = null;
 
 function isOwner() { return !!currentUser && currentUser.role === 'owner'; }
@@ -503,12 +503,12 @@ async function enterGuest(message) {
   applyRole();
 
   // No dejar en pantalla nada de la sesión anterior.
-  membersData = []; programsData = []; trainersData = { trainers: [], invitations: [] };
+  membersData = []; programsData = []; trainersData = { trainers: [], invitations: [] }; scheduleShifts = [];
   refreshMembersView();
   renderProgramsTable('projects-table-body');
   renderProgramsTable('projects-table-body-2');
   renderTrainers();
-  ['editModal', 'authModal', 'profileModal', 'inviteModal'].forEach(closeModal);
+  ['editModal', 'authModal', 'profileModal', 'inviteModal', 'specModal'].forEach(closeModal);
   document.getElementById('configPanel').classList.remove('open');
   document.getElementById('searchInput').value = '';
   document.querySelectorAll('#page-auth form').forEach(f => f.reset());
@@ -520,7 +520,7 @@ async function enterGuest(message) {
   }
 
   let needsSetup = false;
-  try { needsSetup = (await api.auth.status()).needs_setup; } catch (_) { /* se asume que ya hay dueño */ }
+  try { needsSetup = (await api.auth.status()).needs_setup; } catch (_) { /* se asume que ya hay administrador */ }
   document.getElementById('signupOwnerBox').hidden = !needsSetup;
   document.getElementById('signupInviteBox').hidden = needsSetup;
   const hint = document.getElementById('loginHint');
@@ -604,8 +604,17 @@ function attachAuthForms() {
   });
 }
 
-// ── ENTRENADORES (solo dueño) ─────────────────────────────────
+// ── ENTRENADORES (solo administrador) ─────────────────────────────────
 let trainersData = { trainers: [], invitations: [] };
+let scheduleShifts = [];
+
+const SPECIALTY_LABEL = { pesas: 'Pesas', crossfit: 'CrossFit', pilates: 'Pilates', cardio: 'Cardio', spinning: 'Spinning', yoga: 'Yoga', funcional: 'Funcional', zumba: 'Zumba' };
+const postOfSpecialty = (sp) => (sp === 'pesas' || sp === 'crossfit') ? sp : 'clases';
+const DAY_NAMES = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
+const DAY_LETTERS = ['L', 'M', 'X', 'J', 'V', 'S'];
+const BLOCK_INFO = { am: { label: 'Mañana', hours: '06:00–12:00' }, pm: { label: 'Tarde', hours: '12:00–18:00' } };
+const POST_LIST = ['pesas', 'crossfit', 'clases'];
+const MAX_WEEK_BLOCKS = 7; // 7 turnos de 6 h = 42 h
 
 function fmtDate(iso) {
   if (!iso) return '';
@@ -616,28 +625,47 @@ function fmtDate(iso) {
 async function loadTrainers() {
   if (!isOwner()) return;
   try {
-    trainersData = await api.trainers.list();
+    const [list, sched] = await Promise.all([api.trainers.list(), api.trainers.schedule()]);
+    trainersData = list;
+    scheduleShifts = sched.shifts || [];
     renderTrainers();
   } catch (e) {
     console.error('Error cargando entrenadores:', e);
   }
 }
 
+function weekStrip(userId) {
+  return DAY_LETTERS.map((letter, d) => {
+    const blocks = scheduleShifts.filter(x => x.user_id === userId && x.weekday === d).map(x => x.block);
+    const am = blocks.includes('am'), pm = blocks.includes('pm');
+    const kind = am && pm ? 'full' : am ? 'am' : pm ? 'pm' : 'off';
+    const tip = am && pm ? '06:00–18:00' : am ? 'Mañana 06:00–12:00' : pm ? 'Tarde 12:00–18:00' : 'Libre';
+    return `<span class="wk-pill ${kind}" title="${DAY_NAMES[d]}: ${tip}">${letter}</span>`;
+  }).join('');
+}
+
 function renderTrainers() {
   const tb = document.getElementById('trainers-table-body');
   const ib = document.getElementById('invites-table-body');
   if (!tb || !ib) return;
-  tb.innerHTML = trainersData.trainers.length ? trainersData.trainers.map(t => `
+  tb.innerHTML = trainersData.trainers.length ? trainersData.trainers.map(t => {
+    const sp = (t.specialties || []).map(k => `<span class="chip spec">${esc(SPECIALTY_LABEL[k] || k)}</span>`).join(' ');
+    const hours = scheduleShifts.filter(x => x.user_id === t.id).length * 6;
+    return `
     <tr>
       <td><div class="author-cell">
         <div style="width:36px;height:36px;border-radius:8px;background:${safeColor(memberColors[Number(t.id) % memberColors.length])};display:grid;place-items:center;font-size:13px;font-weight:700;color:white;flex-shrink:0;">${esc(initialsOf(t.name))}</div>
         <div><div class="author-name">${esc(t.name)}</div><div class="author-email">${esc(t.email)}</div></div>
       </div></td>
+      <td><div class="spec-cell">${sp || '<span class="author-email">Sin definir</span>'} <button type="button" class="link-btn" data-spec-edit="${Number(t.id)}">Editar</button></div></td>
+      <td>${t.active ? `<div class="wk-strip">${weekStrip(t.id)}</div><div class="author-email">${hours} h / semana</div>` : '<span class="author-email">—</span>'}</td>
       <td><span class="chip ${t.active ? 'ok' : 'inactive'}">${t.active ? 'ACTIVO' : 'INACTIVO'}</span></td>
-      <td>${esc(fmtDate(t.created_at))}</td>
       <td class="tbl-actions"><button type="button" class="link-btn" data-trainer-id="${Number(t.id)}" data-make-active="${t.active ? 'false' : 'true'}">${t.active ? 'Desactivar' : 'Activar'}</button></td>
-    </tr>`).join('')
-    : `<tr class="empty-row"><td colspan="4">Aún no tienes entrenadores. Invita al primero con el botón de arriba.</td></tr>`;
+    </tr>`;
+  }).join('')
+    : `<tr class="empty-row"><td colspan="5">Aún no tienes entrenadores. Invita al primero con el botón de arriba.</td></tr>`;
+
+  renderSchedule();
 
   ib.innerHTML = trainersData.invitations.length ? trainersData.invitations.map(i => `
     <tr>
@@ -646,6 +674,104 @@ function renderTrainers() {
       <td class="tbl-actions"><button type="button" class="link-btn danger" data-invite-revoke="${Number(i.id)}">Revocar</button></td>
     </tr>`).join('')
     : `<tr class="empty-row"><td colspan="3">No hay invitaciones pendientes.</td></tr>`;
+}
+
+function renderSchedule() {
+  const body = document.getElementById('schedule-body');
+  const summary = document.getElementById('coverageSummary');
+  if (!body) return;
+  const active = trainersData.trainers.filter(t => t.active);
+  const slotMap = new Map(scheduleShifts.map(x => [`${x.weekday}|${x.block}|${x.post}`, x.user_id]));
+  const optionsFor = (post, current) => {
+    const own = active.filter(t => (t.specialties || []).some(k => postOfSpecialty(k) === post));
+    const rest = active.filter(t => !own.includes(t));
+    const opt = (t) => `<option value="${Number(t.id)}"${t.id === current ? ' selected' : ''}>${esc(t.name)}</option>`;
+    return `<option value="">— Sin cubrir —</option>`
+      + (own.length ? `<optgroup label="Especialistas">${own.map(opt).join('')}</optgroup>` : '')
+      + (rest.length ? `<optgroup label="Apoyo de otra zona">${rest.map(opt).join('')}</optgroup>` : '');
+  };
+  let covered = 0, total = 0;
+  body.innerHTML = DAY_NAMES.map((day, d) => ['am', 'pm'].map((b, bi) => `
+    <tr class="${bi === 0 ? 'day-start' : ''}">
+      ${bi === 0 ? `<td rowspan="2" class="sch-day">${day}</td>` : ''}
+      <td class="sch-block"><strong>${BLOCK_INFO[b].label}</strong><div class="author-email">${BLOCK_INFO[b].hours}</div></td>
+      ${POST_LIST.map(post => {
+        total++;
+        const uid = slotMap.get(`${d}|${b}|${post}`) || null;
+        if (uid) covered++;
+        const who = active.find(t => t.id === uid);
+        const hint = post === 'clases' && who && (who.specialties || []).length
+          ? `<div class="author-email">${esc(who.specialties.map(k => SPECIALTY_LABEL[k] || k).join(' · '))}</div>` : '';
+        return `<td><select class="sch-select${uid ? '' : ' gap'}" data-day="${d}" data-block="${b}" data-post="${post}" aria-label="${day} ${BLOCK_INFO[b].label}, ${post}">${optionsFor(post, uid)}</select>${hint}</td>`;
+      }).join('')}
+    </tr>`).join('')).join('');
+  if (summary) {
+    const gaps = total - covered;
+    summary.className = 'schedule-summary ' + (gaps ? 'warn' : 'ok');
+    summary.textContent = gaps
+      ? `${covered} de ${total} turnos cubiertos · ${gaps} sin cubrir (marcados en rojo). Reasigna turnos o suma un entrenador.`
+      : `✓ Los ${total} turnos de la semana están cubiertos.`;
+  }
+}
+
+function attachSchedule() {
+  const body = document.getElementById('schedule-body');
+  if (!body) return;
+  const fb = document.getElementById('scheduleFeedback');
+  body.addEventListener('change', async (e) => {
+    const sel = e.target.closest('.sch-select');
+    if (!sel) return;
+    setFeedback(fb, '', '');
+    const shifts = [...body.querySelectorAll('.sch-select')].filter(x => x.value).map(x => ({
+      user_id: Number(x.value), weekday: Number(x.dataset.day), block: x.dataset.block, post: x.dataset.post,
+    }));
+    try {
+      const res = await api.trainers.saveSchedule(shifts);
+      scheduleShifts = res.shifts || [];
+      renderTrainers();
+    } catch (err) {
+      setFeedback(fb, 'err', err.message || 'No se pudo guardar el turno.');
+      renderTrainers(); // vuelve a mostrar lo que sí está guardado
+    }
+  });
+}
+
+// Especialidades de un entrenador
+let specEditId = null;
+function attachSpecialties() {
+  const form = document.getElementById('specForm');
+  const grid = document.getElementById('specGrid');
+  if (!form) return;
+  const fb = document.getElementById('specFeedback');
+  grid.innerHTML = Object.entries(SPECIALTY_LABEL).map(([k, label]) =>
+    `<label class="spec-opt"><input type="checkbox" value="${k}"/> ${esc(label)}</label>`).join('');
+  document.getElementById('page-trainers').addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-spec-edit]');
+    if (!btn) return;
+    const t = trainersData.trainers.find(x => x.id === Number(btn.dataset.specEdit));
+    if (!t) return;
+    specEditId = t.id;
+    document.getElementById('specTarget').textContent = t.name;
+    grid.querySelectorAll('input').forEach(i => { i.checked = (t.specialties || []).includes(i.value); });
+    setFeedback(fb, '', '');
+    openModal('specModal');
+  });
+  document.getElementById('specCancel').addEventListener('click', () => closeModal('specModal'));
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const chosen = [...grid.querySelectorAll('input:checked')].map(i => i.value);
+    const btn = document.getElementById('specSubmit');
+    setBusy(btn, true, 'Guardando…');
+    try {
+      await api.trainers.setSpecialties(specEditId, chosen);
+      closeModal('specModal');
+      await loadTrainers();
+    } catch (err) {
+      setFeedback(fb, 'err', err.message || 'No se pudo guardar.');
+    } finally {
+      setBusy(btn, false);
+    }
+  });
 }
 
 async function copyField(input, fb) {
@@ -1021,7 +1147,7 @@ function navigate(id, btn) {
   const wantsAuth = id === 'signin' || id === 'signup';
   if (!currentUser && !wantsAuth) return navigate('signin', null);          // sin sesión, solo el acceso
   if (currentUser && wantsAuth) return navigate('home', homeBtn);            // con sesión, no hay acceso
-  if (id === 'trainers' && !isOwner()) return navigate('home', homeBtn);     // solo el dueño
+  if (id === 'trainers' && !isOwner()) return navigate('home', homeBtn);     // solo el administrador
   document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
   const isAuth = id === 'signin' || id === 'signup'; // las dos viven en la página "auth"
   showPage(isAuth ? 'auth' : id);
@@ -1098,6 +1224,8 @@ document.addEventListener('DOMContentLoaded', async () => {
   attachAuthSwitch();
   attachAuthForms();
   attachTrainers();
+  attachSchedule();
+  attachSpecialties();
   attachProfile();
   attachProfileEdit();
   // Si el servidor responde 401 en cualquier llamada, la sesión terminó: volver al acceso.

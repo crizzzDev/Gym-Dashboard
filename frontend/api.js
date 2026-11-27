@@ -64,5 +64,8 @@ window.api = {
     invite:           (data) => _request(`/trainers/invitations`, _json("POST", data)),
     revokeInvitation: (id) => _request(`/trainers/invitations/${id}`, { method: "DELETE" }),
     setActive:        (id, active) => _request(`/trainers/${id}`, _json("PATCH", { active })),
+    setSpecialties:   (id, specialties) => _request(`/trainers/${id}`, _json("PATCH", { specialties })),
+    schedule:         ()  => _request(`/trainers/schedule`),
+    saveSchedule:     (shifts) => _request(`/trainers/schedule`, _json("PUT", { shifts })),
   },
 };

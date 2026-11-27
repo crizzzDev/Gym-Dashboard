@@ -1,4 +1,4 @@
-from sqlalchemy import Column, Integer, String, Boolean, DateTime, ForeignKey
+from sqlalchemy import Column, Integer, String, Boolean, DateTime, ForeignKey, UniqueConstraint
 from .database import Base
 from .security import utcnow
 
@@ -30,7 +30,7 @@ class Program(Base):
 
 
 # Roles de las cuentas que pueden entrar al sistema.
-ROLE_OWNER = "owner"      # dueño del gimnasio: todo
+ROLE_OWNER = "owner"      # administrador del gimnasio: todo
 ROLE_TRAINER = "trainer"  # entrenador: miembros y consulta; sin configuración ni borrados
 ROLE_MEMBER = "member"    # miembro del gym: reservado para la app de usuarios (segunda parte)
 
@@ -72,3 +72,23 @@ class Invitation(Base):
     expires_at = Column(DateTime, nullable=False)
     accepted_at = Column(DateTime, nullable=True)
     created_at = Column(DateTime, nullable=False, default=utcnow)
+
+
+class TrainerProfile(Base):
+    """Datos propios del entrenador (hoy solo sus especialidades, separadas por coma)."""
+    __tablename__ = "trainer_profiles"
+
+    user_id = Column(Integer, ForeignKey("users.id"), primary_key=True)
+    specialties = Column(String(160), nullable=False, default="")
+
+
+class Shift(Base):
+    """Un turno de 6 h: quién cubre qué zona (post) un día y bloque dados. Uno por zona y bloque."""
+    __tablename__ = "shifts"
+    __table_args__ = (UniqueConstraint("weekday", "block", "post", name="uq_shift_slot"),)
+
+    id = Column(Integer, primary_key=True)
+    user_id = Column(Integer, ForeignKey("users.id"), nullable=False, index=True)
+    weekday = Column(Integer, nullable=False)       # 0 = lunes ... 5 = sábado
+    block = Column(String(2), nullable=False)        # "am" 06:00-12:00 · "pm" 12:00-18:00
+    post = Column(String(12), nullable=False)        # "pesas" | "crossfit" | "clases"

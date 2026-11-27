@@ -49,21 +49,23 @@ navegador), para abrirlo con doble clic. Vuelve a ejecutarlo cada vez que edites
 | PUT    | `/api/programs/{id}`      | Actualizar programa |
 | DELETE | `/api/programs/{id}`      | Eliminar programa |
 | GET    | `/api/stats`              | Totales: miembros, activos, programas |
-| GET    | `/api/auth/status`        | ¿Falta crear la cuenta del dueño? (`needs_setup`) |
-| POST   | `/api/auth/setup`         | Crea al dueño (solo si aún no hay usuarios) |
+| GET    | `/api/auth/status`        | ¿Falta crear la cuenta del administrador? (`needs_setup`) |
+| POST   | `/api/auth/setup`         | Crea al administrador (solo si aún no hay usuarios) |
 | POST   | `/api/auth/login`         | Inicia sesión (cookie HttpOnly) |
 | POST   | `/api/auth/logout`        | Cierra la sesión |
 | GET    | `/api/auth/me`            | Usuario de la sesión actual |
 | POST   | `/api/auth/verify`        | Reconfirma la contraseña de quien tiene sesión (candado de "Editar perfil") |
 | POST   | `/api/auth/accept-invite` | Un entrenador crea su cuenta con una invitación |
-| GET    | `/api/trainers`           | Entrenadores e invitaciones pendientes (solo dueño) |
-| POST   | `/api/trainers/invitations` | Invitar a un entrenador; devuelve el código una sola vez (solo dueño) |
-| DELETE | `/api/trainers/invitations/{id}` | Revocar una invitación (solo dueño) |
-| PATCH  | `/api/trainers/{id}`      | Activar o desactivar a un entrenador (solo dueño) |
+| GET    | `/api/trainers`           | Entrenadores e invitaciones pendientes (solo administrador) |
+| POST   | `/api/trainers/invitations` | Invitar a un entrenador; devuelve el código una sola vez (solo administrador) |
+| DELETE | `/api/trainers/invitations/{id}` | Revocar una invitación (solo administrador) |
+| PATCH  | `/api/trainers/{id}`      | Activar/desactivar a un entrenador o cambiar sus especialidades (solo administrador; al desactivarlo se liberan sus turnos) |
+| GET    | `/api/trainers/schedule`  | Turnos de la semana (todo el personal) |
+| PUT    | `/api/trainers/schedule`  | Reemplaza los turnos; valida choques, entrenadores activos y máximo 42 h/semana (solo administrador) |
 
 ### Roles y permisos
 
-| Acción | Dueño | Entrenador |
+| Acción | Administrador | Entrenador |
 | --- | :---: | :---: |
 | Ver miembros, programas y stats | ✅ | ✅ |
 | Crear y editar miembros | ✅ | ✅ |
@@ -71,7 +73,7 @@ navegador), para abrirlo con doble clic. Vuelve a ejecutarlo cada vez que edites
 | Crear, editar y eliminar programas | ✅ | ❌ |
 | Invitar, desactivar y ver entrenadores | ✅ | ❌ |
 
-El **primer uso** del sistema crea la cuenta del dueño (la pestaña *Registrarse* pide nombre, correo y contraseña). A partir de ahí el registro público se cierra: los entrenadores entran solo con una **invitación** del dueño (enlace o código de un solo uso que vence a los 7 días). Los miembros del gimnasio no tienen cuenta todavía (segunda parte del proyecto).
+El **primer uso** del sistema crea la cuenta del administrador (la pestaña *Registrarse* pide nombre, correo y contraseña). A partir de ahí el registro público se cierra: los entrenadores entran solo con una **invitación** del administrador (enlace o código de un solo uso que vence a los 7 días). Los miembros del gimnasio no tienen cuenta todavía (segunda parte del proyecto).
 
 📘 **Documentación interactiva**: http://127.0.0.1:8000/docs (Swagger UI generado automáticamente).
 
@@ -93,7 +95,7 @@ pip install -r requirements-dev.txt
 pytest -q
 ```
 
-Cubre el flujo completo: crear al dueño, login, invitaciones, permisos por rol y límite de intentos.
+Cubre el flujo completo: crear al administrador, login, invitaciones, permisos por rol y límite de intentos.
 
 ## Despliegue en Render
 
@@ -118,3 +120,16 @@ En local, los datos se guardan en `backend/gympro.db` (SQLite, creado en el prim
 
 - **Backend**: FastAPI 0.115, SQLAlchemy 2.0, Pydantic 2, SQLite, Uvicorn.
 - **Frontend**: HTML + CSS + JS vanilla, ApexCharts (CDN), Plus Jakarta Sans.
+
+## Turnos y datos de demostración
+
+El gimnasio abre 12 h (mañana 06:00–12:00, tarde 12:00–18:00, lunes a sábado). En cada turno debe haber **una persona por zona**: pesas, crossfit y clases (pilates, cardio, spinning, yoga… un solo entrenador que alterna sus clases). El administrador asigna los turnos en *Entrenadores → Turnos de la semana*; los huecos aparecen en rojo.
+
+Para ver el panel con 5 entrenadores de ejemplo y su horario rotativo (solo en desarrollo; cada contraseña aleatoria se muestra una vez):
+
+```bash
+cd backend
+python seed_demo.py --confirmar
+```
+
+Las reglas (horas, máximo semanal, quién cubre a quién) están en `backend/roster.py`.

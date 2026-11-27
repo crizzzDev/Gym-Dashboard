@@ -19,7 +19,7 @@ from fastapi.testclient import TestClient  # noqa: E402
 from app import ratelimit  # noqa: E402
 from app.main import app  # noqa: E402
 
-OWNER = {"name": "Dueña Prueba", "email": "duena@gym.co", "password": "ClaveSegura1"}
+OWNER = {"name": "Admin Prueba", "email": "admin@gym.co", "password": "ClaveSegura1"}
 TRAINER = {"name": "Entrenador Prueba", "password": "OtraClave123"}
 
 
@@ -35,11 +35,11 @@ def _clear_limits():
 
 
 def test_flow(client):
-    # Sin sesión no se puede usar la API y el sistema pide crear al dueño
+    # Sin sesión no se puede usar la API y el sistema pide crear al administrador
     assert client.get("/api/auth/status").json() == {"needs_setup": True}
     assert client.get("/api/members").status_code == 401
 
-    # Crear al dueño: contraseña corta rechazada, correcta aceptada, segunda vez prohibida
+    # Crear al administrador: contraseña corta rechazada, correcta aceptada, segunda vez prohibida
     assert client.post("/api/auth/setup", json={**OWNER, "password": "corta"}).status_code == 422
     r = client.post("/api/auth/setup", json=OWNER)
     assert r.status_code == 200 and r.json()["role"] == "owner"
@@ -47,7 +47,7 @@ def test_flow(client):
     assert client.post("/api/auth/setup", json={**OWNER, "email": "otro@gym.co"}).status_code == 403
     assert client.get("/api/auth/status").json() == {"needs_setup": False}
 
-    # El dueño ve datos y confirma su contraseña
+    # El administrador ve datos y confirma su contraseña
     assert client.get("/api/members").status_code == 200
     assert client.post("/api/auth/verify", json={"password": "mala"}).status_code == 403
     assert client.post("/api/auth/verify", json={"password": OWNER["password"]}).status_code == 200
@@ -87,7 +87,7 @@ def test_flow(client):
     bad2 = client.post("/api/auth/login", json={"email": "nadie@gym.co", "password": "incorrecta"})
     assert bad1.status_code == bad2.status_code == 401 and bad1.json() == bad2.json()
 
-    # El dueño puede borrar y desactivar al entrenador (se cierran sus sesiones)
+    # El administrador puede borrar y desactivar al entrenador (se cierran sus sesiones)
     client.post("/api/auth/login", json={"email": OWNER["email"], "password": OWNER["password"]})
     assert client.delete(f"/api/members/{member_id}").status_code == 204
     trainer_id = client.get("/api/trainers").json()["trainers"][0]["id"]
