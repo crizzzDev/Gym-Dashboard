@@ -1486,17 +1486,24 @@ const chartData = {
   },
   tasks: {
     semanal: {
+      name:'Clases',
       data:[34,41,38,46,43,49,28],
       cats:['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'],
       desc:'Clases dictadas esta semana por día',
       footer:'recién actualizado'
     },
-    mensual: {
-      data:[18,22,19,25,28,24,30,27,32,29,35,31,38,34,40,36,42,38,44,40,46,42,48,44,50,46,52,48,54,50],
-      cats:Array.from({length:30},(_,i)=>`${i+1}`),
-      desc:'Rendimiento del mes actual',
-      footer:'vista mensual'
-    }
+    // El mes se resume en 4 semanas (promedio de clases por día) para que no haya 30 números apretados.
+    mensual: (() => {
+      const daily = [18,22,19,25,28,24,30,27,32,29,35,31,38,34,40,36,42,38,44,40,46,42,48,44,50,46,52,48,54,50];
+      const weeks = [[0,7],[7,14],[14,21],[21,30]];
+      return {
+        name:'Promedio de clases por día',
+        data: weeks.map(([a, b]) => Math.round(daily.slice(a, b).reduce((x, y) => x + y, 0) / (b - a))),
+        cats:['Sem 1','Sem 2','Sem 3','Sem 4'],
+        desc:'Promedio de clases por día, semana a semana',
+        footer:'vista mensual'
+      };
+    })()
   },
   sales: {
     diario: {
@@ -1559,7 +1566,7 @@ function buildTasksChart(period) {
   const opts = {
     ...baseOpts,
     chart:{...baseOpts.chart,type:'line',height:160,animations:{speed:400}},
-    series:[{name:'Clases',data:d.data}],
+    series:[{name:d.name,data:d.data}],
     colors:['#059669'],
     stroke:{curve:'smooth',width:3,lineCap:'round'},
     markers:{size: d.data.length <= 12 ? 4 : 0,strokeWidth:0,hover:{size:6}},
