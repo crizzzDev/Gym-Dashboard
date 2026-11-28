@@ -4,7 +4,7 @@ from sqlalchemy.orm import Session
 
 from ..database import get_db
 from ..deps import require_owner, require_staff
-from ..models import Program
+from ..models import ROLE_OWNER, Program, User
 from ..schemas import ProgramCreate, ProgramOut, ProgramUpdate
 
 router = APIRouter(prefix="/programs", tags=["programs"], dependencies=[Depends(require_staff)])
@@ -23,8 +23,12 @@ def _to_out(p: Program) -> dict:
 
 
 @router.get("", response_model=List[ProgramOut])
-def list_programs(db: Session = Depends(get_db)):
-    return [_to_out(p) for p in db.query(Program).order_by(Program.id.asc()).all()]
+def list_programs(db: Session = Depends(get_db), user: User = Depends(require_staff)):
+    out = [_to_out(p) for p in db.query(Program).order_by(Program.id.asc()).all()]
+    if user.role != ROLE_OWNER:
+        for item in out:
+            item["budget"] = None  # el presupuesto es información del administrador
+    return out
 
 
 @router.post("", response_model=ProgramOut, status_code=status.HTTP_201_CREATED)

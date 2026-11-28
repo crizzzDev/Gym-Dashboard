@@ -75,6 +75,7 @@ const chartData = {
 };
 
 // ── CHART INSTANCES ───────────────────────────────────────────
+const pages = {home:'Dashboard',profile:'Mi Perfil',tables:'Miembros',notifications:'Alertas',trainers:'Entrenadores'};
 let chartUsers = null, chartSales = null, chartTasks = null;
 
 const baseOpts = {
@@ -95,7 +96,9 @@ function buildUsersChart(period) {
     series:[{name:'Usuarios',data:d.data}],
     colors:['#e94560'],
     plotOptions:{bar:{columnWidth: d.data.length > 15 ? '70%' : '45%',borderRadius:3}},
-    xaxis:{categories:d.cats,axisBorder:{show:false},axisTicks:{show:false},labels:{style:{fontSize:'10px',colors:Array(d.cats.length).fill('#9ca3af')},rotate:0}},
+    // Sin la banda de altura completa: el resalte lo recibe cada barra con su propia altura.
+    xaxis:{categories:d.cats,crosshairs:{show:false},tooltip:{enabled:false},axisBorder:{show:false},axisTicks:{show:false},labels:{style:{fontSize:'10px',colors:Array(d.cats.length).fill('#9ca3af')},rotate:0}},
+    states:{hover:{filter:{type:'lighten',value:0.12}},active:{filter:{type:'none'}}},
     yaxis:{show:false},
   };
   if(chartUsers){chartUsers.destroy();}
@@ -156,7 +159,7 @@ function renderProgramsTable(tbodyId) {
         ${esc(p.name)}
       </div></td>
       <td><div class="member-stack">${p.members.map((m,i)=>`<div class="member-placeholder" style="background:${memberColors[i%memberColors.length]}">${esc(m)}</div>`).join('')}</div></td>
-      <td>${esc(p.budget)}</td>
+      ${isOwner() ? `<td>${esc(p.budget)}</td>` : ''}
       <td><div class="progress-bar-wrap">
         <span class="progress-pct">${Number(p.completion) || 0}%</span>
         <div class="progress-bar"><div class="progress-bar-fill${p.completion===100?' done':''}" style="width:${Number(p.completion) || 0}%"></div></div>
@@ -468,6 +471,16 @@ function applyRole() {
   });
   const roleEl = document.getElementById('sidebarRole');
   if (roleEl) roleEl.textContent = role ? (ROLE_LABEL[role] || role) : '';
+  document.body.classList.toggle('role-trainer', role === 'trainer');
+  // El administrador gestiona "Entrenadores"; el entrenador solo consulta el "Equipo".
+  const label = role === 'trainer' ? 'Equipo' : 'Entrenadores';
+  pages.trainers = label;
+  const navLabel = document.getElementById('navTrainersLabel');
+  if (navLabel) navLabel.textContent = label;
+  const cardTitle = document.getElementById('trainersCardTitle');
+  if (cardTitle) cardTitle.textContent = role === 'trainer' ? 'Equipo de entrenadores' : 'Entrenadores';
+  renderProgramsTable('projects-table-body');
+  renderProgramsTable('projects-table-body-2');
 }
 
 function passwordProblem(p) {
@@ -623,7 +636,7 @@ function fmtDate(iso) {
 }
 
 async function loadTrainers() {
-  if (!isOwner()) return;
+  if (!currentUser) return;
   try {
     const [list, sched] = await Promise.all([api.trainers.list(), api.trainers.schedule()]);
     trainersData = list;
@@ -657,13 +670,13 @@ function renderTrainers() {
         <div style="width:36px;height:36px;border-radius:8px;background:${safeColor(memberColors[Number(t.id) % memberColors.length])};display:grid;place-items:center;font-size:13px;font-weight:700;color:white;flex-shrink:0;">${esc(initialsOf(t.name))}</div>
         <div><div class="author-name">${esc(t.name)}</div><div class="author-email">${esc(t.email)}</div></div>
       </div></td>
-      <td><div class="spec-cell">${sp || '<span class="author-email">Sin definir</span>'} <button type="button" class="link-btn" data-spec-edit="${Number(t.id)}">Editar</button></div></td>
+      <td><div class="spec-cell">${sp || '<span class="author-email">Sin definir</span>'}${isOwner() ? ` <button type="button" class="link-btn" data-spec-edit="${Number(t.id)}">Editar</button>` : ''}</div></td>
       <td>${t.active ? `<div class="wk-strip">${weekStrip(t.id)}</div><div class="author-email">${hours} h / semana</div>` : '<span class="author-email">—</span>'}</td>
       <td><span class="chip ${t.active ? 'ok' : 'inactive'}">${t.active ? 'ACTIVO' : 'INACTIVO'}</span></td>
-      <td class="tbl-actions"><button type="button" class="link-btn" data-trainer-id="${Number(t.id)}" data-make-active="${t.active ? 'false' : 'true'}">${t.active ? 'Desactivar' : 'Activar'}</button></td>
+      <td class="tbl-actions">${isOwner() ? `<button type="button" class="link-btn" data-trainer-id="${Number(t.id)}" data-make-active="${t.active ? 'false' : 'true'}">${t.active ? 'Desactivar' : 'Activar'}</button>` : ''}</td>
     </tr>`;
   }).join('')
-    : `<tr class="empty-row"><td colspan="5">Aún no tienes entrenadores. Invita al primero con el botón de arriba.</td></tr>`;
+    : `<tr class="empty-row"><td colspan="5">${isOwner() ? 'Aún no tienes entrenadores. Invita al primero con el botón de arriba.' : 'Todavía no hay entrenadores en el equipo.'}</td></tr>`;
 
   renderSchedule();
 
@@ -794,7 +807,7 @@ function attachSpecialties() {
     `<label class="spec-opt"><input type="checkbox" value="${k}"/> ${esc(label)}</label>`).join('');
   document.getElementById('page-trainers').addEventListener('click', (e) => {
     const btn = e.target.closest('[data-spec-edit]');
-    if (!btn) return;
+    if (!btn || !isOwner()) return;
     const t = trainersData.trainers.find(x => x.id === Number(btn.dataset.specEdit));
     if (!t) return;
     specEditId = t.id;
@@ -844,7 +857,7 @@ function attachTrainers() {
   page.addEventListener('click', async (e) => {
     const toggle = e.target.closest('[data-trainer-id]');
     const revoke = e.target.closest('[data-invite-revoke]');
-    if (!toggle && !revoke) return;
+    if ((!toggle && !revoke) || !isOwner()) return;
     setFeedback(pageFb, '', '');
     try {
       if (toggle) await api.trainers.setActive(Number(toggle.dataset.trainerId), toggle.dataset.makeActive === 'true');
@@ -1188,13 +1201,11 @@ function showPage(id) {
   setTimeout(reveal, PAGE_FADE_MS);
 }
 
-const pages = {home:'Dashboard',profile:'Mi Perfil',tables:'Miembros',notifications:'Alertas',trainers:'Entrenadores'};
 function navigate(id, btn) {
   const homeBtn = document.querySelector('.sidebar-nav .nav-item');
   const wantsAuth = id === 'signin' || id === 'signup';
   if (!currentUser && !wantsAuth) return navigate('signin', null);          // sin sesión, solo el acceso
   if (currentUser && wantsAuth) return navigate('home', homeBtn);            // con sesión, no hay acceso
-  if (id === 'trainers' && !isOwner()) return navigate('home', homeBtn);     // solo el administrador
   document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
   const isAuth = id === 'signin' || id === 'signup'; // las dos viven en la página "auth"
   showPage(isAuth ? 'auth' : id);

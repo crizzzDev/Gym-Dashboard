@@ -118,7 +118,7 @@ class ProgramOut(BaseModel):
     color: str
     name: str
     members: List[str]
-    budget: str
+    budget: Optional[str] = None  # los entrenadores no lo ven: llega vacío
     completion: int
 
     model_config = ConfigDict(from_attributes=True)

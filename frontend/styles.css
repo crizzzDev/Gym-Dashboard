@@ -481,3 +481,9 @@ body.theme-fade,body.theme-fade *,body.theme-fade *::before,body.theme-fade *::a
 .sch-select[data-area="zumba"]{border-left-color:#db2777;}
 .sch-select.gap{border-color:#ef4444;background-color:var(--red-100);}
 body.theme-dark .sch-select.gap{background-color:rgba(239,68,68,.16);}
+
+/* ── Vista del entrenador: sin Ingresos ni Ventas, las rejillas se reacomodan ── */
+@media(min-width:769px){
+  body.role-trainer .stat-cards{grid-template-columns:repeat(3,1fr);}
+  body.role-trainer .chart-cards{grid-template-columns:repeat(2,1fr);}
+}

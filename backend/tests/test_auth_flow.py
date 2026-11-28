@@ -70,7 +70,7 @@ def test_flow(client):
     client.post("/api/auth/logout")
     assert client.post("/api/auth/accept-invite", json={**TRAINER, "token": token}).status_code == 400
 
-    # Permisos del entrenador: ve miembros, pero no borra, no crea programas ni ve entrenadores
+    # Permisos del entrenador: ve miembros y el equipo, pero no borra, no crea programas, no ve presupuestos ni administra
     assert client.post("/api/auth/login", json={"email": "trainer@gym.co", "password": TRAINER["password"]}).status_code == 200
     assert client.get("/api/members").status_code == 200
     assert client.get("/api/stats").status_code == 200
@@ -79,7 +79,15 @@ def test_flow(client):
     member_id = created.json()["id"]
     assert client.delete(f"/api/members/{member_id}").status_code == 403
     assert client.post("/api/programs", json={"name": "Nuevo"}).status_code == 403
-    assert client.get("/api/trainers").status_code == 403
+    # Equipo en solo lectura: ve la lista y los turnos, sin invitaciones, y no puede administrar
+    team = client.get("/api/trainers")
+    assert team.status_code == 200 and team.json()["invitations"] == [] and team.json()["trainers"]
+    assert client.get("/api/trainers/schedule").status_code == 200
+    assert client.post("/api/trainers/invitations", json={"email": "otro@gym.co"}).status_code == 403
+    assert client.put("/api/trainers/schedule", json={"shifts": []}).status_code == 403
+    assert client.patch(f"/api/trainers/{team.json()['trainers'][0]['id']}", json={"specialties": ["yoga"]}).status_code == 403
+    # El presupuesto de los programas no llega a los entrenadores
+    assert all(p["budget"] is None for p in client.get("/api/programs").json())
     client.post("/api/auth/logout")
 
     # Login con contraseña incorrecta o correo inexistente: mismo mensaje

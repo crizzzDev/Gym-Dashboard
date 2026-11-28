@@ -491,6 +491,12 @@ body.theme-fade,body.theme-fade *,body.theme-fade *::before,body.theme-fade *::a
 .sch-select.gap{border-color:#ef4444;background-color:var(--red-100);}
 body.theme-dark .sch-select.gap{background-color:rgba(239,68,68,.16);}
 
+/* ── Vista del entrenador: sin Ingresos ni Ventas, las rejillas se reacomodan ── */
+@media(min-width:769px){
+  body.role-trainer .stat-cards{grid-template-columns:repeat(3,1fr);}
+  body.role-trainer .chart-cards{grid-template-columns:repeat(2,1fr);}
+}
+
 /* ── Solo vista previa ── */
 :root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);}
 html{scroll-padding-top:env(safe-area-inset-top,0px);}
@@ -533,9 +539,9 @@ html{scroll-padding-top:env(safe-area-inset-top,0px);}
       <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
       Alertas
     </button>
-    <button class="nav-item" data-roles="owner" onclick="navigate('trainers',this)" hidden>
+    <button class="nav-item" data-roles="owner,trainer" onclick="navigate('trainers',this)" hidden>
       <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a4 4 0 00-3-3.87M9 20H4v-2a4 4 0 013-3.87m6-2.13a4 4 0 100-8 4 4 0 000 8zm6 0a3 3 0 100-6M3 8a3 3 0 106 0"/></svg>
-      Entrenadores
+      <span id="navTrainersLabel">Entrenadores</span>
     </button>
   </nav>
   <div class="sidebar-footer">
@@ -582,7 +588,7 @@ html{scroll-padding-top:env(safe-area-inset-top,0px);}
 
     <!-- Stat cards -->
     <div class="stat-cards">
-      <div class="stat-card">
+      <div class="stat-card" data-roles="owner" hidden>
         <div class="stat-icon" style="background:linear-gradient(135deg,#e94560,#c0392b);">
           <svg viewBox="0 0 24 24"><path d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
         </div>
@@ -647,7 +653,7 @@ html{scroll-padding-top:env(safe-area-inset-top,0px);}
       </div>
 
       <!-- Chart 2: Ventas -->
-      <div class="chart-card">
+      <div class="chart-card" data-roles="owner" hidden>
         <div class="chart-card-header">
           <div>
             <div class="chart-card-title">Ventas</div>
@@ -697,7 +703,7 @@ html{scroll-padding-top:env(safe-area-inset-top,0px);}
         </div>
         <div style="overflow-x:auto;">
           <table class="data-table">
-            <thead><tr><th>Programa</th><th>Entrenadores</th><th>Presupuesto</th><th>Avance</th></tr></thead>
+            <thead><tr><th>Programa</th><th>Entrenadores</th><th data-roles="owner" hidden>Presupuesto</th><th>Avance</th></tr></thead>
             <tbody id="projects-table-body"></tbody>
           </table>
         </div>
@@ -809,7 +815,7 @@ html{scroll-padding-top:env(safe-area-inset-top,0px);}
       <div class="card-header-gradient"><h3>Programas & Instructores</h3></div>
       <div style="overflow-x:auto;">
         <table class="data-table">
-          <thead><tr><th>Programa</th><th>Instructores</th><th>Presupuesto</th><th>Avance</th><th></th></tr></thead>
+          <thead><tr><th>Programa</th><th>Instructores</th><th data-roles="owner" hidden>Presupuesto</th><th>Avance</th><th></th></tr></thead>
           <tbody id="projects-table-body-2"></tbody>
         </table>
       </div>
@@ -834,7 +840,7 @@ html{scroll-padding-top:env(safe-area-inset-top,0px);}
   <div class="content page tables-page" id="page-trainers">
     <div class="form-feedback" id="trainersFeedback" role="alert"></div>
     <div class="card">
-      <div class="card-header-gradient card-header-actions"><h3>Entrenadores</h3><button type="button" class="btn-header" id="inviteTrainerBtn">+ Invitar entrenador</button></div>
+      <div class="card-header-gradient card-header-actions"><h3 id="trainersCardTitle">Entrenadores</h3><button type="button" class="btn-header" id="inviteTrainerBtn" data-roles="owner" hidden>+ Invitar entrenador</button></div>
       <div style="overflow-x:auto;">
         <table class="data-table">
           <thead><tr><th>Entrenador</th><th>Especialidades</th><th>Semana</th><th>Estado</th><th></th></tr></thead>
@@ -842,7 +848,7 @@ html{scroll-padding-top:env(safe-area-inset-top,0px);}
         </table>
       </div>
     </div>
-    <div class="card" id="scheduleCard">
+    <div class="card" id="scheduleCard" data-roles="owner" hidden>
       <div class="card-header-gradient"><h3>Turnos de la semana</h3></div>
       <div class="schedule-top">
         <p class="schedule-summary" id="coverageSummary" role="status"></p>
@@ -856,7 +862,7 @@ html{scroll-padding-top:env(safe-area-inset-top,0px);}
         </table>
       </div>
     </div>
-    <div class="card">
+    <div class="card" data-roles="owner" hidden>
       <div class="card-header-gradient"><h3>Invitaciones pendientes</h3></div>
       <div style="overflow-x:auto;">
         <table class="data-table">
@@ -1407,10 +1413,15 @@ html{scroll-padding-top:env(safe-area-inset-top,0px);}
   // Permisos por rol (iguales a los del servidor).
   ['list', 'create', 'update'].forEach((k) => { window.api.members[k] = guard(STAFF, window.api.members[k]); });
   window.api.members.remove = guard(OWNER, window.api.members.remove);
-  window.api.programs.list = guard(STAFF, window.api.programs.list);
+  const programsList = window.api.programs.list;
+  window.api.programs.list = guard(STAFF, () => programsList().then((r) => (currentAcct().role === 'owner' ? r : r.map((p) => ({ ...p, budget: null })))));
   ['create', 'update', 'remove'].forEach((k) => { window.api.programs[k] = guard(OWNER, window.api.programs[k]); });
   window.api.stats.get = guard(STAFF, window.api.stats.get);
+  // El equipo puede consultar la lista y los turnos; administrar es solo del administrador.
+  const trainersList = window.api.trainers.list;
   Object.keys(window.api.trainers).forEach((k) => { window.api.trainers[k] = guard(OWNER, window.api.trainers[k]); });
+  window.api.trainers.list = guard(STAFF, () => trainersList().then((r) => (currentAcct().role === 'owner' ? r : { ...r, invitations: [] })));
+  window.api.trainers.schedule = guard(STAFF, () => reply({ shifts: acct.shifts }));
 })();
 
 </script>
@@ -1492,6 +1503,7 @@ const chartData = {
 };
 
 // ── CHART INSTANCES ───────────────────────────────────────────
+const pages = {home:'Dashboard',profile:'Mi Perfil',tables:'Miembros',notifications:'Alertas',trainers:'Entrenadores'};
 let chartUsers = null, chartSales = null, chartTasks = null;
 
 const baseOpts = {
@@ -1512,7 +1524,9 @@ function buildUsersChart(period) {
     series:[{name:'Usuarios',data:d.data}],
     colors:['#e94560'],
     plotOptions:{bar:{columnWidth: d.data.length > 15 ? '70%' : '45%',borderRadius:3}},
-    xaxis:{categories:d.cats,axisBorder:{show:false},axisTicks:{show:false},labels:{style:{fontSize:'10px',colors:Array(d.cats.length).fill('#9ca3af')},rotate:0}},
+    // Sin la banda de altura completa: el resalte lo recibe cada barra con su propia altura.
+    xaxis:{categories:d.cats,crosshairs:{show:false},tooltip:{enabled:false},axisBorder:{show:false},axisTicks:{show:false},labels:{style:{fontSize:'10px',colors:Array(d.cats.length).fill('#9ca3af')},rotate:0}},
+    states:{hover:{filter:{type:'lighten',value:0.12}},active:{filter:{type:'none'}}},
     yaxis:{show:false},
   };
   if(chartUsers){chartUsers.destroy();}
@@ -1573,7 +1587,7 @@ function renderProgramsTable(tbodyId) {
         ${esc(p.name)}
       </div></td>
       <td><div class="member-stack">${p.members.map((m,i)=>`<div class="member-placeholder" style="background:${memberColors[i%memberColors.length]}">${esc(m)}</div>`).join('')}</div></td>
-      <td>${esc(p.budget)}</td>
+      ${isOwner() ? `<td>${esc(p.budget)}</td>` : ''}
       <td><div class="progress-bar-wrap">
         <span class="progress-pct">${Number(p.completion) || 0}%</span>
         <div class="progress-bar"><div class="progress-bar-fill${p.completion===100?' done':''}" style="width:${Number(p.completion) || 0}%"></div></div>
@@ -1885,6 +1899,16 @@ function applyRole() {
   });
   const roleEl = document.getElementById('sidebarRole');
   if (roleEl) roleEl.textContent = role ? (ROLE_LABEL[role] || role) : '';
+  document.body.classList.toggle('role-trainer', role === 'trainer');
+  // El administrador gestiona "Entrenadores"; el entrenador solo consulta el "Equipo".
+  const label = role === 'trainer' ? 'Equipo' : 'Entrenadores';
+  pages.trainers = label;
+  const navLabel = document.getElementById('navTrainersLabel');
+  if (navLabel) navLabel.textContent = label;
+  const cardTitle = document.getElementById('trainersCardTitle');
+  if (cardTitle) cardTitle.textContent = role === 'trainer' ? 'Equipo de entrenadores' : 'Entrenadores';
+  renderProgramsTable('projects-table-body');
+  renderProgramsTable('projects-table-body-2');
 }
 
 function passwordProblem(p) {
@@ -2040,7 +2064,7 @@ function fmtDate(iso) {
 }
 
 async function loadTrainers() {
-  if (!isOwner()) return;
+  if (!currentUser) return;
   try {
     const [list, sched] = await Promise.all([api.trainers.list(), api.trainers.schedule()]);
     trainersData = list;
@@ -2074,13 +2098,13 @@ function renderTrainers() {
         <div style="width:36px;height:36px;border-radius:8px;background:${safeColor(memberColors[Number(t.id) % memberColors.length])};display:grid;place-items:center;font-size:13px;font-weight:700;color:white;flex-shrink:0;">${esc(initialsOf(t.name))}</div>
         <div><div class="author-name">${esc(t.name)}</div><div class="author-email">${esc(t.email)}</div></div>
       </div></td>
-      <td><div class="spec-cell">${sp || '<span class="author-email">Sin definir</span>'} <button type="button" class="link-btn" data-spec-edit="${Number(t.id)}">Editar</button></div></td>
+      <td><div class="spec-cell">${sp || '<span class="author-email">Sin definir</span>'}${isOwner() ? ` <button type="button" class="link-btn" data-spec-edit="${Number(t.id)}">Editar</button>` : ''}</div></td>
       <td>${t.active ? `<div class="wk-strip">${weekStrip(t.id)}</div><div class="author-email">${hours} h / semana</div>` : '<span class="author-email">—</span>'}</td>
       <td><span class="chip ${t.active ? 'ok' : 'inactive'}">${t.active ? 'ACTIVO' : 'INACTIVO'}</span></td>
-      <td class="tbl-actions"><button type="button" class="link-btn" data-trainer-id="${Number(t.id)}" data-make-active="${t.active ? 'false' : 'true'}">${t.active ? 'Desactivar' : 'Activar'}</button></td>
+      <td class="tbl-actions">${isOwner() ? `<button type="button" class="link-btn" data-trainer-id="${Number(t.id)}" data-make-active="${t.active ? 'false' : 'true'}">${t.active ? 'Desactivar' : 'Activar'}</button>` : ''}</td>
     </tr>`;
   }).join('')
-    : `<tr class="empty-row"><td colspan="5">Aún no tienes entrenadores. Invita al primero con el botón de arriba.</td></tr>`;
+    : `<tr class="empty-row"><td colspan="5">${isOwner() ? 'Aún no tienes entrenadores. Invita al primero con el botón de arriba.' : 'Todavía no hay entrenadores en el equipo.'}</td></tr>`;
 
   renderSchedule();
 
@@ -2211,7 +2235,7 @@ function attachSpecialties() {
     `<label class="spec-opt"><input type="checkbox" value="${k}"/> ${esc(label)}</label>`).join('');
   document.getElementById('page-trainers').addEventListener('click', (e) => {
     const btn = e.target.closest('[data-spec-edit]');
-    if (!btn) return;
+    if (!btn || !isOwner()) return;
     const t = trainersData.trainers.find(x => x.id === Number(btn.dataset.specEdit));
     if (!t) return;
     specEditId = t.id;
@@ -2261,7 +2285,7 @@ function attachTrainers() {
   page.addEventListener('click', async (e) => {
     const toggle = e.target.closest('[data-trainer-id]');
     const revoke = e.target.closest('[data-invite-revoke]');
-    if (!toggle && !revoke) return;
+    if ((!toggle && !revoke) || !isOwner()) return;
     setFeedback(pageFb, '', '');
     try {
       if (toggle) await api.trainers.setActive(Number(toggle.dataset.trainerId), toggle.dataset.makeActive === 'true');
@@ -2605,13 +2629,11 @@ function showPage(id) {
   setTimeout(reveal, PAGE_FADE_MS);
 }
 
-const pages = {home:'Dashboard',profile:'Mi Perfil',tables:'Miembros',notifications:'Alertas',trainers:'Entrenadores'};
 function navigate(id, btn) {
   const homeBtn = document.querySelector('.sidebar-nav .nav-item');
   const wantsAuth = id === 'signin' || id === 'signup';
   if (!currentUser && !wantsAuth) return navigate('signin', null);          // sin sesión, solo el acceso
   if (currentUser && wantsAuth) return navigate('home', homeBtn);            // con sesión, no hay acceso
-  if (id === 'trainers' && !isOwner()) return navigate('home', homeBtn);     // solo el administrador
   document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
   const isAuth = id === 'signin' || id === 'signup'; // las dos viven en la página "auth"
   showPage(isAuth ? 'auth' : id);

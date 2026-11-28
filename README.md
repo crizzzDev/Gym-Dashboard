@@ -71,7 +71,9 @@ navegador), para abrirlo con doble clic. Vuelve a ejecutarlo cada vez que edites
 | Crear y editar miembros | ✅ | ✅ |
 | Eliminar miembros | ✅ | ❌ |
 | Crear, editar y eliminar programas | ✅ | ❌ |
-| Invitar, desactivar y ver entrenadores | ✅ | ❌ |
+| Ver el equipo (lista de entrenadores, especialidades y semana) | ✅ | ✅ (pestaña *Equipo*, solo lectura) |
+| Invitar, desactivar, editar especialidades y asignar turnos | ✅ | ❌ |
+| Ver presupuestos, Ingresos y Ventas | ✅ | ❌ |
 
 El **primer uso** del sistema crea la cuenta del administrador (la pestaña *Registrarse* pide nombre, correo y contraseña). A partir de ahí el registro público se cierra: los entrenadores entran solo con una **invitación** del administrador (enlace o código de un solo uso que vence a los 7 días). Los miembros del gimnasio no tienen cuenta todavía (segunda parte del proyecto).
 

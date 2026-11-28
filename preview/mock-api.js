@@ -318,8 +318,13 @@
   // Permisos por rol (iguales a los del servidor).
   ['list', 'create', 'update'].forEach((k) => { window.api.members[k] = guard(STAFF, window.api.members[k]); });
   window.api.members.remove = guard(OWNER, window.api.members.remove);
-  window.api.programs.list = guard(STAFF, window.api.programs.list);
+  const programsList = window.api.programs.list;
+  window.api.programs.list = guard(STAFF, () => programsList().then((r) => (currentAcct().role === 'owner' ? r : r.map((p) => ({ ...p, budget: null })))));
   ['create', 'update', 'remove'].forEach((k) => { window.api.programs[k] = guard(OWNER, window.api.programs[k]); });
   window.api.stats.get = guard(STAFF, window.api.stats.get);
+  // El equipo puede consultar la lista y los turnos; administrar es solo del administrador.
+  const trainersList = window.api.trainers.list;
   Object.keys(window.api.trainers).forEach((k) => { window.api.trainers[k] = guard(OWNER, window.api.trainers[k]); });
+  window.api.trainers.list = guard(STAFF, () => trainersList().then((r) => (currentAcct().role === 'owner' ? r : { ...r, invitations: [] })));
+  window.api.trainers.schedule = guard(STAFF, () => reply({ shifts: acct.shifts }));
 })();

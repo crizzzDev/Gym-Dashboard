@@ -7,10 +7,11 @@ from sqlalchemy.orm import Session
 
 from ..database import get_db
 from ..deps import require_owner, require_staff
-from ..models import ROLE_TRAINER, Invitation, SessionToken, Shift, TrainerProfile, User
+from ..models import ROLE_OWNER, ROLE_TRAINER, Invitation, SessionToken, Shift, TrainerProfile, User
 from ..security import hash_token, new_token, utcnow
 
-# Todo este módulo es solo para el administrador.
+# Administrar (invitar, activar, especialidades, turnos) es solo del administrador.
+# El equipo puede consultar la lista de entrenadores y los turnos.
 router = APIRouter(prefix="/trainers", tags=["trainers"])
 
 INVITE_DAYS = 7
@@ -71,15 +72,18 @@ def _invite_out(i: Invitation) -> dict:
 
 
 @router.get("")
-def list_trainers(owner: User = Depends(require_owner), db: Session = Depends(get_db)):
+def list_trainers(user: User = Depends(require_staff), db: Session = Depends(get_db)):
     trainers = db.query(User).filter(User.role == ROLE_TRAINER).order_by(User.id.asc()).all()
-    pending = (
-        db.query(Invitation)
-        .filter(Invitation.accepted_at.is_(None))
-        .order_by(Invitation.id.desc())
-        .all()
-    )
     profiles = {p.user_id: [x for x in p.specialties.split(",") if x] for p in db.query(TrainerProfile).all()}
+    is_owner = user.role == ROLE_OWNER
+    pending = []
+    if is_owner:  # las invitaciones solo las ve el administrador
+        pending = (
+            db.query(Invitation)
+            .filter(Invitation.accepted_at.is_(None))
+            .order_by(Invitation.id.desc())
+            .all()
+        )
     return {
         "trainers": [_trainer_out(t, profiles.get(t.id, [])) for t in trainers],
         "invitations": [_invite_out(i) for i in pending],

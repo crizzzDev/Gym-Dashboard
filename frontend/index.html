@@ -40,9 +40,9 @@
       <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
       Alertas
     </button>
-    <button class="nav-item" data-roles="owner" onclick="navigate('trainers',this)" hidden>
+    <button class="nav-item" data-roles="owner,trainer" onclick="navigate('trainers',this)" hidden>
       <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a4 4 0 00-3-3.87M9 20H4v-2a4 4 0 013-3.87m6-2.13a4 4 0 100-8 4 4 0 000 8zm6 0a3 3 0 100-6M3 8a3 3 0 106 0"/></svg>
-      Entrenadores
+      <span id="navTrainersLabel">Entrenadores</span>
     </button>
   </nav>
   <div class="sidebar-footer">
@@ -89,7 +89,7 @@
 
     <!-- Stat cards -->
     <div class="stat-cards">
-      <div class="stat-card">
+      <div class="stat-card" data-roles="owner" hidden>
         <div class="stat-icon" style="background:linear-gradient(135deg,#e94560,#c0392b);">
           <svg viewBox="0 0 24 24"><path d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
         </div>
@@ -154,7 +154,7 @@
       </div>
 
       <!-- Chart 2: Ventas -->
-      <div class="chart-card">
+      <div class="chart-card" data-roles="owner" hidden>
         <div class="chart-card-header">
           <div>
             <div class="chart-card-title">Ventas</div>
@@ -204,7 +204,7 @@
         </div>
         <div style="overflow-x:auto;">
           <table class="data-table">
-            <thead><tr><th>Programa</th><th>Entrenadores</th><th>Presupuesto</th><th>Avance</th></tr></thead>
+            <thead><tr><th>Programa</th><th>Entrenadores</th><th data-roles="owner" hidden>Presupuesto</th><th>Avance</th></tr></thead>
             <tbody id="projects-table-body"></tbody>
           </table>
         </div>
@@ -316,7 +316,7 @@
       <div class="card-header-gradient"><h3>Programas & Instructores</h3></div>
       <div style="overflow-x:auto;">
         <table class="data-table">
-          <thead><tr><th>Programa</th><th>Instructores</th><th>Presupuesto</th><th>Avance</th><th></th></tr></thead>
+          <thead><tr><th>Programa</th><th>Instructores</th><th data-roles="owner" hidden>Presupuesto</th><th>Avance</th><th></th></tr></thead>
           <tbody id="projects-table-body-2"></tbody>
         </table>
       </div>
@@ -341,7 +341,7 @@
   <div class="content page tables-page" id="page-trainers">
     <div class="form-feedback" id="trainersFeedback" role="alert"></div>
     <div class="card">
-      <div class="card-header-gradient card-header-actions"><h3>Entrenadores</h3><button type="button" class="btn-header" id="inviteTrainerBtn">+ Invitar entrenador</button></div>
+      <div class="card-header-gradient card-header-actions"><h3 id="trainersCardTitle">Entrenadores</h3><button type="button" class="btn-header" id="inviteTrainerBtn" data-roles="owner" hidden>+ Invitar entrenador</button></div>
       <div style="overflow-x:auto;">
         <table class="data-table">
           <thead><tr><th>Entrenador</th><th>Especialidades</th><th>Semana</th><th>Estado</th><th></th></tr></thead>
@@ -349,7 +349,7 @@
         </table>
       </div>
     </div>
-    <div class="card" id="scheduleCard">
+    <div class="card" id="scheduleCard" data-roles="owner" hidden>
       <div class="card-header-gradient"><h3>Turnos de la semana</h3></div>
       <div class="schedule-top">
         <p class="schedule-summary" id="coverageSummary" role="status"></p>
@@ -363,7 +363,7 @@
         </table>
       </div>
     </div>
-    <div class="card">
+    <div class="card" data-roles="owner" hidden>
       <div class="card-header-gradient"><h3>Invitaciones pendientes</h3></div>
       <div style="overflow-x:auto;">
         <table class="data-table">
