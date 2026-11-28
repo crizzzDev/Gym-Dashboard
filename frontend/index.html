@@ -178,13 +178,17 @@
         <div class="chart-card-header">
           <div>
             <div class="chart-card-title">Clases Completadas</div>
-            <div class="chart-card-desc">Rendimiento del mes actual</div>
+            <div class="chart-card-desc" id="desc-tasks">Clases dictadas esta semana por día</div>
+          </div>
+          <div class="period-toggle">
+            <button class="period-btn active" onclick="switchPeriod('tasks','semanal',this)">Sem</button>
+            <button class="period-btn" onclick="switchPeriod('tasks','mensual',this)">Mes</button>
           </div>
         </div>
         <div id="chart-tasks" style="padding:0 8px;"></div>
         <div class="chart-card-footer">
           <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path stroke-linecap="round" d="M12 6v6l4 2"/></svg>
-          recién actualizado
+          <span id="footer-tasks">recién actualizado</span>
         </div>
       </div>
 

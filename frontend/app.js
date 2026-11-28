@@ -52,6 +52,20 @@ const chartData = {
       footer:'vista mensual'
     }
   },
+  tasks: {
+    semanal: {
+      data:[34,41,38,46,43,49,28],
+      cats:['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'],
+      desc:'Clases dictadas esta semana por día',
+      footer:'recién actualizado'
+    },
+    mensual: {
+      data:[18,22,19,25,28,24,30,27,32,29,35,31,38,34,40,36,42,38,44,40,46,42,48,44,50,46,52,48,54,50],
+      cats:Array.from({length:30},(_,i)=>`${i+1}`),
+      desc:'Rendimiento del mes actual',
+      footer:'vista mensual'
+    }
+  },
   sales: {
     diario: {
       data:[1.2,0.9,1.5,1.1,1.8,2.1,1.4,1.7,1.3,2.0,1.6,1.9,1.5,2.2,1.8,2.4,2.0,2.6,2.2,2.8,2.4,3.0,2.6,3.2,2.8,3.4,3.0,3.6,3.2,3.8],
@@ -106,6 +120,25 @@ function buildUsersChart(period) {
   chartUsers.render();
 }
 
+function buildTasksChart(period) {
+  const d = chartData.tasks[period];
+  document.getElementById('desc-tasks').textContent = d.desc;
+  document.getElementById('footer-tasks').textContent = d.footer;
+  const opts = {
+    ...baseOpts,
+    chart:{...baseOpts.chart,type:'line',height:160,animations:{speed:400}},
+    series:[{name:'Clases',data:d.data}],
+    colors:['#059669'],
+    stroke:{curve:'smooth',width:3,lineCap:'round'},
+    markers:{size: d.data.length <= 12 ? 4 : 0,strokeWidth:0,hover:{size:6}},
+    xaxis:{categories:d.cats,axisBorder:{show:false},axisTicks:{show:false},labels:{style:{fontSize:'10px',colors:Array(d.cats.length).fill('#9ca3af')},rotate:0}},
+    yaxis:{show:false},
+  };
+  if(chartTasks){chartTasks.destroy();}
+  chartTasks = new ApexCharts(document.getElementById('chart-tasks'), opts);
+  chartTasks.render();
+}
+
 function buildSalesChart(period) {
   const d = chartData.sales[period];
   document.getElementById('desc-sales').textContent = d.desc;
@@ -130,22 +163,13 @@ function switchPeriod(chartId, period, btn) {
   btn.classList.add('active');
   if(chartId === 'users') buildUsersChart(period);
   else if(chartId === 'sales') buildSalesChart(period);
+  else if(chartId === 'tasks') buildTasksChart(period);
 }
 
 function initCharts() {
   buildUsersChart('semanal');
   buildSalesChart('diario');
-  chartTasks = new ApexCharts(document.getElementById('chart-tasks'), {
-    ...baseOpts,
-    chart:{...baseOpts.chart,type:'line',height:160},
-    series:[{name:'Clases',data:[18,22,19,25,28,24,30,27,32,29,35,31,38,34,40,36,42,38,44,40,46,42,48,44,50,46,52,48,54,50]}],
-    colors:['#059669'],
-    stroke:{curve:'smooth',width:3,lineCap:'round'},
-    markers:{size:0,hover:{size:5}},
-    xaxis:{categories:Array.from({length:30},(_,i)=>`${i+1}`),axisBorder:{show:false},axisTicks:{show:false},labels:{style:{fontSize:'10px',colors:Array(30).fill('#9ca3af')}}},
-    yaxis:{show:false},
-  });
-  chartTasks.render();
+  buildTasksChart('semanal');
 }
 
 // ── RENDER TABLES ─────────────────────────────────────────────
