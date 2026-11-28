@@ -15,7 +15,7 @@ router = APIRouter(prefix="/trainers", tags=["trainers"])
 
 INVITE_DAYS = 7
 SPECIALTIES = ("pesas", "crossfit", "pilates", "cardio", "spinning", "yoga", "funcional", "zumba")
-POSTS = ("pesas", "crossfit", "clases")
+AREAS = SPECIALTIES  # el área de un turno es una de las especialidades (pesas, yoga, spinning...)
 BLOCKS = ("am", "pm")
 WEEKDAYS = range(6)  # lunes a sábado
 MAX_BLOCKS_PER_WEEK = 7  # 7 turnos de 6 h = 42 h
@@ -105,15 +105,15 @@ def put_schedule(payload: ScheduleIn, owner: User = Depends(require_owner), db: 
     }
     slots, busy, per_trainer = set(), set(), {}
     for sh in payload.shifts:
-        if sh.block not in BLOCKS or sh.post not in POSTS:
+        if sh.block not in BLOCKS or sh.post not in AREAS:
             raise HTTPException(status_code=422, detail="Turno no válido.")
         if sh.user_id not in active_ids:
             raise HTTPException(status_code=422, detail="Solo puedes asignar entrenadores activos.")
         slot = (sh.weekday, sh.block, sh.post)
         if slot in slots:
-            raise HTTPException(status_code=422, detail="Esa zona ya tiene entrenador en ese turno.")
+            raise HTTPException(status_code=422, detail="Esa área ya tiene entrenador en ese turno.")
         if (sh.user_id, sh.weekday, sh.block) in busy:
-            raise HTTPException(status_code=422, detail="Un entrenador no puede estar en dos zonas a la vez.")
+            raise HTTPException(status_code=422, detail="Un entrenador no puede estar en dos áreas a la vez.")
         slots.add(slot)
         busy.add((sh.user_id, sh.weekday, sh.block))
         per_trainer[sh.user_id] = per_trainer.get(sh.user_id, 0) + 1

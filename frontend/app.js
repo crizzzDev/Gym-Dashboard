@@ -503,7 +503,7 @@ async function enterGuest(message) {
   applyRole();
 
   // No dejar en pantalla nada de la sesión anterior.
-  membersData = []; programsData = []; trainersData = { trainers: [], invitations: [] }; scheduleShifts = [];
+  membersData = []; programsData = []; trainersData = { trainers: [], invitations: [] }; scheduleShifts = []; schedulePending = {};
   refreshMembersView();
   renderProgramsTable('projects-table-body');
   renderProgramsTable('projects-table-body-2');
@@ -676,40 +676,67 @@ function renderTrainers() {
     : `<tr class="empty-row"><td colspan="3">No hay invitaciones pendientes.</td></tr>`;
 }
 
+const CLASS_AREAS = ['pilates', 'yoga', 'cardio', 'spinning', 'funcional', 'zumba'];
+const AREA_ORDER = ['pesas', 'crossfit', ...CLASS_AREAS];
+const isClassArea = (a) => CLASS_AREAS.includes(a);
+let schedulePending = {};   // selecciones a medias (p. ej. ya eligió entrenador pero falta el área)
+
 function renderSchedule() {
   const body = document.getElementById('schedule-body');
   const summary = document.getElementById('coverageSummary');
   if (!body) return;
   const active = trainersData.trainers.filter(t => t.active);
-  const slotMap = new Map(scheduleShifts.map(x => [`${x.weekday}|${x.block}|${x.post}`, x.user_id]));
-  const optionsFor = (post, current) => {
-    const own = active.filter(t => (t.specialties || []).some(k => postOfSpecialty(k) === post));
-    const rest = active.filter(t => !own.includes(t));
+  const areaOptions = (current) => `
+    ${current ? '' : '<option value="">— Elige el área —</option>'}
+    <option value="pesas"${current === 'pesas' ? ' selected' : ''}>${SPECIALTY_LABEL.pesas}</option>
+    <option value="crossfit"${current === 'crossfit' ? ' selected' : ''}>${SPECIALTY_LABEL.crossfit}</option>
+    <optgroup label="Clases">${CLASS_AREAS.map(a => `<option value="${a}"${current === a ? ' selected' : ''}>${SPECIALTY_LABEL[a]}</option>`).join('')}</optgroup>`;
+  const trainerOptions = (area, current) => {
+    const fits = (t) => (t.specialties || []).some(k => area ? k === area : isClassArea(k));
+    const own = active.filter(fits), rest = active.filter(t => !fits(t));
     const opt = (t) => `<option value="${Number(t.id)}"${t.id === current ? ' selected' : ''}>${esc(t.name)}</option>`;
-    return `<option value="">— Sin cubrir —</option>`
+    return `<option value="">— Sin asignar —</option>`
       + (own.length ? `<optgroup label="Especialistas">${own.map(opt).join('')}</optgroup>` : '')
-      + (rest.length ? `<optgroup label="Apoyo de otra zona">${rest.map(opt).join('')}</optgroup>` : '');
+      + (rest.length ? `<optgroup label="Apoyo de otra área">${rest.map(opt).join('')}</optgroup>` : '');
   };
+
+  // Filas de cada turno: los turnos ya asignados + una fila vacía por cada zona obligatoria sin cubrir.
   let covered = 0, total = 0;
-  body.innerHTML = DAY_NAMES.map((day, d) => ['am', 'pm'].map((b, bi) => `
-    <tr class="${bi === 0 ? 'day-start' : ''}">
-      ${bi === 0 ? `<td rowspan="2" class="sch-day">${day}</td>` : ''}
-      <td class="sch-block"><strong>${BLOCK_INFO[b].label}</strong><div class="author-email">${BLOCK_INFO[b].hours}</div></td>
-      ${POST_LIST.map(post => {
+  const rowsHtml = [];
+  DAY_NAMES.forEach((day, d) => {
+    const perBlock = ['am', 'pm'].map(b => {
+      const mine = scheduleShifts.filter(x => x.weekday === d && x.block === b)
+        .sort((x, y) => AREA_ORDER.indexOf(x.post) - AREA_ORDER.indexOf(y.post));
+      const rows = mine.map(x => ({ key: x.post, user: x.user_id, area: x.post, saved: true }));
+      const need = [['pesas', 'pesas'], ['crossfit', 'crossfit'], ['clases', '']];
+      need.forEach(([zone, preset]) => {
         total++;
-        const uid = slotMap.get(`${d}|${b}|${post}`) || null;
-        if (uid) covered++;
-        const who = active.find(t => t.id === uid);
-        const hint = post === 'clases' && who && (who.specialties || []).length
-          ? `<div class="author-email">${esc(who.specialties.map(k => SPECIALTY_LABEL[k] || k).join(' · '))}</div>` : '';
-        return `<td><select class="sch-select${uid ? '' : ' gap'}" data-day="${d}" data-block="${b}" data-post="${post}" aria-label="${day} ${BLOCK_INFO[b].label}, ${post}">${optionsFor(post, uid)}</select>${hint}</td>`;
-      }).join('')}
-    </tr>`).join('')).join('');
+        const has = mine.some(x => zone === 'clases' ? isClassArea(x.post) : x.post === zone);
+        if (has) { covered++; return; }
+        const pend = schedulePending[`${d}|${b}|${zone}`] || {};
+        rows.push({ key: `gap-${zone}`, zone, user: pend.user || null, area: pend.area !== undefined ? pend.area : preset, saved: false });
+      });
+      return { b, rows };
+    });
+    const dayRows = perBlock.reduce((n, x) => n + x.rows.length, 0);
+    let first = true;
+    perBlock.forEach(({ b, rows }) => rows.forEach((r, ri) => {
+      const gap = !r.saved;
+      rowsHtml.push(`<tr class="${first ? 'day-start' : ri === 0 ? 'block-start' : ''}">
+        ${first ? `<td rowspan="${dayRows}" class="sch-day">${day}</td>` : ''}
+        ${ri === 0 ? `<td rowspan="${rows.length}" class="sch-block"><strong>${BLOCK_INFO[b].label}</strong><div class="author-email">${BLOCK_INFO[b].hours}</div></td>` : ''}
+        <td><select class="sch-select sch-who${gap ? ' gap' : ''}" data-role="who" data-day="${d}" data-block="${b}" data-key="${esc(r.key)}" aria-label="${day} ${BLOCK_INFO[b].label}: entrenador">${trainerOptions(r.area, r.user)}</select></td>
+        <td><div class="sch-area-cell"><select class="sch-select${gap ? ' gap' : ''}" data-role="area" data-day="${d}" data-block="${b}" data-key="${esc(r.key)}" aria-label="${day} ${BLOCK_INFO[b].label}: área">${areaOptions(r.area)}</select>${r.saved ? `<button type="button" class="sch-remove" data-remove-day="${d}" data-remove-block="${b}" data-remove-area="${esc(r.key)}" title="Quitar este turno" aria-label="Quitar turno">×</button>` : ''}</div></td>
+      </tr>`);
+      first = false;
+    }));
+  });
+  body.innerHTML = rowsHtml.join('');
   if (summary) {
     const gaps = total - covered;
     summary.className = 'schedule-summary ' + (gaps ? 'warn' : 'ok');
     summary.textContent = gaps
-      ? `${covered} de ${total} turnos cubiertos · ${gaps} sin cubrir (marcados en rojo). Reasigna turnos o suma un entrenador.`
+      ? `${covered} de ${total} turnos cubiertos · ${gaps} sin cubrir (en rojo). Elige entrenador y área, o suma un entrenador.`
       : `✓ Los ${total} turnos de la semana están cubiertos.`;
   }
 }
@@ -718,21 +745,41 @@ function attachSchedule() {
   const body = document.getElementById('schedule-body');
   if (!body) return;
   const fb = document.getElementById('scheduleFeedback');
-  body.addEventListener('change', async (e) => {
-    const sel = e.target.closest('.sch-select');
-    if (!sel) return;
+  const save = async (shifts) => {
     setFeedback(fb, '', '');
-    const shifts = [...body.querySelectorAll('.sch-select')].filter(x => x.value).map(x => ({
-      user_id: Number(x.value), weekday: Number(x.dataset.day), block: x.dataset.block, post: x.dataset.post,
-    }));
     try {
       const res = await api.trainers.saveSchedule(shifts);
       scheduleShifts = res.shifts || [];
-      renderTrainers();
+      schedulePending = {};
     } catch (err) {
       setFeedback(fb, 'err', err.message || 'No se pudo guardar el turno.');
-      renderTrainers(); // vuelve a mostrar lo que sí está guardado
     }
+    renderTrainers(); // en ambos casos se vuelve a mostrar lo que sí quedó guardado
+  };
+  body.addEventListener('change', (e) => {
+    const sel = e.target.closest('.sch-select');
+    if (!sel) return;
+    const d = Number(sel.dataset.day), b = sel.dataset.block, key = sel.dataset.key;
+    const tr = sel.closest('tr');
+    const who = Number(tr.querySelector('[data-role="who"]').value) || null;
+    const area = tr.querySelector('[data-role="area"]').value;
+    const isGap = key.startsWith('gap-');
+    const rest = scheduleShifts.filter(x => !(x.weekday === d && x.block === b && x.post === key));
+    if (isGap) {
+      const zone = key.slice(4);
+      if (who && area) { save([...rest, { user_id: who, weekday: d, block: b, post: area }]); return; }
+      schedulePending[`${d}|${b}|${zone}`] = { user: who, area };
+      renderSchedule();
+      return;
+    }
+    // turno ya guardado: sin entrenador = se libera; si no, se actualiza entrenador y/o área
+    save(who ? [...rest, { user_id: who, weekday: d, block: b, post: area }] : rest);
+  });
+  body.addEventListener('click', (e) => {
+    const rm = e.target.closest('.sch-remove');
+    if (!rm) return;
+    const d = Number(rm.dataset.removeDay), b = rm.dataset.removeBlock, a = rm.dataset.removeArea;
+    save(scheduleShifts.filter(x => !(x.weekday === d && x.block === b && x.post === a)));
   });
 }
 

@@ -53,7 +53,7 @@
   const fail = (msg) => new Promise((_, reject) => setTimeout(() => reject(new Error(msg)), 60));
 
   // ── Cuentas: usuarios, invitaciones y sesión (en el sistema real viven en el servidor) ──
-  const ACCT_KEY = 'gympro-preview-accounts-v2';
+  const ACCT_KEY = 'gympro-preview-accounts-v3';
   const DEMO_TRAINERS = [
     ['Andrés Ruiz', 'andres@gymanalytics.co', ['pesas']],
     ['Valentina Mora', 'valentina@gymanalytics.co', ['pesas']],
@@ -61,7 +61,7 @@
     ['Camila Herrera', 'camila@gymanalytics.co', ['pilates', 'yoga']],
     ['Julián Vargas', 'julian@gymanalytics.co', ['cardio', 'spinning']],
   ];
-  const DEMO_SHIFTS = [{"user_id":4,"weekday":0,"block":"am","post":"crossfit"},{"user_id":2,"weekday":0,"block":"am","post":"pesas"},{"user_id":6,"weekday":0,"block":"am","post":"clases"},{"user_id":4,"weekday":0,"block":"pm","post":"crossfit"},{"user_id":3,"weekday":0,"block":"pm","post":"pesas"},{"user_id":5,"weekday":0,"block":"pm","post":"clases"},{"user_id":4,"weekday":1,"block":"am","post":"crossfit"},{"user_id":3,"weekday":1,"block":"am","post":"pesas"},{"user_id":5,"weekday":1,"block":"am","post":"clases"},{"user_id":4,"weekday":1,"block":"pm","post":"crossfit"},{"user_id":2,"weekday":1,"block":"pm","post":"pesas"},{"user_id":6,"weekday":1,"block":"pm","post":"clases"},{"user_id":4,"weekday":2,"block":"am","post":"crossfit"},{"user_id":2,"weekday":2,"block":"am","post":"pesas"},{"user_id":6,"weekday":2,"block":"am","post":"clases"},{"user_id":4,"weekday":2,"block":"pm","post":"crossfit"},{"user_id":3,"weekday":2,"block":"pm","post":"pesas"},{"user_id":5,"weekday":2,"block":"pm","post":"clases"},{"user_id":4,"weekday":3,"block":"am","post":"crossfit"},{"user_id":3,"weekday":3,"block":"am","post":"pesas"},{"user_id":5,"weekday":3,"block":"am","post":"clases"},{"user_id":2,"weekday":3,"block":"pm","post":"crossfit"},{"user_id":3,"weekday":3,"block":"pm","post":"pesas"},{"user_id":6,"weekday":3,"block":"pm","post":"clases"},{"user_id":2,"weekday":4,"block":"am","post":"crossfit"},{"user_id":3,"weekday":4,"block":"am","post":"pesas"},{"user_id":6,"weekday":4,"block":"am","post":"clases"},{"user_id":2,"weekday":4,"block":"pm","post":"crossfit"},{"user_id":3,"weekday":4,"block":"pm","post":"pesas"},{"user_id":5,"weekday":4,"block":"pm","post":"clases"},{"user_id":2,"weekday":5,"block":"am","post":"crossfit"},{"user_id":5,"weekday":5,"block":"am","post":"clases"},{"user_id":6,"weekday":5,"block":"pm","post":"clases"}];
+  const DEMO_SHIFTS = [{"user_id":4,"weekday":0,"block":"am","post":"crossfit"},{"user_id":2,"weekday":0,"block":"am","post":"pesas"},{"user_id":6,"weekday":0,"block":"am","post":"cardio"},{"user_id":4,"weekday":0,"block":"pm","post":"crossfit"},{"user_id":3,"weekday":0,"block":"pm","post":"pesas"},{"user_id":5,"weekday":0,"block":"pm","post":"yoga"},{"user_id":4,"weekday":1,"block":"am","post":"crossfit"},{"user_id":3,"weekday":1,"block":"am","post":"pesas"},{"user_id":5,"weekday":1,"block":"am","post":"yoga"},{"user_id":4,"weekday":1,"block":"pm","post":"crossfit"},{"user_id":2,"weekday":1,"block":"pm","post":"pesas"},{"user_id":6,"weekday":1,"block":"pm","post":"cardio"},{"user_id":4,"weekday":2,"block":"am","post":"crossfit"},{"user_id":2,"weekday":2,"block":"am","post":"pesas"},{"user_id":6,"weekday":2,"block":"am","post":"cardio"},{"user_id":4,"weekday":2,"block":"pm","post":"crossfit"},{"user_id":3,"weekday":2,"block":"pm","post":"pesas"},{"user_id":5,"weekday":2,"block":"pm","post":"yoga"},{"user_id":4,"weekday":3,"block":"am","post":"crossfit"},{"user_id":3,"weekday":3,"block":"am","post":"pesas"},{"user_id":5,"weekday":3,"block":"am","post":"yoga"},{"user_id":2,"weekday":3,"block":"pm","post":"crossfit"},{"user_id":3,"weekday":3,"block":"pm","post":"pesas"},{"user_id":6,"weekday":3,"block":"pm","post":"cardio"},{"user_id":2,"weekday":4,"block":"am","post":"crossfit"},{"user_id":3,"weekday":4,"block":"am","post":"pesas"},{"user_id":6,"weekday":4,"block":"am","post":"cardio"},{"user_id":2,"weekday":4,"block":"pm","post":"crossfit"},{"user_id":3,"weekday":4,"block":"pm","post":"pesas"},{"user_id":5,"weekday":4,"block":"pm","post":"yoga"},{"user_id":2,"weekday":5,"block":"am","post":"crossfit"},{"user_id":5,"weekday":5,"block":"am","post":"yoga"},{"user_id":6,"weekday":5,"block":"pm","post":"cardio"}];
   const ACCT_SEED = {
     session: null,
     users: [
@@ -242,12 +242,12 @@
         const activeIds = new Set(acct.users.filter((u) => u.role === 'trainer' && u.active).map((u) => u.id));
         const slots = new Set(); const busy = new Set(); const per = {};
         for (const sh of shifts) {
-          if (!['am', 'pm'].includes(sh.block) || !['pesas', 'crossfit', 'clases'].includes(sh.post) || !(sh.weekday >= 0 && sh.weekday <= 5)) return fail('Turno no válido.');
+          if (!['am', 'pm'].includes(sh.block) || !['pesas', 'crossfit', 'pilates', 'cardio', 'spinning', 'yoga', 'funcional', 'zumba'].includes(sh.post) || !(sh.weekday >= 0 && sh.weekday <= 5)) return fail('Turno no válido.');
           if (!activeIds.has(sh.user_id)) return fail('Solo puedes asignar entrenadores activos.');
           const slot = `${sh.weekday}|${sh.block}|${sh.post}`;
-          if (slots.has(slot)) return fail('Esa zona ya tiene entrenador en ese turno.');
+          if (slots.has(slot)) return fail('Esa área ya tiene entrenador en ese turno.');
           const who = `${sh.user_id}|${sh.weekday}|${sh.block}`;
-          if (busy.has(who)) return fail('Un entrenador no puede estar en dos zonas a la vez.');
+          if (busy.has(who)) return fail('Un entrenador no puede estar en dos áreas a la vez.');
           slots.add(slot); busy.add(who);
           per[sh.user_id] = (per[sh.user_id] || 0) + 1;
           if (per[sh.user_id] > 7) return fail('Un entrenador no puede superar 42 horas a la semana.');

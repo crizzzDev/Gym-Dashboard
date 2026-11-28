@@ -450,3 +450,12 @@ body.theme-dark .schedule-summary.warn{color:#fcd34d;}
 body.theme-dark .sch-select.gap{background:rgba(239,68,68,.14);color:#fca5a5;}
 .spec-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px 14px;margin-bottom:6px;}
 .spec-opt{display:flex;align-items:center;gap:8px;font-size:14px;cursor:pointer;}
+
+/* ── Tabla de turnos: títulos y contenido centrados ── */
+.schedule-table th,.schedule-table td{text-align:center;vertical-align:middle;}
+.schedule-table .sch-select{text-align:center;text-align-last:center;}
+.schedule-table tr.block-start td{border-top:1px dashed var(--gray-200);}
+.schedule-table tr.block-start td:first-child:not(.sch-day){border-top:1px dashed var(--gray-200);}
+.sch-area-cell{display:flex;align-items:center;justify-content:center;gap:6px;}
+.sch-remove{width:26px;height:26px;border-radius:50%;border:none;background:transparent;color:var(--gray-400);font-size:18px;line-height:1;cursor:pointer;flex-shrink:0;}
+.sch-remove:hover{background:var(--red-100);color:#ef4444;}

@@ -460,6 +460,15 @@ body.theme-dark .sch-select.gap{background:rgba(239,68,68,.14);color:#fca5a5;}
 .spec-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px 14px;margin-bottom:6px;}
 .spec-opt{display:flex;align-items:center;gap:8px;font-size:14px;cursor:pointer;}
 
+/* ── Tabla de turnos: títulos y contenido centrados ── */
+.schedule-table th,.schedule-table td{text-align:center;vertical-align:middle;}
+.schedule-table .sch-select{text-align:center;text-align-last:center;}
+.schedule-table tr.block-start td{border-top:1px dashed var(--gray-200);}
+.schedule-table tr.block-start td:first-child:not(.sch-day){border-top:1px dashed var(--gray-200);}
+.sch-area-cell{display:flex;align-items:center;justify-content:center;gap:6px;}
+.sch-remove{width:26px;height:26px;border-radius:50%;border:none;background:transparent;color:var(--gray-400);font-size:18px;line-height:1;cursor:pointer;flex-shrink:0;}
+.sch-remove:hover{background:var(--red-100);color:#ef4444;}
+
 /* ── Solo vista previa ── */
 :root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);}
 html{scroll-padding-top:env(safe-area-inset-top,0px);}
@@ -815,12 +824,12 @@ html{scroll-padding-top:env(safe-area-inset-top,0px);}
       <div class="card-header-gradient"><h3>Turnos de la semana</h3></div>
       <div class="schedule-top">
         <p class="schedule-summary" id="coverageSummary" role="status"></p>
-        <p class="modal-hint" style="margin:0;">Gimnasio abierto 12 h: turno de mañana 06:00–12:00 y de tarde 12:00–18:00, de lunes a sábado. Una persona por zona en cada turno; máximo 42 h por entrenador a la semana.</p>
+        <p class="modal-hint" style="margin:0;">Gimnasio abierto 12 h: turno de mañana 06:00–12:00 y de tarde 12:00–18:00, de lunes a sábado. En cada turno debe haber una persona en pesas, en crossfit y en una clase (pilates, yoga, cardio, spinning…); máximo 42 h por entrenador a la semana.</p>
         <div class="form-feedback" id="scheduleFeedback" role="alert"></div>
       </div>
       <div style="overflow-x:auto;">
         <table class="data-table schedule-table">
-          <thead><tr><th>Día</th><th>Turno</th><th>Pesas</th><th>CrossFit</th><th>Clases</th></tr></thead>
+          <thead><tr><th>Día</th><th>Turno</th><th>Asignado</th><th>Área</th></tr></thead>
           <tbody id="schedule-body"></tbody>
         </table>
       </div>
@@ -1112,7 +1121,7 @@ html{scroll-padding-top:env(safe-area-inset-top,0px);}
   const fail = (msg) => new Promise((_, reject) => setTimeout(() => reject(new Error(msg)), 60));
 
   // ── Cuentas: usuarios, invitaciones y sesión (en el sistema real viven en el servidor) ──
-  const ACCT_KEY = 'gympro-preview-accounts-v2';
+  const ACCT_KEY = 'gympro-preview-accounts-v3';
   const DEMO_TRAINERS = [
     ['Andrés Ruiz', 'andres@gymanalytics.co', ['pesas']],
     ['Valentina Mora', 'valentina@gymanalytics.co', ['pesas']],
@@ -1120,7 +1129,7 @@ html{scroll-padding-top:env(safe-area-inset-top,0px);}
     ['Camila Herrera', 'camila@gymanalytics.co', ['pilates', 'yoga']],
     ['Julián Vargas', 'julian@gymanalytics.co', ['cardio', 'spinning']],
   ];
-  const DEMO_SHIFTS = [{"user_id":4,"weekday":0,"block":"am","post":"crossfit"},{"user_id":2,"weekday":0,"block":"am","post":"pesas"},{"user_id":6,"weekday":0,"block":"am","post":"clases"},{"user_id":4,"weekday":0,"block":"pm","post":"crossfit"},{"user_id":3,"weekday":0,"block":"pm","post":"pesas"},{"user_id":5,"weekday":0,"block":"pm","post":"clases"},{"user_id":4,"weekday":1,"block":"am","post":"crossfit"},{"user_id":3,"weekday":1,"block":"am","post":"pesas"},{"user_id":5,"weekday":1,"block":"am","post":"clases"},{"user_id":4,"weekday":1,"block":"pm","post":"crossfit"},{"user_id":2,"weekday":1,"block":"pm","post":"pesas"},{"user_id":6,"weekday":1,"block":"pm","post":"clases"},{"user_id":4,"weekday":2,"block":"am","post":"crossfit"},{"user_id":2,"weekday":2,"block":"am","post":"pesas"},{"user_id":6,"weekday":2,"block":"am","post":"clases"},{"user_id":4,"weekday":2,"block":"pm","post":"crossfit"},{"user_id":3,"weekday":2,"block":"pm","post":"pesas"},{"user_id":5,"weekday":2,"block":"pm","post":"clases"},{"user_id":4,"weekday":3,"block":"am","post":"crossfit"},{"user_id":3,"weekday":3,"block":"am","post":"pesas"},{"user_id":5,"weekday":3,"block":"am","post":"clases"},{"user_id":2,"weekday":3,"block":"pm","post":"crossfit"},{"user_id":3,"weekday":3,"block":"pm","post":"pesas"},{"user_id":6,"weekday":3,"block":"pm","post":"clases"},{"user_id":2,"weekday":4,"block":"am","post":"crossfit"},{"user_id":3,"weekday":4,"block":"am","post":"pesas"},{"user_id":6,"weekday":4,"block":"am","post":"clases"},{"user_id":2,"weekday":4,"block":"pm","post":"crossfit"},{"user_id":3,"weekday":4,"block":"pm","post":"pesas"},{"user_id":5,"weekday":4,"block":"pm","post":"clases"},{"user_id":2,"weekday":5,"block":"am","post":"crossfit"},{"user_id":5,"weekday":5,"block":"am","post":"clases"},{"user_id":6,"weekday":5,"block":"pm","post":"clases"}];
+  const DEMO_SHIFTS = [{"user_id":4,"weekday":0,"block":"am","post":"crossfit"},{"user_id":2,"weekday":0,"block":"am","post":"pesas"},{"user_id":6,"weekday":0,"block":"am","post":"cardio"},{"user_id":4,"weekday":0,"block":"pm","post":"crossfit"},{"user_id":3,"weekday":0,"block":"pm","post":"pesas"},{"user_id":5,"weekday":0,"block":"pm","post":"yoga"},{"user_id":4,"weekday":1,"block":"am","post":"crossfit"},{"user_id":3,"weekday":1,"block":"am","post":"pesas"},{"user_id":5,"weekday":1,"block":"am","post":"yoga"},{"user_id":4,"weekday":1,"block":"pm","post":"crossfit"},{"user_id":2,"weekday":1,"block":"pm","post":"pesas"},{"user_id":6,"weekday":1,"block":"pm","post":"cardio"},{"user_id":4,"weekday":2,"block":"am","post":"crossfit"},{"user_id":2,"weekday":2,"block":"am","post":"pesas"},{"user_id":6,"weekday":2,"block":"am","post":"cardio"},{"user_id":4,"weekday":2,"block":"pm","post":"crossfit"},{"user_id":3,"weekday":2,"block":"pm","post":"pesas"},{"user_id":5,"weekday":2,"block":"pm","post":"yoga"},{"user_id":4,"weekday":3,"block":"am","post":"crossfit"},{"user_id":3,"weekday":3,"block":"am","post":"pesas"},{"user_id":5,"weekday":3,"block":"am","post":"yoga"},{"user_id":2,"weekday":3,"block":"pm","post":"crossfit"},{"user_id":3,"weekday":3,"block":"pm","post":"pesas"},{"user_id":6,"weekday":3,"block":"pm","post":"cardio"},{"user_id":2,"weekday":4,"block":"am","post":"crossfit"},{"user_id":3,"weekday":4,"block":"am","post":"pesas"},{"user_id":6,"weekday":4,"block":"am","post":"cardio"},{"user_id":2,"weekday":4,"block":"pm","post":"crossfit"},{"user_id":3,"weekday":4,"block":"pm","post":"pesas"},{"user_id":5,"weekday":4,"block":"pm","post":"yoga"},{"user_id":2,"weekday":5,"block":"am","post":"crossfit"},{"user_id":5,"weekday":5,"block":"am","post":"yoga"},{"user_id":6,"weekday":5,"block":"pm","post":"cardio"}];
   const ACCT_SEED = {
     session: null,
     users: [
@@ -1301,12 +1310,12 @@ html{scroll-padding-top:env(safe-area-inset-top,0px);}
         const activeIds = new Set(acct.users.filter((u) => u.role === 'trainer' && u.active).map((u) => u.id));
         const slots = new Set(); const busy = new Set(); const per = {};
         for (const sh of shifts) {
-          if (!['am', 'pm'].includes(sh.block) || !['pesas', 'crossfit', 'clases'].includes(sh.post) || !(sh.weekday >= 0 && sh.weekday <= 5)) return fail('Turno no válido.');
+          if (!['am', 'pm'].includes(sh.block) || !['pesas', 'crossfit', 'pilates', 'cardio', 'spinning', 'yoga', 'funcional', 'zumba'].includes(sh.post) || !(sh.weekday >= 0 && sh.weekday <= 5)) return fail('Turno no válido.');
           if (!activeIds.has(sh.user_id)) return fail('Solo puedes asignar entrenadores activos.');
           const slot = `${sh.weekday}|${sh.block}|${sh.post}`;
-          if (slots.has(slot)) return fail('Esa zona ya tiene entrenador en ese turno.');
+          if (slots.has(slot)) return fail('Esa área ya tiene entrenador en ese turno.');
           const who = `${sh.user_id}|${sh.weekday}|${sh.block}`;
-          if (busy.has(who)) return fail('Un entrenador no puede estar en dos zonas a la vez.');
+          if (busy.has(who)) return fail('Un entrenador no puede estar en dos áreas a la vez.');
           slots.add(slot); busy.add(who);
           per[sh.user_id] = (per[sh.user_id] || 0) + 1;
           if (per[sh.user_id] > 7) return fail('Un entrenador no puede superar 42 horas a la semana.');
@@ -1890,7 +1899,7 @@ async function enterGuest(message) {
   applyRole();
 
   // No dejar en pantalla nada de la sesión anterior.
-  membersData = []; programsData = []; trainersData = { trainers: [], invitations: [] }; scheduleShifts = [];
+  membersData = []; programsData = []; trainersData = { trainers: [], invitations: [] }; scheduleShifts = []; schedulePending = {};
   refreshMembersView();
   renderProgramsTable('projects-table-body');
   renderProgramsTable('projects-table-body-2');
@@ -2063,40 +2072,67 @@ function renderTrainers() {
     : `<tr class="empty-row"><td colspan="3">No hay invitaciones pendientes.</td></tr>`;
 }
 
+const CLASS_AREAS = ['pilates', 'yoga', 'cardio', 'spinning', 'funcional', 'zumba'];
+const AREA_ORDER = ['pesas', 'crossfit', ...CLASS_AREAS];
+const isClassArea = (a) => CLASS_AREAS.includes(a);
+let schedulePending = {};   // selecciones a medias (p. ej. ya eligió entrenador pero falta el área)
+
 function renderSchedule() {
   const body = document.getElementById('schedule-body');
   const summary = document.getElementById('coverageSummary');
   if (!body) return;
   const active = trainersData.trainers.filter(t => t.active);
-  const slotMap = new Map(scheduleShifts.map(x => [`${x.weekday}|${x.block}|${x.post}`, x.user_id]));
-  const optionsFor = (post, current) => {
-    const own = active.filter(t => (t.specialties || []).some(k => postOfSpecialty(k) === post));
-    const rest = active.filter(t => !own.includes(t));
+  const areaOptions = (current) => `
+    ${current ? '' : '<option value="">— Elige el área —</option>'}
+    <option value="pesas"${current === 'pesas' ? ' selected' : ''}>${SPECIALTY_LABEL.pesas}</option>
+    <option value="crossfit"${current === 'crossfit' ? ' selected' : ''}>${SPECIALTY_LABEL.crossfit}</option>
+    <optgroup label="Clases">${CLASS_AREAS.map(a => `<option value="${a}"${current === a ? ' selected' : ''}>${SPECIALTY_LABEL[a]}</option>`).join('')}</optgroup>`;
+  const trainerOptions = (area, current) => {
+    const fits = (t) => (t.specialties || []).some(k => area ? k === area : isClassArea(k));
+    const own = active.filter(fits), rest = active.filter(t => !fits(t));
     const opt = (t) => `<option value="${Number(t.id)}"${t.id === current ? ' selected' : ''}>${esc(t.name)}</option>`;
-    return `<option value="">— Sin cubrir —</option>`
+    return `<option value="">— Sin asignar —</option>`
       + (own.length ? `<optgroup label="Especialistas">${own.map(opt).join('')}</optgroup>` : '')
-      + (rest.length ? `<optgroup label="Apoyo de otra zona">${rest.map(opt).join('')}</optgroup>` : '');
+      + (rest.length ? `<optgroup label="Apoyo de otra área">${rest.map(opt).join('')}</optgroup>` : '');
   };
+
+  // Filas de cada turno: los turnos ya asignados + una fila vacía por cada zona obligatoria sin cubrir.
   let covered = 0, total = 0;
-  body.innerHTML = DAY_NAMES.map((day, d) => ['am', 'pm'].map((b, bi) => `
-    <tr class="${bi === 0 ? 'day-start' : ''}">
-      ${bi === 0 ? `<td rowspan="2" class="sch-day">${day}</td>` : ''}
-      <td class="sch-block"><strong>${BLOCK_INFO[b].label}</strong><div class="author-email">${BLOCK_INFO[b].hours}</div></td>
-      ${POST_LIST.map(post => {
+  const rowsHtml = [];
+  DAY_NAMES.forEach((day, d) => {
+    const perBlock = ['am', 'pm'].map(b => {
+      const mine = scheduleShifts.filter(x => x.weekday === d && x.block === b)
+        .sort((x, y) => AREA_ORDER.indexOf(x.post) - AREA_ORDER.indexOf(y.post));
+      const rows = mine.map(x => ({ key: x.post, user: x.user_id, area: x.post, saved: true }));
+      const need = [['pesas', 'pesas'], ['crossfit', 'crossfit'], ['clases', '']];
+      need.forEach(([zone, preset]) => {
         total++;
-        const uid = slotMap.get(`${d}|${b}|${post}`) || null;
-        if (uid) covered++;
-        const who = active.find(t => t.id === uid);
-        const hint = post === 'clases' && who && (who.specialties || []).length
-          ? `<div class="author-email">${esc(who.specialties.map(k => SPECIALTY_LABEL[k] || k).join(' · '))}</div>` : '';
-        return `<td><select class="sch-select${uid ? '' : ' gap'}" data-day="${d}" data-block="${b}" data-post="${post}" aria-label="${day} ${BLOCK_INFO[b].label}, ${post}">${optionsFor(post, uid)}</select>${hint}</td>`;
-      }).join('')}
-    </tr>`).join('')).join('');
+        const has = mine.some(x => zone === 'clases' ? isClassArea(x.post) : x.post === zone);
+        if (has) { covered++; return; }
+        const pend = schedulePending[`${d}|${b}|${zone}`] || {};
+        rows.push({ key: `gap-${zone}`, zone, user: pend.user || null, area: pend.area !== undefined ? pend.area : preset, saved: false });
+      });
+      return { b, rows };
+    });
+    const dayRows = perBlock.reduce((n, x) => n + x.rows.length, 0);
+    let first = true;
+    perBlock.forEach(({ b, rows }) => rows.forEach((r, ri) => {
+      const gap = !r.saved;
+      rowsHtml.push(`<tr class="${first ? 'day-start' : ri === 0 ? 'block-start' : ''}">
+        ${first ? `<td rowspan="${dayRows}" class="sch-day">${day}</td>` : ''}
+        ${ri === 0 ? `<td rowspan="${rows.length}" class="sch-block"><strong>${BLOCK_INFO[b].label}</strong><div class="author-email">${BLOCK_INFO[b].hours}</div></td>` : ''}
+        <td><select class="sch-select sch-who${gap ? ' gap' : ''}" data-role="who" data-day="${d}" data-block="${b}" data-key="${esc(r.key)}" aria-label="${day} ${BLOCK_INFO[b].label}: entrenador">${trainerOptions(r.area, r.user)}</select></td>
+        <td><div class="sch-area-cell"><select class="sch-select${gap ? ' gap' : ''}" data-role="area" data-day="${d}" data-block="${b}" data-key="${esc(r.key)}" aria-label="${day} ${BLOCK_INFO[b].label}: área">${areaOptions(r.area)}</select>${r.saved ? `<button type="button" class="sch-remove" data-remove-day="${d}" data-remove-block="${b}" data-remove-area="${esc(r.key)}" title="Quitar este turno" aria-label="Quitar turno">×</button>` : ''}</div></td>
+      </tr>`);
+      first = false;
+    }));
+  });
+  body.innerHTML = rowsHtml.join('');
   if (summary) {
     const gaps = total - covered;
     summary.className = 'schedule-summary ' + (gaps ? 'warn' : 'ok');
     summary.textContent = gaps
-      ? `${covered} de ${total} turnos cubiertos · ${gaps} sin cubrir (marcados en rojo). Reasigna turnos o suma un entrenador.`
+      ? `${covered} de ${total} turnos cubiertos · ${gaps} sin cubrir (en rojo). Elige entrenador y área, o suma un entrenador.`
       : `✓ Los ${total} turnos de la semana están cubiertos.`;
   }
 }
@@ -2105,21 +2141,41 @@ function attachSchedule() {
   const body = document.getElementById('schedule-body');
   if (!body) return;
   const fb = document.getElementById('scheduleFeedback');
-  body.addEventListener('change', async (e) => {
-    const sel = e.target.closest('.sch-select');
-    if (!sel) return;
+  const save = async (shifts) => {
     setFeedback(fb, '', '');
-    const shifts = [...body.querySelectorAll('.sch-select')].filter(x => x.value).map(x => ({
-      user_id: Number(x.value), weekday: Number(x.dataset.day), block: x.dataset.block, post: x.dataset.post,
-    }));
     try {
       const res = await api.trainers.saveSchedule(shifts);
       scheduleShifts = res.shifts || [];
-      renderTrainers();
+      schedulePending = {};
     } catch (err) {
       setFeedback(fb, 'err', err.message || 'No se pudo guardar el turno.');
-      renderTrainers(); // vuelve a mostrar lo que sí está guardado
     }
+    renderTrainers(); // en ambos casos se vuelve a mostrar lo que sí quedó guardado
+  };
+  body.addEventListener('change', (e) => {
+    const sel = e.target.closest('.sch-select');
+    if (!sel) return;
+    const d = Number(sel.dataset.day), b = sel.dataset.block, key = sel.dataset.key;
+    const tr = sel.closest('tr');
+    const who = Number(tr.querySelector('[data-role="who"]').value) || null;
+    const area = tr.querySelector('[data-role="area"]').value;
+    const isGap = key.startsWith('gap-');
+    const rest = scheduleShifts.filter(x => !(x.weekday === d && x.block === b && x.post === key));
+    if (isGap) {
+      const zone = key.slice(4);
+      if (who && area) { save([...rest, { user_id: who, weekday: d, block: b, post: area }]); return; }
+      schedulePending[`${d}|${b}|${zone}`] = { user: who, area };
+      renderSchedule();
+      return;
+    }
+    // turno ya guardado: sin entrenador = se libera; si no, se actualiza entrenador y/o área
+    save(who ? [...rest, { user_id: who, weekday: d, block: b, post: area }] : rest);
+  });
+  body.addEventListener('click', (e) => {
+    const rm = e.target.closest('.sch-remove');
+    if (!rm) return;
+    const d = Number(rm.dataset.removeDay), b = rm.dataset.removeBlock, a = rm.dataset.removeArea;
+    save(scheduleShifts.filter(x => !(x.weekday === d && x.block === b && x.post === a)));
   });
 }
 

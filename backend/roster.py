@@ -2,7 +2,7 @@
 
 Reglas del gimnasio (ajústalas aquí si cambian):
   - El gimnasio abre 12 h: turno de mañana 06:00-12:00 y turno de tarde 12:00-18:00, de lunes a sábado.
-  - Siempre debe haber UNA persona en cada zona: pesas, crossfit y clases
+  - Siempre debe haber UNA persona en cada zona: pesas, crossfit y una clase
     (pilates, cardio, spinning, yoga... un solo entrenador que alterna sus clases).
   - Los "fijos" de cada zona rotan turnos entre sí; si falta alguien, cubre el de la otra zona.
   - Máximo 7 turnos de 6 h por semana (42 h) por entrenador.
@@ -32,7 +32,7 @@ PRIORITY = {
 
 
 def build_roster() -> List[Dict]:
-    """Devuelve [{trainer: índice en DEMO_TRAINERS, weekday, block, post}] sin choques ni excesos."""
+    """Devuelve [{trainer: índice en DEMO_TRAINERS, weekday, block, post=área}] sin choques ni excesos."""
     week = {i: 0 for i in range(len(DEMO_TRAINERS))}
     shifts: List[Dict] = []
     for day in WEEKDAYS:
@@ -52,7 +52,11 @@ def build_roster() -> List[Dict]:
                 busy.add(chosen)
                 week[chosen] += 1
                 today[chosen] += 1
-                shifts.append({"trainer": chosen, "weekday": day, "block": block, "post": post})
+                area = post
+                if post == "clases":  # el entrenador alterna sus clases según el día y el turno
+                    mine = DEMO_TRAINERS[chosen][2]
+                    area = mine[(day + b) % len(mine)]
+                shifts.append({"trainer": chosen, "weekday": day, "block": block, "post": area})
     return shifts
 
 

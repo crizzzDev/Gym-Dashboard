@@ -83,7 +83,7 @@ class TrainerProfile(Base):
 
 
 class Shift(Base):
-    """Un turno de 6 h: quién cubre qué zona (post) un día y bloque dados. Uno por zona y bloque."""
+    """Un turno de 6 h: quién cubre qué área (post) un día y bloque dados. Uno por área y bloque."""
     __tablename__ = "shifts"
     __table_args__ = (UniqueConstraint("weekday", "block", "post", name="uq_shift_slot"),)
 
@@ -91,4 +91,4 @@ class Shift(Base):
     user_id = Column(Integer, ForeignKey("users.id"), nullable=False, index=True)
     weekday = Column(Integer, nullable=False)       # 0 = lunes ... 5 = sábado
     block = Column(String(2), nullable=False)        # "am" 06:00-12:00 · "pm" 12:00-18:00
-    post = Column(String(12), nullable=False)        # "pesas" | "crossfit" | "clases"
+    post = Column(String(12), nullable=False)        # área: pesas | crossfit | pilates | yoga | cardio | spinning...
