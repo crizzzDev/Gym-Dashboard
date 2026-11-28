@@ -136,9 +136,11 @@ function buildTasksChart(period) {
     chart:{...baseOpts.chart,type:'line',height:160,animations:{speed:400}},
     series:[{name:d.name,data:d.data}],
     colors:['#059669'],
+    // Margen a los lados y puntos hacia adentro: el primer y el último dato (y su globo) no se recortan en el borde del panel.
+    grid:{...baseOpts.grid,padding:{top:0,right:18,bottom:0,left:18}},
     stroke:{curve:'smooth',width:3,lineCap:'round'},
     markers:{size: d.data.length <= 12 ? 4 : 0,strokeWidth:0,hover:{size:6}},
-    xaxis:{categories:d.cats,axisBorder:{show:false},axisTicks:{show:false},labels:{style:{fontSize:'10px',colors:Array(d.cats.length).fill('#9ca3af')},rotate:0}},
+    xaxis:{tickPlacement:'between',categories:d.cats,axisBorder:{show:false},axisTicks:{show:false},labels:{style:{fontSize:'10px',colors:Array(d.cats.length).fill('#9ca3af')},rotate:0}},
     yaxis:{show:false},
   };
   if(chartTasks){chartTasks.destroy();}
@@ -155,9 +157,10 @@ function buildSalesChart(period) {
     chart:{...baseOpts.chart,type:'line',height:160,animations:{speed:400}},
     series:[{name:'Ventas (M)',data:d.data}],
     colors:['#0891b2'],
+    grid:{...baseOpts.grid,padding:{top:0,right:18,bottom:0,left:18}},
     stroke:{curve:'smooth',width:3,lineCap:'round'},
     markers:{size: d.data.length <= 12 ? 4 : 0,strokeWidth:0,hover:{size:6}},
-    xaxis:{categories:d.cats,axisBorder:{show:false},axisTicks:{show:false},labels:{style:{fontSize:'10px',colors:Array(d.cats.length).fill('#9ca3af')},rotate:0}},
+    xaxis:{tickPlacement:'between',categories:d.cats,axisBorder:{show:false},axisTicks:{show:false},labels:{style:{fontSize:'10px',colors:Array(d.cats.length).fill('#9ca3af')},rotate:0}},
     yaxis:{show:false},
   };
   if(chartSales){chartSales.destroy();}
