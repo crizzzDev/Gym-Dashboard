@@ -722,11 +722,11 @@ function renderSchedule() {
     let first = true;
     perBlock.forEach(({ b, rows }) => rows.forEach((r, ri) => {
       const gap = !r.saved;
-      rowsHtml.push(`<tr class="${first ? 'day-start' : ri === 0 ? 'block-start' : ''}">
+      rowsHtml.push(`<tr class="d${d % 2} ${first ? 'day-start' : ri === 0 ? 'block-start' : ''}">
         ${first ? `<td rowspan="${dayRows}" class="sch-day">${day}</td>` : ''}
-        ${ri === 0 ? `<td rowspan="${rows.length}" class="sch-block"><strong>${BLOCK_INFO[b].label}</strong><div class="author-email">${BLOCK_INFO[b].hours}</div></td>` : ''}
+        ${ri === 0 ? `<td rowspan="${rows.length}" class="sch-block ${b}"><strong>${BLOCK_INFO[b].label}</strong><div class="author-email">${BLOCK_INFO[b].hours}</div></td>` : ''}
         <td><select class="sch-select sch-who${gap ? ' gap' : ''}" data-role="who" data-day="${d}" data-block="${b}" data-key="${esc(r.key)}" aria-label="${day} ${BLOCK_INFO[b].label}: entrenador">${trainerOptions(r.area, r.user)}</select></td>
-        <td><div class="sch-area-cell"><select class="sch-select${gap ? ' gap' : ''}" data-role="area" data-day="${d}" data-block="${b}" data-key="${esc(r.key)}" aria-label="${day} ${BLOCK_INFO[b].label}: área">${areaOptions(r.area)}</select>${r.saved ? `<button type="button" class="sch-remove" data-remove-day="${d}" data-remove-block="${b}" data-remove-area="${esc(r.key)}" title="Quitar este turno" aria-label="Quitar turno">×</button>` : ''}</div></td>
+        <td><div class="sch-area-cell"><select class="sch-select${gap ? ' gap' : ''}" data-role="area" data-area="${esc(r.area || '')}" data-day="${d}" data-block="${b}" data-key="${esc(r.key)}" aria-label="${day} ${BLOCK_INFO[b].label}: área">${areaOptions(r.area)}</select>${r.saved ? `<button type="button" class="sch-remove" data-remove-day="${d}" data-remove-block="${b}" data-remove-area="${esc(r.key)}" title="Quitar este turno" aria-label="Quitar turno">×</button>` : ''}</div></td>
       </tr>`);
       first = false;
     }));
@@ -1226,6 +1226,12 @@ function saveSettings(patch) {
 // Oscuro = toda la interfaz oscura. Claro = interfaz clara con menú blanco y texto oscuro.
 function applyTheme(type, persist = true) {
   const theme = type === 'light' ? 'light' : 'dark';
+  if (persist && theme !== currentTheme() && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    // Transición suave entre claro y oscuro (se quita al terminar para no frenar el resto de animaciones).
+    document.body.classList.add('theme-fade');
+    clearTimeout(applyTheme._t);
+    applyTheme._t = setTimeout(() => document.body.classList.remove('theme-fade'), 500);
+  }
   document.body.classList.toggle('theme-light', theme === 'light');
   document.body.classList.toggle('theme-dark', theme === 'dark');
   const sb = document.getElementById('sidebar');

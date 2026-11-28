@@ -459,3 +459,35 @@ body.theme-dark .sch-select.gap{background:rgba(239,68,68,.14);color:#fca5a5;}
 .sch-area-cell{display:flex;align-items:center;justify-content:center;gap:6px;}
 .sch-remove{width:26px;height:26px;border-radius:50%;border:none;background:transparent;color:var(--gray-400);font-size:18px;line-height:1;cursor:pointer;flex-shrink:0;}
 .sch-remove:hover{background:var(--red-100);color:#ef4444;}
+
+/* ── Transición suave al cambiar de tema ── */
+body.theme-fade,body.theme-fade *,body.theme-fade *::before,body.theme-fade *::after{
+  transition:background-color .45s ease,color .45s ease,border-color .45s ease,fill .45s ease,stroke .45s ease,box-shadow .45s ease !important;}
+
+/* ── Tabla de turnos con más color ── */
+.schedule-table thead th{background:linear-gradient(135deg,rgba(37,99,235,.16),rgba(124,58,237,.14));color:var(--blue-600);border-bottom:2px solid var(--blue-500);letter-spacing:.6px;}
+body.theme-dark .schedule-table thead th{color:#93c5fd;}
+.schedule-table td.sch-day{background:linear-gradient(180deg,var(--blue-600),#7c3aed);color:#fff;font-size:13px;letter-spacing:.3px;border-top-color:rgba(255,255,255,.35);}
+.schedule-table tr.d1 td:not(.sch-day){background:rgba(37,99,235,.06);}
+.schedule-table td.sch-block{font-size:12.5px;}
+.schedule-table td.sch-block.am{background:rgba(251,191,36,.16);box-shadow:inset 3px 0 0 #f59e0b;}
+.schedule-table td.sch-block.pm{background:rgba(99,102,241,.16);box-shadow:inset 3px 0 0 #6366f1;}
+.schedule-table td.sch-block.am strong{color:#b45309;}
+.schedule-table td.sch-block.pm strong{color:#4338ca;}
+body.theme-dark .schedule-table td.sch-block.am strong{color:#fcd34d;}
+body.theme-dark .schedule-table td.sch-block.pm strong{color:#a5b4fc;}
+.schedule-table tbody tr:hover td:not(.sch-day):not(.sch-block){background:rgba(37,99,235,.12);}
+/* color por área (borde y fondo suaves) */
+.sch-select[data-area]{border-left-width:4px;}
+.sch-select[data-area="pesas"]{border-color:#ef4444;background-color:rgba(239,68,68,.10);}
+.sch-select[data-area="crossfit"]{border-color:#f97316;background-color:rgba(249,115,22,.12);}
+.sch-select[data-area="pilates"]{border-color:#ec4899;background-color:rgba(236,72,153,.10);}
+.sch-select[data-area="yoga"]{border-color:#8b5cf6;background-color:rgba(139,92,246,.12);}
+.sch-select[data-area="cardio"]{border-color:#14b8a6;background-color:rgba(20,184,166,.12);}
+.sch-select[data-area="spinning"]{border-color:#3b82f6;background-color:rgba(59,130,246,.12);}
+.sch-select[data-area="funcional"]{border-color:#84cc16;background-color:rgba(132,204,22,.12);}
+.sch-select[data-area="zumba"]{border-color:#eab308;background-color:rgba(234,179,8,.14);}
+.sch-select.gap{border-color:#ef4444 !important;background-color:var(--red-100) !important;}
+body.theme-dark .sch-select.gap{background-color:rgba(239,68,68,.18) !important;}
+.schedule-table tr.d0 td.sch-block.am,.schedule-table tr.d1 td.sch-block.am{background:rgba(251,191,36,.16);}
+.schedule-table tr.d0 td.sch-block.pm,.schedule-table tr.d1 td.sch-block.pm{background:rgba(99,102,241,.16);}
