@@ -21,13 +21,16 @@ DEMO_TRAINERS: List[Tuple[str, str, List[str]]] = [
     ("Sebastián Cruz", "sebastian@gymanalytics.co", ["crossfit"]),
     ("Camila Herrera", "camila@gymanalytics.co", ["pilates", "yoga"]),
     ("Julián Vargas", "julian@gymanalytics.co", ["cardio", "spinning"]),
+    ("Daniela Ortiz", "daniela@gymanalytics.co", ["pesas"]),
+    ("Mateo Rojas", "mateo@gymanalytics.co", ["crossfit"]),
+    ("Laura Gómez", "laura@gymanalytics.co", ["funcional", "zumba"]),
 ]
 
 # Quién cubre cada zona: primero los fijos, luego los de apoyo.
 PRIORITY = {
-    "crossfit": [[2], [0, 1]],
-    "pesas": [[0, 1], [2]],
-    "clases": [[3, 4], []],
+    "crossfit": [[2, 6], [0, 1, 5]],
+    "pesas": [[0, 1, 5], [2, 6]],
+    "clases": [[3, 4, 7], []],
 }
 
 

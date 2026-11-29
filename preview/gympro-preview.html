@@ -1104,7 +1104,7 @@ html{scroll-padding-top:env(safe-area-inset-top,0px);}
 // Reemplaza a frontend/api.js: mismos métodos, pero los datos viven en el navegador.
 // Replica las reglas del backend: email único (409), validación y 404.
 (function () {
-  const KEY = 'gympro-preview-v1';
+  const KEY = 'gympro-preview-v1-b';
   const PALETTE = ['#e94560', '#0891b2', '#059669', '#d97706', '#7c3aed', '#be123c'];
   const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
   const INVALID = 'Datos inválidos: revisa el nombre y que el correo tenga formato nombre@dominio.com';
@@ -1117,6 +1117,20 @@ html{scroll-padding-top:env(safe-area-inset-top,0px);}
       { id: 4, initials: 'VG', color: '#d97706', name: 'Valentina Gómez', email: 'vale@gmail.com',   plan: ['Premium', 'Yoga'],     active: true,  date: '05/02/25' },
       { id: 5, initials: 'DR', color: '#7c3aed', name: 'Diego Ruiz',      email: 'diego@gmail.com',  plan: ['Básico',  'Cardio'],   active: false, date: '22/09/24' },
       { id: 6, initials: 'SM', color: '#be123c', name: 'Sofía Martínez',  email: 'sofia@gmail.com',  plan: ['Premium', 'Pilates'],  active: true,  date: '30/04/25' },
+      { id: 7, initials: 'CT', color: '#e94560', name: 'Camilo Torres', email: 'camilo@gmail.com', plan: ['Básico', 'Pesas'], active: true, date: '14/02/25' },
+      { id: 8, initials: 'DP', color: '#0891b2', name: 'Daniela Parra', email: 'daniela@gmail.com', plan: ['Premium', 'Zumba'], active: true, date: '09/03/25' },
+      { id: 9, initials: 'MV', color: '#059669', name: 'Mateo Vargas', email: 'mateo@gmail.com', plan: ['Básico', 'Funcional'], active: true, date: '21/01/25' },
+      { id: 10, initials: 'IC', color: '#d97706', name: 'Isabella Cano', email: 'isabella@gmail.com', plan: ['Premium', 'Pilates'], active: true, date: '02/05/25' },
+      { id: 11, initials: 'SR', color: '#7c3aed', name: 'Santiago Rojas', email: 'santiago@gmail.com', plan: ['Premium', 'CrossFit'], active: true, date: '17/12/24' },
+      { id: 12, initials: 'MD', color: '#be123c', name: 'Mariana Duque', email: 'mariana@gmail.com', plan: ['Básico', 'Yoga'], active: false, date: '11/08/24' },
+      { id: 13, initials: 'FO', color: '#e94560', name: 'Felipe Ospina', email: 'felipe@gmail.com', plan: ['Premium', 'Spinning'], active: true, date: '28/02/25' },
+      { id: 14, initials: 'NH', color: '#0891b2', name: 'Natalia Herrera', email: 'natalia@gmail.com', plan: ['Básico', 'Cardio'], active: true, date: '06/04/25' },
+      { id: 15, initials: 'EG', color: '#059669', name: 'Esteban Giraldo', email: 'esteban@gmail.com', plan: ['Premium', 'Pesas'], active: true, date: '19/03/25' },
+      { id: 16, initials: 'PZ', color: '#d97706', name: 'Paula Zapata', email: 'paula@gmail.com', plan: ['Básico', 'Zumba'], active: true, date: '25/05/25' },
+      { id: 17, initials: 'NA', color: '#7c3aed', name: 'Nicolás Arango', email: 'nicolas@gmail.com', plan: ['Premium', 'Funcional'], active: false, date: '03/10/24' },
+      { id: 18, initials: 'JM', color: '#be123c', name: 'Juliana Mesa', email: 'juliana@gmail.com', plan: ['Premium', 'Yoga'], active: true, date: '13/04/25' },
+      { id: 19, initials: 'KS', color: '#e94560', name: 'Kevin Salazar', email: 'kevin@gmail.com', plan: ['Básico', 'CrossFit'], active: true, date: '08/02/25' },
+      { id: 20, initials: 'CB', color: '#0891b2', name: 'Carolina Betancur', email: 'carolina@gmail.com', plan: ['Premium', 'Pilates'], active: true, date: '20/05/25' },
     ],
     programs: [
       { id: 1, logo: 'CF', color: '#e94560', name: 'CrossFit Élite',    members: ['A', 'B', 'C'], budget: '$2,800,000', completion: 80 },
@@ -1155,22 +1169,25 @@ html{scroll-padding-top:env(safe-area-inset-top,0px);}
   const fail = (msg) => new Promise((_, reject) => setTimeout(() => reject(new Error(msg)), 60));
 
   // ── Cuentas: usuarios, invitaciones y sesión (en el sistema real viven en el servidor) ──
-  const ACCT_KEY = 'gympro-preview-accounts-v3';
+  const ACCT_KEY = 'gympro-preview-accounts-v4';
   const DEMO_TRAINERS = [
     ['Andrés Ruiz', 'andres@gymanalytics.co', ['pesas']],
     ['Valentina Mora', 'valentina@gymanalytics.co', ['pesas']],
     ['Sebastián Cruz', 'sebastian@gymanalytics.co', ['crossfit']],
     ['Camila Herrera', 'camila@gymanalytics.co', ['pilates', 'yoga']],
     ['Julián Vargas', 'julian@gymanalytics.co', ['cardio', 'spinning']],
+    ['Daniela Ortiz', 'daniela@gymanalytics.co', ['pesas']],
+    ['Mateo Rojas', 'mateo@gymanalytics.co', ['crossfit']],
+    ['Laura Gómez', 'laura@gymanalytics.co', ['funcional', 'zumba']],
   ];
-  const DEMO_SHIFTS = [{"user_id":4,"weekday":0,"block":"am","post":"crossfit"},{"user_id":2,"weekday":0,"block":"am","post":"pesas"},{"user_id":6,"weekday":0,"block":"am","post":"cardio"},{"user_id":4,"weekday":0,"block":"pm","post":"crossfit"},{"user_id":3,"weekday":0,"block":"pm","post":"pesas"},{"user_id":5,"weekday":0,"block":"pm","post":"yoga"},{"user_id":4,"weekday":1,"block":"am","post":"crossfit"},{"user_id":3,"weekday":1,"block":"am","post":"pesas"},{"user_id":5,"weekday":1,"block":"am","post":"yoga"},{"user_id":4,"weekday":1,"block":"pm","post":"crossfit"},{"user_id":2,"weekday":1,"block":"pm","post":"pesas"},{"user_id":6,"weekday":1,"block":"pm","post":"cardio"},{"user_id":4,"weekday":2,"block":"am","post":"crossfit"},{"user_id":2,"weekday":2,"block":"am","post":"pesas"},{"user_id":6,"weekday":2,"block":"am","post":"cardio"},{"user_id":4,"weekday":2,"block":"pm","post":"crossfit"},{"user_id":3,"weekday":2,"block":"pm","post":"pesas"},{"user_id":5,"weekday":2,"block":"pm","post":"yoga"},{"user_id":4,"weekday":3,"block":"am","post":"crossfit"},{"user_id":3,"weekday":3,"block":"am","post":"pesas"},{"user_id":5,"weekday":3,"block":"am","post":"yoga"},{"user_id":2,"weekday":3,"block":"pm","post":"crossfit"},{"user_id":3,"weekday":3,"block":"pm","post":"pesas"},{"user_id":6,"weekday":3,"block":"pm","post":"cardio"},{"user_id":2,"weekday":4,"block":"am","post":"crossfit"},{"user_id":3,"weekday":4,"block":"am","post":"pesas"},{"user_id":6,"weekday":4,"block":"am","post":"cardio"},{"user_id":2,"weekday":4,"block":"pm","post":"crossfit"},{"user_id":3,"weekday":4,"block":"pm","post":"pesas"},{"user_id":5,"weekday":4,"block":"pm","post":"yoga"},{"user_id":2,"weekday":5,"block":"am","post":"crossfit"},{"user_id":5,"weekday":5,"block":"am","post":"yoga"},{"user_id":6,"weekday":5,"block":"pm","post":"cardio"}];
+  const DEMO_SHIFTS = [{"user_id":4,"weekday":0,"block":"am","post":"crossfit"},{"user_id":2,"weekday":0,"block":"am","post":"pesas"},{"user_id":6,"weekday":0,"block":"am","post":"cardio"},{"user_id":8,"weekday":0,"block":"pm","post":"crossfit"},{"user_id":3,"weekday":0,"block":"pm","post":"pesas"},{"user_id":5,"weekday":0,"block":"pm","post":"yoga"},{"user_id":4,"weekday":1,"block":"am","post":"crossfit"},{"user_id":7,"weekday":1,"block":"am","post":"pesas"},{"user_id":9,"weekday":1,"block":"am","post":"zumba"},{"user_id":8,"weekday":1,"block":"pm","post":"crossfit"},{"user_id":2,"weekday":1,"block":"pm","post":"pesas"},{"user_id":6,"weekday":1,"block":"pm","post":"cardio"},{"user_id":4,"weekday":2,"block":"am","post":"crossfit"},{"user_id":3,"weekday":2,"block":"am","post":"pesas"},{"user_id":5,"weekday":2,"block":"am","post":"pilates"},{"user_id":8,"weekday":2,"block":"pm","post":"crossfit"},{"user_id":7,"weekday":2,"block":"pm","post":"pesas"},{"user_id":9,"weekday":2,"block":"pm","post":"zumba"},{"user_id":4,"weekday":3,"block":"am","post":"crossfit"},{"user_id":3,"weekday":3,"block":"am","post":"pesas"},{"user_id":5,"weekday":3,"block":"am","post":"yoga"},{"user_id":8,"weekday":3,"block":"pm","post":"crossfit"},{"user_id":2,"weekday":3,"block":"pm","post":"pesas"},{"user_id":6,"weekday":3,"block":"pm","post":"cardio"},{"user_id":4,"weekday":4,"block":"am","post":"crossfit"},{"user_id":7,"weekday":4,"block":"am","post":"pesas"},{"user_id":9,"weekday":4,"block":"am","post":"funcional"},{"user_id":8,"weekday":4,"block":"pm","post":"crossfit"},{"user_id":3,"weekday":4,"block":"pm","post":"pesas"},{"user_id":5,"weekday":4,"block":"pm","post":"yoga"},{"user_id":4,"weekday":5,"block":"am","post":"crossfit"},{"user_id":7,"weekday":5,"block":"am","post":"pesas"},{"user_id":9,"weekday":5,"block":"am","post":"zumba"},{"user_id":8,"weekday":5,"block":"pm","post":"crossfit"},{"user_id":2,"weekday":5,"block":"pm","post":"pesas"},{"user_id":6,"weekday":5,"block":"pm","post":"cardio"}];
   const ACCT_SEED = {
     session: null,
     users: [
       { id: 1, name: 'Cristian Montoya', email: 'admin@gymanalytics.co', password: 'gympro123', role: 'owner', active: true, created_at: new Date().toISOString() },
       ...DEMO_TRAINERS.map(([name, email, specialties], i) => ({
         id: i + 2, name, email, password: 'entrena123', role: 'trainer', active: true, specialties,
-        created_at: new Date(Date.now() - (40 - i * 7) * 864e5).toISOString(),
+        created_at: new Date(Date.now() - (75 - i * 9) * 864e5).toISOString(),
       })),
     ],
     invitations: [],
