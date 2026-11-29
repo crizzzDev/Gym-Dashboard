@@ -196,21 +196,15 @@
     <!-- Bottom grid -->
     <div class="bottom-grid">
       <div class="card">
-        <div class="card-header" style="display:flex;align-items:center;justify-content:space-between;">
-          <div>
-            <div style="font-size:14px;font-weight:700;color:var(--gray-800);">Planes & Programas</div>
-            <div style="font-size:12px;color:var(--gray-400);margin-top:2px;">✓ <strong>12 activos</strong> este mes</div>
-          </div>
-          <div class="period-toggle" role="tablist" aria-label="Ver planes o programas">
+        <div class="card-header dash-head">
+          <div class="period-toggle dash-toggle" role="tablist" aria-label="Ver programas o planes">
             <button class="period-btn active" id="dashTabPrograms" role="tab" aria-selected="true" onclick="setDashPanel('programs',this)">Programas</button>
             <button class="period-btn" id="dashTabPlans" role="tab" aria-selected="false" onclick="setDashPanel('plans',this)">Planes</button>
           </div>
         </div>
-        <div id="dashProgramsView" style="overflow-x:auto;">
-          <table class="data-table">
-            <thead><tr><th>Programa</th><th>Instructores y horarios</th><th data-roles="owner" hidden>Presupuesto</th></tr></thead>
-            <tbody id="projects-table-body"></tbody>
-          </table>
+        <div id="dashProgramsView">
+          <div class="day-filter" id="dashDayFilter" role="tablist" aria-label="Filtrar por día"></div>
+          <div id="dashProgramsBody" style="overflow-x:auto;"></div>
         </div>
         <div id="dashPlansView" hidden style="overflow-x:auto;"></div>
       </div>

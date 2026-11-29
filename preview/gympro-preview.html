@@ -517,8 +517,35 @@ body.theme-dark .sch-select.gap{background-color:rgba(239,68,68,.16);}
 .plan-yes{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#059669;color:#fff;font-size:12px;font-weight:800;}
 .plan-no{color:var(--gray-400);font-weight:700;}
 .plan-text{font-size:12.5px;font-weight:600;color:var(--gray-700);}
-.plan-table .plan-premium{background:rgba(233,69,96,.07);}
-.plan-table thead .plan-premium .plan-head{color:#e94560;}
+
+/* ── Panel Programas / Planes reorganizado ── */
+.dash-head{display:flex;align-items:center;}
+.dash-toggle .period-btn{font-size:12px;padding:6px 18px;border-radius:6px;}
+.day-filter{display:flex;flex-wrap:wrap;gap:6px;padding:14px 20px 10px;}
+.day-chip{position:relative;padding:6px 14px;border-radius:99px;border:1px solid var(--gray-200);background:transparent;color:var(--gray-500);font:inherit;font-size:12px;font-weight:700;cursor:pointer;transition:background .15s,color .15s,border-color .15s;}
+.day-chip:hover{border-color:var(--gray-400);color:var(--gray-800);}
+.day-chip.active{background:var(--blue-600);border-color:var(--blue-600);color:#fff;}
+.day-chip.today:not(.active)::after{content:"";position:absolute;top:3px;right:5px;width:6px;height:6px;border-radius:50%;background:#059669;}
+.day-chip.week{margin-left:auto;}
+.dash-empty{padding:34px 20px;text-align:center;color:var(--gray-400);font-size:13px;}
+.dash-day th,.dash-week th{text-align:center;}
+.dash-day th:first-child,.dash-week th:first-child,.dash-day td:first-child,.dash-week td:first-child{text-align:left;}
+.dash-day td:not(:first-child),.dash-week td:not(:first-child){text-align:center;}
+.dash-day td:not(:first-child) .inst-row{justify-content:center;align-items:center;}
+.dash-day .inst-row + .inst-row{border-top:0;margin-top:0;padding-top:4px;}
+.th-hours{display:block;margin-top:3px;font-size:10px;font-weight:600;letter-spacing:.2px;color:var(--gray-400);text-transform:none;}
+.prog-logo{width:30px;height:30px;border-radius:6px;display:grid;place-items:center;font-size:11px;font-weight:700;color:#fff;flex-shrink:0;}
+.wk-dot{display:inline-block;width:11px;height:11px;border-radius:50%;margin:0 2px;vertical-align:middle;}
+.wk-dot.am{background:#d97706;}
+.wk-dot.pm{background:#0891b2;}
+.wk-none{color:var(--gray-400);font-weight:700;}
+.dash-legend{display:flex;flex-wrap:wrap;align-items:center;gap:6px 18px;padding:12px 20px 16px;font-size:11.5px;color:var(--gray-500);}
+.dash-legend .wk-dot{margin:0 6px 0 0;}
+/* Planes: Premium en azul (el rojo se leía como algo negativo) */
+.plan-table .plan-premium{background:rgba(37,99,235,.08);}
+.plan-table thead .plan-premium .plan-head{color:var(--blue-600);}
+body.theme-dark .plan-table thead .plan-premium .plan-head{color:#60a5fa;}
+body.theme-dark .plan-table .plan-premium{background:rgba(96,165,250,.10);}
 
 /* ── Solo vista previa ── */
 :root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);}
@@ -718,21 +745,15 @@ html{scroll-padding-top:env(safe-area-inset-top,0px);}
     <!-- Bottom grid -->
     <div class="bottom-grid">
       <div class="card">
-        <div class="card-header" style="display:flex;align-items:center;justify-content:space-between;">
-          <div>
-            <div style="font-size:14px;font-weight:700;color:var(--gray-800);">Planes & Programas</div>
-            <div style="font-size:12px;color:var(--gray-400);margin-top:2px;">✓ <strong>12 activos</strong> este mes</div>
-          </div>
-          <div class="period-toggle" role="tablist" aria-label="Ver planes o programas">
+        <div class="card-header dash-head">
+          <div class="period-toggle dash-toggle" role="tablist" aria-label="Ver programas o planes">
             <button class="period-btn active" id="dashTabPrograms" role="tab" aria-selected="true" onclick="setDashPanel('programs',this)">Programas</button>
             <button class="period-btn" id="dashTabPlans" role="tab" aria-selected="false" onclick="setDashPanel('plans',this)">Planes</button>
           </div>
         </div>
-        <div id="dashProgramsView" style="overflow-x:auto;">
-          <table class="data-table">
-            <thead><tr><th>Programa</th><th>Instructores y horarios</th><th data-roles="owner" hidden>Presupuesto</th></tr></thead>
-            <tbody id="projects-table-body"></tbody>
-          </table>
+        <div id="dashProgramsView">
+          <div class="day-filter" id="dashDayFilter" role="tablist" aria-label="Filtrar por día"></div>
+          <div id="dashProgramsBody" style="overflow-x:auto;"></div>
         </div>
         <div id="dashPlansView" hidden style="overflow-x:auto;"></div>
       </div>
@@ -1712,31 +1733,69 @@ function instructorsOf(area) {
     .sort((a, b) => a.trainer.name.localeCompare(b.trainer.name, 'es'));
 }
 
+// Día elegido en el panel de Programas: 'week' (resumen de la semana) o 0..5 (lunes a sábado).
+const todayIdx = () => (new Date().getDay() + 6) % 7;            // 0 = lunes ... 6 = domingo (cerrado)
+let dashDay = todayIdx() <= 5 ? todayIdx() : 'week';
+
+function renderDayFilter() {
+  const box = document.getElementById('dashDayFilter');
+  if (!box) return;
+  const today = todayIdx();
+  box.innerHTML = DAY_SHORT.map((d, i) => `
+    <button type="button" class="day-chip${dashDay === i ? ' active' : ''}${today === i ? ' today' : ''}" role="tab" aria-selected="${dashDay === i}" data-dash-day="${i}" title="${today === i ? 'Hoy · ' : ''}${DAY_NAMES[i]}">${d}</button>`).join('')
+    + `<button type="button" class="day-chip week${dashDay === 'week' ? ' active' : ''}" role="tab" aria-selected="${dashDay === 'week'}" data-dash-day="week">Semana</button>`;
+}
+
+// Entrenadores de un programa en un día y turno concretos.
+function whoTeaches(area, day, block) {
+  if (!area) return [];
+  return scheduleShifts.filter(x => x.post === area && x.weekday === day && x.block === block)
+    .map(x => trainersData.trainers.find(t => t.id === x.user_id)).filter(Boolean);
+}
+
 function renderDashPrograms() {
-  const tbody = document.getElementById('projects-table-body');
-  if (!tbody) return;
-  const cols = isOwner() ? 3 : 2;
-  if (!programsData.length) { tbody.innerHTML = `<tr class="empty-row"><td colspan="${cols}">Aún no hay programas.</td></tr>`; return; }
-  tbody.innerHTML = programsData.map(p => {
-    const list = instructorsOf(areaOfProgram(p.name));
-    const inst = list.length ? list.map(({ trainer: t, slots }) => `
-      <div class="inst-row">
-        <div class="inst-av" style="background:${safeColor(memberColors[Number(t.id) % memberColors.length])}">${esc(initialsOf(t.name))}</div>
-        <div class="inst-info">
-          <div class="inst-name">${esc(t.name)}</div>
-          ${['am', 'pm'].filter(b => slots[b].length).map(b => `<div class="inst-slots"><span class="inst-b ${b}">${BLOCK_INFO[b].label} ${BLOCK_INFO[b].hours.replace(/:00/g, '')}</span>${[...slots[b]].sort((x, y) => x - y).map(d => DAY_SHORT[d]).join(' · ')}</div>`).join('')}
-        </div>
-      </div>`).join('') : `<span class="author-email">Sin instructor asignado</span>`;
-    return `
-    <tr>
-      <td><div class="tbl-company">
-        <div style="width:30px;height:30px;border-radius:6px;background:${safeColor(p.color)};display:grid;place-items:center;font-size:11px;font-weight:700;color:white;">${esc(p.logo)}</div>
-        ${esc(p.name)}
-      </div></td>
-      <td>${inst}</td>
-      ${isOwner() ? `<td>${esc(p.budget)}</td>` : ''}
-    </tr>`;
-  }).join('');
+  const body = document.getElementById('dashProgramsBody');
+  if (!body) return;
+  renderDayFilter();
+  if (!programsData.length) { body.innerHTML = `<div class="dash-empty">Aún no hay programas.</div>`; return; }
+  const rows = programsData.map(p => ({ p, area: areaOfProgram(p.name) }));
+  const logo = (p) => `<div class="tbl-company"><div class="prog-logo" style="background:${safeColor(p.color)}">${esc(p.logo)}</div><span>${esc(p.name)}</span></div>`;
+
+  if (dashDay === 'week') {
+    // Resumen de la semana: por programa y día, un punto por turno (mañana / tarde).
+    body.innerHTML = `
+      <table class="data-table dash-week">
+        <thead><tr><th>Programa</th>${DAY_SHORT.map(d => `<th>${d}</th>`).join('')}</tr></thead>
+        <tbody>${rows.map(({ p, area }) => `
+          <tr><td>${logo(p)}</td>${DAY_SHORT.map((_, d) => {
+            const marks = ['am', 'pm'].map(b => {
+              const who = whoTeaches(area, d, b);
+              return who.length ? `<span class="wk-dot ${b}" title="${BLOCK_INFO[b].label} ${BLOCK_INFO[b].hours} · ${esc(who.map(t => t.name).join(', '))}"></span>` : '';
+            }).join('');
+            return `<td>${marks || '<span class="wk-none">·</span>'}</td>`;
+          }).join('')}</tr>`).join('')}
+        </tbody>
+      </table>
+      <div class="dash-legend"><span><i class="wk-dot am"></i> Mañana 06–12</span><span><i class="wk-dot pm"></i> Tarde 12–18</span><span class="author-email">Pasa el cursor por un punto para ver el instructor. Elige un día para ver el detalle.</span></div>`;
+    return;
+  }
+
+  // Un día: solo los programas activos ese día, con su instructor en cada turno.
+  const cell = (area, b) => {
+    const who = whoTeaches(area, dashDay, b);
+    return who.length ? who.map(t => `
+      <div class="inst-row"><div class="inst-av" style="background:${safeColor(memberColors[Number(t.id) % memberColors.length])}">${esc(initialsOf(t.name))}</div><div class="inst-name">${esc(t.name)}</div></div>`).join('')
+      : '<span class="wk-none">—</span>';
+  };
+  const active = rows.filter(({ area }) => ['am', 'pm'].some(b => whoTeaches(area, dashDay, b).length));
+  if (!active.length) { body.innerHTML = `<div class="dash-empty">No hay programas con instructor asignado el ${DAY_NAMES[dashDay].toLowerCase()}.</div>`; return; }
+  body.innerHTML = `
+    <table class="data-table dash-day">
+      <thead><tr><th>Programa</th>
+        <th><span class="inst-b am">Mañana</span> <span class="th-hours">${BLOCK_INFO.am.hours.replace(/:00/g, '')}</span></th>
+        <th><span class="inst-b pm">Tarde</span> <span class="th-hours">${BLOCK_INFO.pm.hours.replace(/:00/g, '')}</span></th></tr></thead>
+      <tbody>${active.map(({ p, area }) => `<tr><td>${logo(p)}</td><td>${cell(area, 'am')}</td><td>${cell(area, 'pm')}</td></tr>`).join('')}</tbody>
+    </table>`;
 }
 
 // Contenido de ejemplo de cada plan: ✓ / texto / false (no incluido). Se puede ajustar aquí.
@@ -1780,6 +1839,14 @@ function setDashPanel(which, btn) {
   document.getElementById('dashPlansView').hidden = which !== 'plans';
   if (which === 'plans') renderDashPlans();
 }
+
+document.addEventListener('click', (e) => {
+  const chip = e.target.closest('[data-dash-day]');
+  if (!chip) return;
+  const v = chip.dataset.dashDay;
+  dashDay = v === 'week' ? 'week' : Number(v);
+  renderDashPrograms();
+});
 
 function renderMembersTable(list = membersData) {
   const tbody = document.getElementById('authors-table-body');

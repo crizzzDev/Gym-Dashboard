@@ -227,31 +227,69 @@ function instructorsOf(area) {
     .sort((a, b) => a.trainer.name.localeCompare(b.trainer.name, 'es'));
 }
 
+// Día elegido en el panel de Programas: 'week' (resumen de la semana) o 0..5 (lunes a sábado).
+const todayIdx = () => (new Date().getDay() + 6) % 7;            // 0 = lunes ... 6 = domingo (cerrado)
+let dashDay = todayIdx() <= 5 ? todayIdx() : 'week';
+
+function renderDayFilter() {
+  const box = document.getElementById('dashDayFilter');
+  if (!box) return;
+  const today = todayIdx();
+  box.innerHTML = DAY_SHORT.map((d, i) => `
+    <button type="button" class="day-chip${dashDay === i ? ' active' : ''}${today === i ? ' today' : ''}" role="tab" aria-selected="${dashDay === i}" data-dash-day="${i}" title="${today === i ? 'Hoy · ' : ''}${DAY_NAMES[i]}">${d}</button>`).join('')
+    + `<button type="button" class="day-chip week${dashDay === 'week' ? ' active' : ''}" role="tab" aria-selected="${dashDay === 'week'}" data-dash-day="week">Semana</button>`;
+}
+
+// Entrenadores de un programa en un día y turno concretos.
+function whoTeaches(area, day, block) {
+  if (!area) return [];
+  return scheduleShifts.filter(x => x.post === area && x.weekday === day && x.block === block)
+    .map(x => trainersData.trainers.find(t => t.id === x.user_id)).filter(Boolean);
+}
+
 function renderDashPrograms() {
-  const tbody = document.getElementById('projects-table-body');
-  if (!tbody) return;
-  const cols = isOwner() ? 3 : 2;
-  if (!programsData.length) { tbody.innerHTML = `<tr class="empty-row"><td colspan="${cols}">Aún no hay programas.</td></tr>`; return; }
-  tbody.innerHTML = programsData.map(p => {
-    const list = instructorsOf(areaOfProgram(p.name));
-    const inst = list.length ? list.map(({ trainer: t, slots }) => `
-      <div class="inst-row">
-        <div class="inst-av" style="background:${safeColor(memberColors[Number(t.id) % memberColors.length])}">${esc(initialsOf(t.name))}</div>
-        <div class="inst-info">
-          <div class="inst-name">${esc(t.name)}</div>
-          ${['am', 'pm'].filter(b => slots[b].length).map(b => `<div class="inst-slots"><span class="inst-b ${b}">${BLOCK_INFO[b].label} ${BLOCK_INFO[b].hours.replace(/:00/g, '')}</span>${[...slots[b]].sort((x, y) => x - y).map(d => DAY_SHORT[d]).join(' · ')}</div>`).join('')}
-        </div>
-      </div>`).join('') : `<span class="author-email">Sin instructor asignado</span>`;
-    return `
-    <tr>
-      <td><div class="tbl-company">
-        <div style="width:30px;height:30px;border-radius:6px;background:${safeColor(p.color)};display:grid;place-items:center;font-size:11px;font-weight:700;color:white;">${esc(p.logo)}</div>
-        ${esc(p.name)}
-      </div></td>
-      <td>${inst}</td>
-      ${isOwner() ? `<td>${esc(p.budget)}</td>` : ''}
-    </tr>`;
-  }).join('');
+  const body = document.getElementById('dashProgramsBody');
+  if (!body) return;
+  renderDayFilter();
+  if (!programsData.length) { body.innerHTML = `<div class="dash-empty">Aún no hay programas.</div>`; return; }
+  const rows = programsData.map(p => ({ p, area: areaOfProgram(p.name) }));
+  const logo = (p) => `<div class="tbl-company"><div class="prog-logo" style="background:${safeColor(p.color)}">${esc(p.logo)}</div><span>${esc(p.name)}</span></div>`;
+
+  if (dashDay === 'week') {
+    // Resumen de la semana: por programa y día, un punto por turno (mañana / tarde).
+    body.innerHTML = `
+      <table class="data-table dash-week">
+        <thead><tr><th>Programa</th>${DAY_SHORT.map(d => `<th>${d}</th>`).join('')}</tr></thead>
+        <tbody>${rows.map(({ p, area }) => `
+          <tr><td>${logo(p)}</td>${DAY_SHORT.map((_, d) => {
+            const marks = ['am', 'pm'].map(b => {
+              const who = whoTeaches(area, d, b);
+              return who.length ? `<span class="wk-dot ${b}" title="${BLOCK_INFO[b].label} ${BLOCK_INFO[b].hours} · ${esc(who.map(t => t.name).join(', '))}"></span>` : '';
+            }).join('');
+            return `<td>${marks || '<span class="wk-none">·</span>'}</td>`;
+          }).join('')}</tr>`).join('')}
+        </tbody>
+      </table>
+      <div class="dash-legend"><span><i class="wk-dot am"></i> Mañana 06–12</span><span><i class="wk-dot pm"></i> Tarde 12–18</span><span class="author-email">Pasa el cursor por un punto para ver el instructor. Elige un día para ver el detalle.</span></div>`;
+    return;
+  }
+
+  // Un día: solo los programas activos ese día, con su instructor en cada turno.
+  const cell = (area, b) => {
+    const who = whoTeaches(area, dashDay, b);
+    return who.length ? who.map(t => `
+      <div class="inst-row"><div class="inst-av" style="background:${safeColor(memberColors[Number(t.id) % memberColors.length])}">${esc(initialsOf(t.name))}</div><div class="inst-name">${esc(t.name)}</div></div>`).join('')
+      : '<span class="wk-none">—</span>';
+  };
+  const active = rows.filter(({ area }) => ['am', 'pm'].some(b => whoTeaches(area, dashDay, b).length));
+  if (!active.length) { body.innerHTML = `<div class="dash-empty">No hay programas con instructor asignado el ${DAY_NAMES[dashDay].toLowerCase()}.</div>`; return; }
+  body.innerHTML = `
+    <table class="data-table dash-day">
+      <thead><tr><th>Programa</th>
+        <th><span class="inst-b am">Mañana</span> <span class="th-hours">${BLOCK_INFO.am.hours.replace(/:00/g, '')}</span></th>
+        <th><span class="inst-b pm">Tarde</span> <span class="th-hours">${BLOCK_INFO.pm.hours.replace(/:00/g, '')}</span></th></tr></thead>
+      <tbody>${active.map(({ p, area }) => `<tr><td>${logo(p)}</td><td>${cell(area, 'am')}</td><td>${cell(area, 'pm')}</td></tr>`).join('')}</tbody>
+    </table>`;
 }
 
 // Contenido de ejemplo de cada plan: ✓ / texto / false (no incluido). Se puede ajustar aquí.
@@ -295,6 +333,14 @@ function setDashPanel(which, btn) {
   document.getElementById('dashPlansView').hidden = which !== 'plans';
   if (which === 'plans') renderDashPlans();
 }
+
+document.addEventListener('click', (e) => {
+  const chip = e.target.closest('[data-dash-day]');
+  if (!chip) return;
+  const v = chip.dataset.dashDay;
+  dashDay = v === 'week' ? 'week' : Number(v);
+  renderDashPrograms();
+});
 
 function renderMembersTable(list = membersData) {
   const tbody = document.getElementById('authors-table-body');

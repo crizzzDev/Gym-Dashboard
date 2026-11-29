@@ -508,5 +508,32 @@ body.theme-dark .sch-select.gap{background-color:rgba(239,68,68,.16);}
 .plan-yes{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#059669;color:#fff;font-size:12px;font-weight:800;}
 .plan-no{color:var(--gray-400);font-weight:700;}
 .plan-text{font-size:12.5px;font-weight:600;color:var(--gray-700);}
-.plan-table .plan-premium{background:rgba(233,69,96,.07);}
-.plan-table thead .plan-premium .plan-head{color:#e94560;}
+
+/* ── Panel Programas / Planes reorganizado ── */
+.dash-head{display:flex;align-items:center;}
+.dash-toggle .period-btn{font-size:12px;padding:6px 18px;border-radius:6px;}
+.day-filter{display:flex;flex-wrap:wrap;gap:6px;padding:14px 20px 10px;}
+.day-chip{position:relative;padding:6px 14px;border-radius:99px;border:1px solid var(--gray-200);background:transparent;color:var(--gray-500);font:inherit;font-size:12px;font-weight:700;cursor:pointer;transition:background .15s,color .15s,border-color .15s;}
+.day-chip:hover{border-color:var(--gray-400);color:var(--gray-800);}
+.day-chip.active{background:var(--blue-600);border-color:var(--blue-600);color:#fff;}
+.day-chip.today:not(.active)::after{content:"";position:absolute;top:3px;right:5px;width:6px;height:6px;border-radius:50%;background:#059669;}
+.day-chip.week{margin-left:auto;}
+.dash-empty{padding:34px 20px;text-align:center;color:var(--gray-400);font-size:13px;}
+.dash-day th,.dash-week th{text-align:center;}
+.dash-day th:first-child,.dash-week th:first-child,.dash-day td:first-child,.dash-week td:first-child{text-align:left;}
+.dash-day td:not(:first-child),.dash-week td:not(:first-child){text-align:center;}
+.dash-day td:not(:first-child) .inst-row{justify-content:center;align-items:center;}
+.dash-day .inst-row + .inst-row{border-top:0;margin-top:0;padding-top:4px;}
+.th-hours{display:block;margin-top:3px;font-size:10px;font-weight:600;letter-spacing:.2px;color:var(--gray-400);text-transform:none;}
+.prog-logo{width:30px;height:30px;border-radius:6px;display:grid;place-items:center;font-size:11px;font-weight:700;color:#fff;flex-shrink:0;}
+.wk-dot{display:inline-block;width:11px;height:11px;border-radius:50%;margin:0 2px;vertical-align:middle;}
+.wk-dot.am{background:#d97706;}
+.wk-dot.pm{background:#0891b2;}
+.wk-none{color:var(--gray-400);font-weight:700;}
+.dash-legend{display:flex;flex-wrap:wrap;align-items:center;gap:6px 18px;padding:12px 20px 16px;font-size:11.5px;color:var(--gray-500);}
+.dash-legend .wk-dot{margin:0 6px 0 0;}
+/* Planes: Premium en azul (el rojo se leía como algo negativo) */
+.plan-table .plan-premium{background:rgba(37,99,235,.08);}
+.plan-table thead .plan-premium .plan-head{color:var(--blue-600);}
+body.theme-dark .plan-table thead .plan-premium .plan-head{color:#60a5fa;}
+body.theme-dark .plan-table .plan-premium{background:rgba(96,165,250,.10);}
