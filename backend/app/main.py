@@ -6,7 +6,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
-from .database import Base, engine, SessionLocal
+from .database import Base, engine, SessionLocal, ensure_columns
 from .routes import auth, members, programs, stats, trainers
 from .seed import seed_if_empty
 
@@ -17,6 +17,7 @@ FRONTEND_DIR = Path(__file__).resolve().parent.parent.parent / "frontend"
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     Base.metadata.create_all(bind=engine)
+    ensure_columns()
     db = SessionLocal()
     try:
         seed_if_empty(db)

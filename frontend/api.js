@@ -52,7 +52,7 @@ window.api = {
   auth: {
     status:       ()  => _request(`/auth/status`),
     me:           ()  => _request(`/auth/me`),
-    login:        (email, password) => _request(`/auth/login`, _json("POST", { email, password })),
+    login:        (identifier, password) => _request(`/auth/login`, _json("POST", { identifier, password })),
     logout:       ()  => _request(`/auth/logout`, { method: "POST" }),
     setup:        (data) => _request(`/auth/setup`, _json("POST", data)),
     acceptInvite: (data) => _request(`/auth/accept-invite`, _json("POST", data)),

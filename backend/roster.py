@@ -14,7 +14,8 @@ BLOCKS = ("am", "pm")
 POSTS = ("pesas", "crossfit", "clases")
 MAX_BLOCKS_PER_WEEK = 7
 
-# (nombre, correo, especialidades)
+# (nombre, correo, especialidades) · el usuario es Trainer + 3 dígitos de la cédula
+DEMO_USERNAMES = ['Trainer214', 'Trainer387', 'Trainer520', 'Trainer646', 'Trainer733', 'Trainer158', 'Trainer902', 'Trainer471']
 DEMO_TRAINERS: List[Tuple[str, str, List[str]]] = [
     ("Andrés Ruiz", "andres@gymanalytics.co", ["pesas"]),
     ("Valentina Mora", "valentina@gymanalytics.co", ["pesas"]),

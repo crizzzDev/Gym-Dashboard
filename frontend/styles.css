@@ -491,3 +491,22 @@ body.theme-dark .sch-select.gap{background-color:rgba(239,68,68,.16);}
 /* ── Cambio de tema: fundido de pantalla completa (View Transitions) ── */
 ::view-transition-old(root),::view-transition-new(root){animation-duration:.32s;animation-timing-function:cubic-bezier(.4,0,.2,1);}
 @media (prefers-reduced-motion: reduce){::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none !important;}}
+
+/* ── Dashboard: Programas (instructores y horarios) y Planes ── */
+.inst-row{display:flex;align-items:flex-start;gap:10px;padding:4px 0;}
+.inst-row + .inst-row{border-top:1px dashed var(--gray-200);margin-top:4px;padding-top:8px;}
+.inst-av{width:28px;height:28px;border-radius:7px;display:grid;place-items:center;font-size:10px;font-weight:700;color:#fff;flex-shrink:0;}
+.inst-name{font-size:13px;font-weight:600;color:var(--gray-800);}
+.inst-slots{font-size:11.5px;color:var(--gray-500);margin-top:2px;display:flex;flex-wrap:wrap;align-items:center;gap:6px;}
+.inst-b{display:inline-block;padding:1px 8px;border-radius:99px;color:#fff;font-size:10px;font-weight:700;letter-spacing:.2px;}
+.inst-b.am{background:#d97706;}
+.inst-b.pm{background:#0891b2;}
+.plan-table th,.plan-table td{text-align:center;}
+.plan-table th:first-child,.plan-table td:first-child{text-align:left;}
+.plan-head{font-size:13px;font-weight:800;color:var(--gray-800);letter-spacing:.3px;}
+.plan-count{font-size:11px;color:var(--gray-400);font-weight:600;margin-top:2px;}
+.plan-yes{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#059669;color:#fff;font-size:12px;font-weight:800;}
+.plan-no{color:var(--gray-400);font-weight:700;}
+.plan-text{font-size:12.5px;font-weight:600;color:var(--gray-700);}
+.plan-table .plan-premium{background:rgba(233,69,96,.07);}
+.plan-table thead .plan-premium .plan-head{color:#e94560;}

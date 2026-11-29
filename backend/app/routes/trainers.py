@@ -3,6 +3,7 @@ from typing import List, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Response
 from pydantic import BaseModel, Field
+from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from ..database import get_db
@@ -26,6 +27,7 @@ EMAIL_PATTERN = r"^[^@\s]+@[^@\s]+\.[^@\s]+$"
 class InviteIn(BaseModel):
     email: str = Field(..., max_length=160, pattern=EMAIL_PATTERN)
     name: Optional[str] = Field(None, max_length=120)
+    cedula: str = Field(..., pattern=r"^\d{3}$")  # últimos 3 dígitos de la cédula → usuario Trainer646
 
 
 class TrainerPatch(BaseModel):
@@ -54,6 +56,7 @@ def _trainer_out(u: User, specialties: List[str]) -> dict:
         "id": u.id,
         "name": u.name,
         "email": u.email,
+        "username": u.username,
         "active": u.active,
         "created_at": u.created_at.isoformat(),
         "specialties": specialties,
@@ -65,6 +68,7 @@ def _invite_out(i: Invitation) -> dict:
         "id": i.id,
         "email": i.email,
         "name": i.name,
+        "username": i.username,
         "created_at": i.created_at.isoformat(),
         "expires_at": i.expires_at.isoformat(),
         "expired": i.expires_at < utcnow(),
@@ -134,12 +138,28 @@ def invite_trainer(payload: InviteIn, owner: User = Depends(require_owner), db: 
     email = payload.email.strip().lower()
     if db.query(User).filter(User.email == email).first():
         raise HTTPException(status_code=409, detail="Ya existe una cuenta con ese correo.")
+    username = f"Trainer{payload.cedula}"
+    if db.query(User).filter(func.lower(User.username) == username.lower()).first():
+        raise HTTPException(
+            status_code=409,
+            detail=f"Ya existe el usuario {username}. Usa otros tres dígitos de la cédula.",
+        )
     # Una sola invitación pendiente por correo: la nueva reemplaza a la anterior.
     db.query(Invitation).filter(Invitation.email == email, Invitation.accepted_at.is_(None)).delete()
+    if (
+        db.query(Invitation)
+        .filter(func.lower(Invitation.username) == username.lower(), Invitation.accepted_at.is_(None))
+        .first()
+    ):
+        raise HTTPException(
+            status_code=409,
+            detail=f"Ya hay una invitación pendiente para {username}. Usa otros tres dígitos de la cédula.",
+        )
     token = new_token()
     invite = Invitation(
         email=email,
         name=(payload.name or "").strip() or None,
+        username=username,
         role=ROLE_TRAINER,
         token_hash=hash_token(token),
         invited_by=owner.id,

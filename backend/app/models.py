@@ -42,6 +42,8 @@ class User(Base):
     id = Column(Integer, primary_key=True, index=True)
     name = Column(String(120), nullable=False)
     email = Column(String(160), nullable=False, unique=True, index=True)
+    # Los entrenadores entran con "Trainer" + 3 últimos dígitos de la cédula (p. ej. Trainer646); el administrador, con su correo.
+    username = Column(String(20), nullable=True, unique=True, index=True)
     password_hash = Column(String(255), nullable=False)
     role = Column(String(16), nullable=False, default=ROLE_TRAINER)
     active = Column(Boolean, nullable=False, default=True)
@@ -66,6 +68,7 @@ class Invitation(Base):
     id = Column(Integer, primary_key=True)
     email = Column(String(160), nullable=False, index=True)
     name = Column(String(120), nullable=True)
+    username = Column(String(20), nullable=True)  # usuario que tendrá al aceptar (Trainer + 3 dígitos)
     role = Column(String(16), nullable=False, default=ROLE_TRAINER)
     token_hash = Column(String(64), nullable=False, unique=True, index=True)
     invited_by = Column(Integer, ForeignKey("users.id"), nullable=False)

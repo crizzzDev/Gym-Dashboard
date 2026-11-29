@@ -190,6 +190,7 @@ function initCharts() {
 
 // ── RENDER TABLES ─────────────────────────────────────────────
 function renderProgramsTable(tbodyId) {
+  if (tbodyId === 'projects-table-body') return renderDashPrograms();   // el dashboard muestra instructores y horarios
   const tbody = document.getElementById(tbodyId);
   if (!tbody) return;
   tbody.innerHTML = programsData.map(p => `
@@ -205,6 +206,94 @@ function renderProgramsTable(tbodyId) {
         <div class="progress-bar"><div class="progress-bar-fill${p.completion===100?' done':''}" style="width:${Number(p.completion) || 0}%"></div></div>
       </div></td>
     </tr>`).join('');
+}
+
+// ── Dashboard: Programas (instructores con horarios) y Planes (Básico vs Premium) ──
+const DAY_SHORT = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
+// Cada programa se enlaza con el área de los turnos por su nombre; sin área, se muestra "sin instructor".
+const PROGRAM_AREA = [['crossfit', 'crossfit'], ['yoga', 'yoga'], ['spinning', 'spinning'], ['pilates', 'pilates'], ['boxeo', 'funcional'], ['funcional', 'funcional'], ['zumba', 'zumba'], ['cardio', 'cardio'], ['pesas', 'pesas']];
+const areaOfProgram = (name) => { const n = String(name || '').toLowerCase(); const hit = PROGRAM_AREA.find(([k]) => n.includes(k)); return hit ? hit[1] : null; };
+
+function instructorsOf(area) {
+  if (!area) return [];
+  const by = new Map();
+  scheduleShifts.filter(x => x.post === area).forEach(x => {
+    if (!by.has(x.user_id)) by.set(x.user_id, { am: [], pm: [] });
+    by.get(x.user_id)[x.block].push(x.weekday);
+  });
+  return [...by.entries()]
+    .map(([id, slots]) => ({ trainer: trainersData.trainers.find(t => t.id === id), slots }))
+    .filter(x => x.trainer)
+    .sort((a, b) => a.trainer.name.localeCompare(b.trainer.name, 'es'));
+}
+
+function renderDashPrograms() {
+  const tbody = document.getElementById('projects-table-body');
+  if (!tbody) return;
+  const cols = isOwner() ? 3 : 2;
+  if (!programsData.length) { tbody.innerHTML = `<tr class="empty-row"><td colspan="${cols}">Aún no hay programas.</td></tr>`; return; }
+  tbody.innerHTML = programsData.map(p => {
+    const list = instructorsOf(areaOfProgram(p.name));
+    const inst = list.length ? list.map(({ trainer: t, slots }) => `
+      <div class="inst-row">
+        <div class="inst-av" style="background:${safeColor(memberColors[Number(t.id) % memberColors.length])}">${esc(initialsOf(t.name))}</div>
+        <div class="inst-info">
+          <div class="inst-name">${esc(t.name)}</div>
+          ${['am', 'pm'].filter(b => slots[b].length).map(b => `<div class="inst-slots"><span class="inst-b ${b}">${BLOCK_INFO[b].label} ${BLOCK_INFO[b].hours.replace(/:00/g, '')}</span>${[...slots[b]].sort((x, y) => x - y).map(d => DAY_SHORT[d]).join(' · ')}</div>`).join('')}
+        </div>
+      </div>`).join('') : `<span class="author-email">Sin instructor asignado</span>`;
+    return `
+    <tr>
+      <td><div class="tbl-company">
+        <div style="width:30px;height:30px;border-radius:6px;background:${safeColor(p.color)};display:grid;place-items:center;font-size:11px;font-weight:700;color:white;">${esc(p.logo)}</div>
+        ${esc(p.name)}
+      </div></td>
+      <td>${inst}</td>
+      ${isOwner() ? `<td>${esc(p.budget)}</td>` : ''}
+    </tr>`;
+  }).join('');
+}
+
+// Contenido de ejemplo de cada plan: ✓ / texto / false (no incluido). Se puede ajustar aquí.
+const PLAN_FEATURES = [
+  ['Sala de pesas y cardio', true, true],
+  ['Clases grupales', '2 por semana', 'Ilimitadas'],
+  ['CrossFit y Spinning', false, true],
+  ['Pilates, Yoga, Zumba y Funcional', false, true],
+  ['Evaluación física', 'Trimestral', 'Mensual'],
+  ['Entrenador asignado', false, true],
+  ['Pase de invitado', false, '2 al mes'],
+  ['Locker personal', false, true],
+];
+
+function renderDashPlans() {
+  const box = document.getElementById('dashPlansView');
+  if (!box) return;
+  const count = (tier) => membersData.filter(m => (m.plan || [])[0] === tier).length;
+  const cell = (v) => v === true ? '<span class="plan-yes" aria-label="Incluido">✓</span>'
+    : v === false ? '<span class="plan-no" aria-label="No incluido">—</span>' : `<span class="plan-text">${esc(v)}</span>`;
+  box.innerHTML = `
+    <table class="data-table plan-table">
+      <thead><tr>
+        <th>Característica</th>
+        <th><div class="plan-head">Básico</div><div class="plan-count">${count('Básico')} miembros</div></th>
+        <th class="plan-premium"><div class="plan-head">Premium</div><div class="plan-count">${count('Premium')} miembros</div></th>
+      </tr></thead>
+      <tbody>${PLAN_FEATURES.map(([label, basic, premium]) => `
+        <tr><td>${esc(label)}</td><td>${cell(basic)}</td><td class="plan-premium">${cell(premium)}</td></tr>`).join('')}
+      </tbody>
+    </table>`;
+}
+
+function setDashPanel(which, btn) {
+  btn.closest('.period-toggle').querySelectorAll('.period-btn').forEach(b => {
+    const on = b === btn;
+    b.classList.toggle('active', on);
+    b.setAttribute('aria-selected', String(on));
+  });
+  document.getElementById('dashProgramsView').hidden = which !== 'programs';
+  document.getElementById('dashPlansView').hidden = which !== 'plans';
+  if (which === 'plans') renderDashPlans();
 }
 
 function renderMembersTable(list = membersData) {
@@ -305,6 +394,7 @@ function filteredMembers() {
 // Re-pinta la tabla respetando el texto del buscador (útil tras editar/eliminar).
 function refreshMembersView() {
   renderMembersTable(filteredMembers());
+  renderDashPlans();
 }
 
 function attachSearch() {
@@ -543,7 +633,7 @@ async function enterApp() {
   document.body.classList.remove('is-guest');
   applyRole();
   loadProfile();
-  await Promise.all([loadPrograms(), loadMembers()]);
+  await Promise.all([loadPrograms(), loadMembers(), loadTrainers()]);
   navigate('home', document.querySelector('.sidebar-nav .nav-item'));
   document.body.classList.remove('booting');
 }
@@ -621,9 +711,9 @@ function attachAuthForms() {
   const val = (id) => document.getElementById(id).value;
 
   wireAuthForm('loginForm', 'loginFeedback', 'loginSubmit', 'Entrando…', async () => {
-    const email = val('loginEmail').trim(), password = val('loginPassword');
-    if (!email || !password) return 'Ingresa tu correo y tu contraseña.';
-    currentUser = await api.auth.login(email, password);
+    const ident = val('loginEmail').trim(), password = val('loginPassword');
+    if (!ident || !password) return 'Ingresa tu usuario (o correo) y tu contraseña.';
+    currentUser = await api.auth.login(ident, password);
     document.getElementById('loginForm').reset();
     await enterApp();
     return null;
@@ -708,7 +798,7 @@ function renderTrainers() {
     <tr>
       <td><div class="author-cell">
         <div style="width:36px;height:36px;border-radius:8px;background:${safeColor(memberColors[Number(t.id) % memberColors.length])};display:grid;place-items:center;font-size:13px;font-weight:700;color:white;flex-shrink:0;">${esc(initialsOf(t.name))}</div>
-        <div><div class="author-name">${esc(t.name)}</div><div class="author-email">${esc(t.email)}</div></div>
+        <div><div class="author-name">${esc(t.name)}</div><div class="author-email">${esc(t.username || t.email)}</div></div>
       </div></td>
       <td><div class="spec-cell">${sp || '<span class="author-email">Sin definir</span>'}${isOwner() ? ` <button type="button" class="link-btn" data-spec-edit="${Number(t.id)}">Editar</button>` : ''}</div></td>
       <td>${t.active ? `<div class="wk-strip">${weekStrip(t.id)}</div><div class="author-email">${hours} h / semana</div>` : '<span class="author-email">—</span>'}</td>
@@ -719,14 +809,16 @@ function renderTrainers() {
     : `<tr class="empty-row"><td colspan="5">${isOwner() ? 'Aún no tienes entrenadores. Invita al primero con el botón de arriba.' : 'Todavía no hay entrenadores en el equipo.'}</td></tr>`;
 
   renderSchedule();
+  renderDashPrograms();   // el dashboard muestra los instructores y sus horarios
 
   ib.innerHTML = trainersData.invitations.length ? trainersData.invitations.map(i => `
     <tr>
-      <td><div class="author-name">${esc(i.email)}</div>${i.name ? `<div class="author-email">${esc(i.name)}</div>` : ''}</td>
+      <td><div class="author-name">${esc(i.name || i.email)}</div>${i.name ? `<div class="author-email">${esc(i.email)}</div>` : ''}</td>
+      <td><span class="chip spec">${esc(i.username || '—')}</span></td>
       <td>${i.expired ? '<span class="chip inactive">VENCIDA</span>' : esc(fmtDate(i.expires_at))}</td>
       <td class="tbl-actions"><button type="button" class="link-btn danger" data-invite-revoke="${Number(i.id)}">Revocar</button></td>
     </tr>`).join('')
-    : `<tr class="empty-row"><td colspan="3">No hay invitaciones pendientes.</td></tr>`;
+    : `<tr class="empty-row"><td colspan="4">No hay invitaciones pendientes.</td></tr>`;
 }
 
 const CLASS_AREAS = ['pilates', 'yoga', 'cardio', 'spinning', 'funcional', 'zumba'];
@@ -910,6 +1002,7 @@ function attachTrainers() {
 
   document.getElementById('inviteTrainerBtn').addEventListener('click', () => {
     form.reset();
+    document.getElementById('invUserPreview').textContent = 'Trainer___';
     setFeedback(invFb, '', ''); setFeedback(copyFb, '', '');
     form.hidden = false; result.hidden = true;
     document.getElementById('inviteModalTitle').textContent = 'Invitar entrenador';
@@ -917,19 +1010,28 @@ function attachTrainers() {
     document.getElementById('invEmail').focus();
   });
 
+  const cedulaInput = document.getElementById('invCedula');
+  cedulaInput.addEventListener('input', () => {
+    cedulaInput.value = cedulaInput.value.replace(/\D/g, '').slice(0, 3);   // solo 3 dígitos
+    document.getElementById('invUserPreview').textContent = 'Trainer' + (cedulaInput.value.padEnd(3, '_'));
+  });
+
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
+    const cedula = cedulaInput.value.trim();
     const email = document.getElementById('invEmail').value.trim();
     const name = document.getElementById('invName').value.trim();
     if (!email) { setFeedback(invFb, 'err', 'Escribe el correo del entrenador.'); return; }
+    if (!/^\d{3}$/.test(cedula)) { setFeedback(invFb, 'err', 'Escribe los últimos 3 dígitos de la cédula.'); return; }
     const btn = document.getElementById('invSubmit');
     setBusy(btn, true, 'Creando…');
     try {
-      const inv = await api.trainers.invite({ email, name: name || null });
+      const inv = await api.trainers.invite({ email, name: name || null, cedula });
       const url = new URL(location.href);
       url.search = ''; url.hash = '';
       url.searchParams.set('invite', inv.token);
       document.getElementById('invTarget').textContent = inv.name || inv.email;
+      document.getElementById('invUser').textContent = inv.username;
       document.getElementById('invLink').value = url.toString();
       document.getElementById('invCode').value = inv.token;
       form.hidden = true; result.hidden = false;

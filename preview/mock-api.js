@@ -67,7 +67,7 @@
   const fail = (msg) => new Promise((_, reject) => setTimeout(() => reject(new Error(msg)), 60));
 
   // ── Cuentas: usuarios, invitaciones y sesión (en el sistema real viven en el servidor) ──
-  const ACCT_KEY = 'gympro-preview-accounts-v4';
+  const ACCT_KEY = 'gympro-preview-accounts-v5';
   const DEMO_TRAINERS = [
     ['Andrés Ruiz', 'andres@gymanalytics.co', ['pesas']],
     ['Valentina Mora', 'valentina@gymanalytics.co', ['pesas']],
@@ -78,13 +78,14 @@
     ['Mateo Rojas', 'mateo@gymanalytics.co', ['crossfit']],
     ['Laura Gómez', 'laura@gymanalytics.co', ['funcional', 'zumba']],
   ];
+  const DEMO_USERNAMES = ['Trainer214', 'Trainer387', 'Trainer520', 'Trainer646', 'Trainer733', 'Trainer158', 'Trainer902', 'Trainer471'];
   const DEMO_SHIFTS = [{"user_id":4,"weekday":0,"block":"am","post":"crossfit"},{"user_id":2,"weekday":0,"block":"am","post":"pesas"},{"user_id":6,"weekday":0,"block":"am","post":"cardio"},{"user_id":8,"weekday":0,"block":"pm","post":"crossfit"},{"user_id":3,"weekday":0,"block":"pm","post":"pesas"},{"user_id":5,"weekday":0,"block":"pm","post":"yoga"},{"user_id":4,"weekday":1,"block":"am","post":"crossfit"},{"user_id":7,"weekday":1,"block":"am","post":"pesas"},{"user_id":9,"weekday":1,"block":"am","post":"zumba"},{"user_id":8,"weekday":1,"block":"pm","post":"crossfit"},{"user_id":2,"weekday":1,"block":"pm","post":"pesas"},{"user_id":6,"weekday":1,"block":"pm","post":"cardio"},{"user_id":4,"weekday":2,"block":"am","post":"crossfit"},{"user_id":3,"weekday":2,"block":"am","post":"pesas"},{"user_id":5,"weekday":2,"block":"am","post":"pilates"},{"user_id":8,"weekday":2,"block":"pm","post":"crossfit"},{"user_id":7,"weekday":2,"block":"pm","post":"pesas"},{"user_id":9,"weekday":2,"block":"pm","post":"zumba"},{"user_id":4,"weekday":3,"block":"am","post":"crossfit"},{"user_id":3,"weekday":3,"block":"am","post":"pesas"},{"user_id":5,"weekday":3,"block":"am","post":"yoga"},{"user_id":8,"weekday":3,"block":"pm","post":"crossfit"},{"user_id":2,"weekday":3,"block":"pm","post":"pesas"},{"user_id":6,"weekday":3,"block":"pm","post":"cardio"},{"user_id":4,"weekday":4,"block":"am","post":"crossfit"},{"user_id":7,"weekday":4,"block":"am","post":"pesas"},{"user_id":9,"weekday":4,"block":"am","post":"funcional"},{"user_id":8,"weekday":4,"block":"pm","post":"crossfit"},{"user_id":3,"weekday":4,"block":"pm","post":"pesas"},{"user_id":5,"weekday":4,"block":"pm","post":"yoga"},{"user_id":4,"weekday":5,"block":"am","post":"crossfit"},{"user_id":7,"weekday":5,"block":"am","post":"pesas"},{"user_id":9,"weekday":5,"block":"am","post":"zumba"},{"user_id":8,"weekday":5,"block":"pm","post":"crossfit"},{"user_id":2,"weekday":5,"block":"pm","post":"pesas"},{"user_id":6,"weekday":5,"block":"pm","post":"cardio"}];
   const ACCT_SEED = {
     session: null,
     users: [
       { id: 1, name: 'Cristian Montoya', email: 'admin@gymanalytics.co', password: 'gympro123', role: 'owner', active: true, created_at: new Date().toISOString() },
       ...DEMO_TRAINERS.map(([name, email, specialties], i) => ({
-        id: i + 2, name, email, password: 'entrena123', role: 'trainer', active: true, specialties,
+        id: i + 2, name, email, username: DEMO_USERNAMES[i], password: 'entrena123', role: 'trainer', active: true, specialties,
         created_at: new Date(Date.now() - (75 - i * 9) * 864e5).toISOString(),
       })),
     ],
@@ -99,7 +100,7 @@
   if (!acct.shifts) acct.shifts = [];
   function saveAcct() { try { localStorage.setItem(ACCT_KEY, JSON.stringify(acct)); } catch (_) { /* ignorar */ } }
   const currentAcct = () => acct.users.find((u) => u.id === acct.session && u.active) || null;
-  const userOut = (u) => ({ id: u.id, name: u.name, email: u.email, role: u.role });
+  const userOut = (u) => ({ id: u.id, name: u.name, email: u.email, username: u.username || null, role: u.role });
   const unauthorized = () => { window.dispatchEvent(new Event('gympro:unauthorized')); return fail('Inicia sesión para continuar'); };
   const forbidden = () => fail('No tienes permiso para esta acción');
   // Igual que el servidor: sin sesión 401; con sesión pero sin el rol, 403.
@@ -114,8 +115,8 @@
   const pwProblem = (p) => (String(p || '').length < 8 ? 'La contraseña debe tener al menos 8 caracteres.' : null);
   const newToken = () => Array.from(crypto.getRandomValues(new Uint8Array(24)), (b) => b.toString(16).padStart(2, '0')).join('');
   const startSession = (u) => { acct.session = u.id; saveAcct(); return reply(userOut(u)); };
-  const trainerOut = (u) => ({ id: u.id, name: u.name, email: u.email, active: u.active, created_at: u.created_at, specialties: u.specialties || [] });
-  const inviteOut = (i) => ({ id: i.id, email: i.email, name: i.name, created_at: i.created_at, expires_at: i.expires_at, expired: new Date(i.expires_at) < new Date() });
+  const trainerOut = (u) => ({ id: u.id, name: u.name, email: u.email, username: u.username || null, active: u.active, created_at: u.created_at, specialties: u.specialties || [] });
+  const inviteOut = (i) => ({ id: i.id, email: i.email, name: i.name, username: i.username || null, created_at: i.created_at, expires_at: i.expires_at, expired: new Date(i.expires_at) < new Date() });
 
   window.api = {
     members: {
@@ -209,12 +210,16 @@
     },
     auth: {
       // Solo vista previa: pista que se muestra en el login.
-      hint: 'Vista previa · administrador: admin@gymanalytics.co / gympro123 · entrenador: andres@gymanalytics.co / entrena123',
+      hint: 'Vista previa · administrador: admin@gymanalytics.co / gympro123 · entrenador: Trainer646 / entrena123',
       status: () => reply({ needs_setup: acct.users.length === 0 }),
       me: () => { const u = currentAcct(); return u ? reply(userOut(u)) : fail('Inicia sesión para continuar'); },
-      login: (email, password) => {
-        const u = acct.users.find((x) => x.email === String(email).trim().toLowerCase());
-        if (!u || !u.active || u.password !== password) return fail('Correo o contraseña incorrectos');
+      login: (identifier, password) => {
+        const id = String(identifier).trim().toLowerCase();
+        // El correo es solo del administrador; el usuario TrainerNNN, solo de entrenadores.
+        const u = id.includes('@')
+          ? acct.users.find((x) => x.role === 'owner' && x.email === id)
+          : acct.users.find((x) => x.role === 'trainer' && String(x.username || '').toLowerCase() === id);
+        if (!u || !u.active || u.password !== password) return fail('Usuario o contraseña incorrectos');
         return startSession(u);
       },
       logout: () => { acct.session = null; saveAcct(); return reply({ ok: true }); },
@@ -234,10 +239,12 @@
         if (problem) return fail(problem);
         const inv = acct.invitations.find((i) => i.token === String(data.token || '').trim());
         if (!inv || inv.accepted_at || new Date(inv.expires_at) < new Date()) return fail('La invitación no es válida o ya venció.');
+        if (!inv.username) return fail('Esta invitación es antigua: pide una nueva al administrador.');
         if (acct.users.some((x) => x.email === inv.email)) return fail('Ya existe una cuenta con ese correo.');
+        if (acct.users.some((x) => String(x.username || '').toLowerCase() === inv.username.toLowerCase())) return fail('Ese usuario ya está en uso. Pide una nueva invitación.');
         const name = String(data.name || '').trim();
         if (!name) return fail(INVALID);
-        const u = { id: nextId(acct.users), name, email: inv.email, password: data.password, role: 'trainer', active: true, created_at: new Date().toISOString() };
+        const u = { id: nextId(acct.users), name, email: inv.email, username: inv.username, password: data.password, role: 'trainer', active: true, created_at: new Date().toISOString() };
         acct.users.push(u);
         inv.accepted_at = new Date().toISOString();
         return startSession(u);
@@ -276,10 +283,14 @@
       invite: (data) => {
         const email = String(data.email || '').trim().toLowerCase();
         if (!EMAIL_RE.test(email) || email.length > 160) return fail(INVALID);
+        if (!/^\d{3}$/.test(String(data.cedula || ''))) return fail(INVALID);
+        const username = 'Trainer' + data.cedula;
         if (acct.users.some((u) => u.email === email)) return fail('Ya existe una cuenta con ese correo.');
+        if (acct.users.some((u) => String(u.username || '').toLowerCase() === username.toLowerCase())) return fail(`Ya existe el usuario ${username}. Usa otros tres dígitos de la cédula.`);
         acct.invitations = acct.invitations.filter((i) => !(i.email === email && !i.accepted_at)); // la nueva reemplaza a la anterior
+        if (acct.invitations.some((i) => !i.accepted_at && String(i.username || '').toLowerCase() === username.toLowerCase())) return fail(`Ya hay una invitación pendiente para ${username}. Usa otros tres dígitos de la cédula.`);
         const inv = {
-          id: nextId(acct.invitations), email, name: String(data.name || '').trim() || null, token: newToken(),
+          id: nextId(acct.invitations), email, name: String(data.name || '').trim() || null, username, token: newToken(),
           created_at: new Date().toISOString(), expires_at: new Date(Date.now() + 7 * 864e5).toISOString(), accepted_at: null,
         };
         acct.invitations.push(inv);

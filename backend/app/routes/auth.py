@@ -2,12 +2,13 @@ import threading
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from pydantic import BaseModel, Field
+from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from .. import ratelimit
 from ..database import get_db
 from ..deps import SESSION_COOKIE, SESSION_DAYS, get_current_user
-from ..models import ROLE_OWNER, Invitation, SessionToken, User
+from ..models import ROLE_OWNER, ROLE_TRAINER, Invitation, SessionToken, User
 from ..security import (
     hash_password,
     hash_token,
@@ -26,7 +27,8 @@ _setup_lock = threading.Lock()
 
 
 class LoginIn(BaseModel):
-    email: str = Field(..., min_length=1, max_length=160)
+    # Administrador: su correo. Entrenador: su usuario (Trainer + 3 dígitos de la cédula).
+    identifier: str = Field(..., min_length=1, max_length=160)
     password: str = Field(..., min_length=1, max_length=200)
 
 
@@ -51,7 +53,7 @@ def _client(request: Request) -> str:
 
 
 def _user_out(user: User) -> dict:
-    return {"id": user.id, "name": user.name, "email": user.email, "role": user.role}
+    return {"id": user.id, "name": user.name, "email": user.email, "username": user.username, "role": user.role}
 
 
 def _start_session(response: Response, request: Request, db: Session, user: User) -> None:
@@ -111,16 +113,19 @@ def setup_owner(payload: SetupIn, request: Request, response: Response, db: Sess
 
 @router.post("/login")
 def login(payload: LoginIn, request: Request, response: Response, db: Session = Depends(get_db)):
-    email = payload.email.strip().lower()
+    ident = payload.identifier.strip().lower()
     ratelimit.check(f"login-ip:{_client(request)}", 20, 60)
-    ratelimit.check(f"login-email:{email}", 5, 60)
-    user = db.query(User).filter(User.email == email).first()
+    ratelimit.check(f"login-id:{ident}", 5, 60)
+    if "@" in ident:  # el correo es solo para el administrador
+        user = db.query(User).filter(User.email == ident, User.role == ROLE_OWNER).first()
+    else:             # el usuario "TrainerNNN" es solo para entrenadores
+        user = db.query(User).filter(func.lower(User.username) == ident, User.role == ROLE_TRAINER).first()
     if user is None or not user.active:
-        verify_dummy(payload.password)  # mismo tiempo de respuesta exista o no el correo
-        raise HTTPException(status_code=401, detail="Correo o contraseña incorrectos")
+        verify_dummy(payload.password)  # mismo tiempo de respuesta exista o no la cuenta
+        raise HTTPException(status_code=401, detail="Usuario o contraseña incorrectos")
     if not verify_password(payload.password, user.password_hash):
-        raise HTTPException(status_code=401, detail="Correo o contraseña incorrectos")
-    ratelimit.reset(f"login-email:{email}")
+        raise HTTPException(status_code=401, detail="Usuario o contraseña incorrectos")
+    ratelimit.reset(f"login-id:{ident}")
     _start_session(response, request, db, user)
     return _user_out(user)
 
@@ -167,11 +172,16 @@ def accept_invite(payload: AcceptIn, request: Request, response: Response, db: S
     )
     if invite is None or invite.accepted_at is not None or invite.expires_at < utcnow():
         raise HTTPException(status_code=400, detail="La invitación no es válida o ya venció.")
+    if not invite.username:
+        raise HTTPException(status_code=400, detail="Esta invitación es antigua: pide una nueva al administrador.")
     if db.query(User).filter(User.email == invite.email).first():
         raise HTTPException(status_code=409, detail="Ya existe una cuenta con ese correo.")
+    if db.query(User).filter(func.lower(User.username) == invite.username.lower()).first():
+        raise HTTPException(status_code=409, detail="Ese usuario ya está en uso. Pide una nueva invitación.")
     user = User(
         name=payload.name.strip(),
         email=invite.email,
+        username=invite.username,
         password_hash=hash_password(payload.password),
         role=invite.role,
     )

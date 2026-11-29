@@ -53,7 +53,7 @@ def test_flow(client):
     assert client.post("/api/auth/verify", json={"password": OWNER["password"]}).status_code == 200
 
     # Invitar a un entrenador (el token solo se devuelve una vez)
-    r = client.post("/api/trainers/invitations", json={"email": "Trainer@Gym.co", "name": "Entrenador"})
+    r = client.post("/api/trainers/invitations", json={"email": "Trainer@Gym.co", "name": "Entrenador", "cedula": "646"})
     assert r.status_code == 201
     token = r.json()["token"]
     listing = client.get("/api/trainers").json()
@@ -63,15 +63,18 @@ def test_flow(client):
     assert client.post("/api/auth/logout").status_code == 200
     assert client.get("/api/auth/me").status_code == 401
 
+    # Cédula inválida y usuario ya reservado por otra invitación pendiente
+    assert client.post("/api/trainers/invitations", json={"email": "z@gym.co", "cedula": "12"}).status_code == 422
+    assert client.post("/api/trainers/invitations", json={"email": "z@gym.co", "cedula": "646"}).status_code == 409
     # El entrenador acepta la invitación (token inválido y de un solo uso)
     assert client.post("/api/auth/accept-invite", json={**TRAINER, "token": "x" * 20}).status_code == 400
     r = client.post("/api/auth/accept-invite", json={**TRAINER, "token": token})
-    assert r.status_code == 200 and r.json()["role"] == "trainer" and r.json()["email"] == "trainer@gym.co"
+    assert r.status_code == 200 and r.json()["role"] == "trainer" and r.json()["email"] == "trainer@gym.co" and r.json()["username"] == "Trainer646"
     client.post("/api/auth/logout")
     assert client.post("/api/auth/accept-invite", json={**TRAINER, "token": token}).status_code == 400
 
     # Permisos del entrenador: ve miembros y el equipo, pero no borra, no crea programas, no ve presupuestos ni administra
-    assert client.post("/api/auth/login", json={"email": "trainer@gym.co", "password": TRAINER["password"]}).status_code == 200
+    assert client.post("/api/auth/login", json={"identifier": "Trainer646", "password": TRAINER["password"]}).status_code == 200
     assert client.get("/api/members").status_code == 200
     assert client.get("/api/stats").status_code == 200
     created = client.post("/api/members", json={"name": "Socio Uno", "email": "socio@gym.co", "plan": ["Premium", "Yoga"]})
@@ -79,11 +82,15 @@ def test_flow(client):
     member_id = created.json()["id"]
     assert client.delete(f"/api/members/{member_id}").status_code == 403
     assert client.post("/api/programs", json={"name": "Nuevo"}).status_code == 403
+    # El entrenador solo entra con su usuario TrainerNNN: el correo ya no sirve para él
+    client.post("/api/auth/logout")
+    assert client.post("/api/auth/login", json={"identifier": "trainer@gym.co", "password": TRAINER["password"]}).status_code == 401
+    assert client.post("/api/auth/login", json={"identifier": "trainer646", "password": TRAINER["password"]}).status_code == 200  # sin distinguir mayúsculas
     # Equipo en solo lectura: ve la lista y los turnos, sin invitaciones, y no puede administrar
     team = client.get("/api/trainers")
     assert team.status_code == 200 and team.json()["invitations"] == [] and team.json()["trainers"]
     assert client.get("/api/trainers/schedule").status_code == 200
-    assert client.post("/api/trainers/invitations", json={"email": "otro@gym.co"}).status_code == 403
+    assert client.post("/api/trainers/invitations", json={"email": "otro@gym.co", "cedula": "123"}).status_code == 403
     assert client.put("/api/trainers/schedule", json={"shifts": []}).status_code == 403
     assert client.patch(f"/api/trainers/{team.json()['trainers'][0]['id']}", json={"specialties": ["yoga"]}).status_code == 403
     # El presupuesto de los programas no llega a los entrenadores
@@ -91,20 +98,20 @@ def test_flow(client):
     client.post("/api/auth/logout")
 
     # Login con contraseña incorrecta o correo inexistente: mismo mensaje
-    bad1 = client.post("/api/auth/login", json={"email": "trainer@gym.co", "password": "incorrecta"})
-    bad2 = client.post("/api/auth/login", json={"email": "nadie@gym.co", "password": "incorrecta"})
+    bad1 = client.post("/api/auth/login", json={"identifier": "Trainer646", "password": "incorrecta"})
+    bad2 = client.post("/api/auth/login", json={"identifier": "Trainer999", "password": "incorrecta"})
     assert bad1.status_code == bad2.status_code == 401 and bad1.json() == bad2.json()
 
     # El administrador puede borrar y desactivar al entrenador (se cierran sus sesiones)
-    client.post("/api/auth/login", json={"email": OWNER["email"], "password": OWNER["password"]})
+    client.post("/api/auth/login", json={"identifier": OWNER["email"], "password": OWNER["password"]})
     assert client.delete(f"/api/members/{member_id}").status_code == 204
     trainer_id = client.get("/api/trainers").json()["trainers"][0]["id"]
     assert client.patch(f"/api/trainers/{trainer_id}", json={"active": False}).status_code == 200
     client.post("/api/auth/logout")
-    assert client.post("/api/auth/login", json={"email": "trainer@gym.co", "password": TRAINER["password"]}).status_code == 401
+    assert client.post("/api/auth/login", json={"identifier": "Trainer646", "password": TRAINER["password"]}).status_code == 401
 
 
 def test_login_rate_limit(client):
     for _ in range(5):
-        assert client.post("/api/auth/login", json={"email": "x@gym.co", "password": "mala"}).status_code == 401
-    assert client.post("/api/auth/login", json={"email": "x@gym.co", "password": "mala"}).status_code == 429
+        assert client.post("/api/auth/login", json={"identifier": "x@gym.co", "password": "mala"}).status_code == 401
+    assert client.post("/api/auth/login", json={"identifier": "x@gym.co", "password": "mala"}).status_code == 429

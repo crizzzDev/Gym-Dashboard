@@ -1,4 +1,4 @@
-"""Carga 5 entrenadores de demostración con su horario semanal.
+"""Carga 8 entrenadores de demostración con su horario semanal.
 
 Uso (desde la carpeta backend):  python seed_demo.py --confirmar
 
@@ -12,7 +12,7 @@ import sys
 from app.database import Base, SessionLocal, engine
 from app.models import ROLE_TRAINER, Shift, TrainerProfile, User
 from app.security import hash_password
-from roster import DEMO_TRAINERS, build_roster
+from roster import DEMO_TRAINERS, DEMO_USERNAMES, build_roster
 
 
 def main() -> None:
@@ -28,10 +28,10 @@ def main() -> None:
             user = db.query(User).filter(User.email == email).first()
             if user is None:
                 password = secrets.token_urlsafe(9)
-                user = User(name=name, email=email, password_hash=hash_password(password), role=ROLE_TRAINER)
+                user = User(name=name, email=email, username=DEMO_USERNAMES[index], password_hash=hash_password(password), role=ROLE_TRAINER)
                 db.add(user)
                 db.flush()
-                created.append((email, password))
+                created.append((DEMO_USERNAMES[index], password))
             if db.get(TrainerProfile, user.id) is None:
                 db.add(TrainerProfile(user_id=user.id, specialties=",".join(specialties)))
             ids[index] = user.id
@@ -40,9 +40,9 @@ def main() -> None:
         db.commit()
     finally:
         db.close()
-    print("Listo: 5 entrenadores y su horario semanal.")
-    for email, password in created:
-        print(f"  {email}  contraseña: {password}")
+    print("Listo: 8 entrenadores y su horario semanal.")
+    for username, password in created:
+        print(f"  usuario: {username}  contraseña: {password}")
 
 
 if __name__ == "__main__":

@@ -201,16 +201,18 @@
             <div style="font-size:14px;font-weight:700;color:var(--gray-800);">Planes & Programas</div>
             <div style="font-size:12px;color:var(--gray-400);margin-top:2px;">✓ <strong>12 activos</strong> este mes</div>
           </div>
-          <button class="icon-btn" aria-label="Opciones">
-            <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><circle cx="12" cy="5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="12" cy="19" r="1"/></svg>
-          </button>
+          <div class="period-toggle" role="tablist" aria-label="Ver planes o programas">
+            <button class="period-btn active" id="dashTabPrograms" role="tab" aria-selected="true" onclick="setDashPanel('programs',this)">Programas</button>
+            <button class="period-btn" id="dashTabPlans" role="tab" aria-selected="false" onclick="setDashPanel('plans',this)">Planes</button>
+          </div>
         </div>
-        <div style="overflow-x:auto;">
+        <div id="dashProgramsView" style="overflow-x:auto;">
           <table class="data-table">
-            <thead><tr><th>Programa</th><th>Entrenadores</th><th data-roles="owner" hidden>Presupuesto</th><th>Avance</th></tr></thead>
+            <thead><tr><th>Programa</th><th>Instructores y horarios</th><th data-roles="owner" hidden>Presupuesto</th></tr></thead>
             <tbody id="projects-table-body"></tbody>
           </table>
         </div>
+        <div id="dashPlansView" hidden style="overflow-x:auto;"></div>
       </div>
 
       <div class="card">
@@ -370,7 +372,7 @@
       <div class="card-header-gradient"><h3>Invitaciones pendientes</h3></div>
       <div style="overflow-x:auto;">
         <table class="data-table">
-          <thead><tr><th>Correo</th><th>Vence</th><th></th></tr></thead>
+          <thead><tr><th>Entrenador</th><th>Usuario</th><th>Vence</th><th></th></tr></thead>
           <tbody id="invites-table-body"></tbody>
         </table>
       </div>
@@ -391,7 +393,7 @@
           <div class="auth-title">Bienvenido 💪</div>
           <div class="auth-subtitle">Ingresa tus credenciales para acceder al panel.</div>
           <form id="loginForm" novalidate>
-            <div class="form-group"><label class="form-label" for="loginEmail">Correo electrónico</label><input class="form-input" type="email" id="loginEmail" placeholder="correo@gymanalytics.co" maxlength="160" autocomplete="username" required/></div>
+            <div class="form-group"><label class="form-label" for="loginEmail">Correo o usuario</label><input class="form-input" type="text" id="loginEmail" placeholder="Correo (administrador) · Trainer646 (entrenador)" maxlength="160" autocomplete="username" autocapitalize="none" spellcheck="false" required/></div>
             <div class="form-group"><label class="form-label" for="loginPassword">Contraseña</label><input class="form-input" type="password" id="loginPassword" placeholder="••••••••" maxlength="200" autocomplete="current-password" required/></div>
             <p class="modal-hint" id="loginHint" hidden></p>
             <button class="btn-primary" type="submit" id="loginSubmit" style="margin-top:12px;">Iniciar Sesión</button>
@@ -560,6 +562,7 @@
     <form id="inviteTrainerForm" novalidate>
       <p class="modal-text" style="text-align:left;margin:-6px 0 16px;">Crearemos un enlace de un solo uso para que la persona cree su cuenta de entrenador.</p>
       <div class="form-group"><label class="form-label" for="invEmail">Correo del entrenador</label><input class="form-input" type="email" id="invEmail" maxlength="160" required/></div>
+      <div class="form-group"><label class="form-label" for="invCedula">Últimos 3 dígitos de la cédula</label><input class="form-input" type="text" id="invCedula" inputmode="numeric" pattern="[0-9]{3}" maxlength="3" placeholder="646" autocomplete="off" required/><p class="modal-hint" style="margin:6px 0 0;">Su usuario para entrar será: <strong id="invUserPreview">Trainer___</strong></p></div>
       <div class="form-group"><label class="form-label" for="invName">Nombre (opcional)</label><input class="form-input" type="text" id="invName" maxlength="120"/></div>
       <div class="form-feedback" id="invFeedback" role="alert"></div>
       <div class="modal-actions">
@@ -569,7 +572,7 @@
       </div>
     </form>
     <div id="inviteResult" hidden>
-      <p class="modal-text" style="text-align:left;margin:-6px 0 16px;">Comparte este enlace con <strong id="invTarget"></strong> (por WhatsApp o correo). Vence en 7 días y <strong>solo se muestra ahora</strong>: si lo pierdes, crea otra invitación.</p>
+      <p class="modal-text" style="text-align:left;margin:-6px 0 16px;">Su usuario de acceso será <strong id="invUser"></strong>. Comparte este enlace con <strong id="invTarget"></strong> (por WhatsApp o correo). Vence en 7 días y <strong>solo se muestra ahora</strong>: si lo pierdes, crea otra invitación.</p>
       <label class="form-label" for="invLink">Enlace de invitación</label>
       <div class="copy-row"><input class="form-input" id="invLink" readonly/><button type="button" class="btn-dark" id="invCopyLink">Copiar</button></div>
       <label class="form-label" for="invCode" style="margin-top:14px;">Código (por si prefiere escribirlo)</label>

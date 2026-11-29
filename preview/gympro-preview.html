@@ -501,6 +501,25 @@ body.theme-dark .sch-select.gap{background-color:rgba(239,68,68,.16);}
 ::view-transition-old(root),::view-transition-new(root){animation-duration:.32s;animation-timing-function:cubic-bezier(.4,0,.2,1);}
 @media (prefers-reduced-motion: reduce){::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none !important;}}
 
+/* ── Dashboard: Programas (instructores y horarios) y Planes ── */
+.inst-row{display:flex;align-items:flex-start;gap:10px;padding:4px 0;}
+.inst-row + .inst-row{border-top:1px dashed var(--gray-200);margin-top:4px;padding-top:8px;}
+.inst-av{width:28px;height:28px;border-radius:7px;display:grid;place-items:center;font-size:10px;font-weight:700;color:#fff;flex-shrink:0;}
+.inst-name{font-size:13px;font-weight:600;color:var(--gray-800);}
+.inst-slots{font-size:11.5px;color:var(--gray-500);margin-top:2px;display:flex;flex-wrap:wrap;align-items:center;gap:6px;}
+.inst-b{display:inline-block;padding:1px 8px;border-radius:99px;color:#fff;font-size:10px;font-weight:700;letter-spacing:.2px;}
+.inst-b.am{background:#d97706;}
+.inst-b.pm{background:#0891b2;}
+.plan-table th,.plan-table td{text-align:center;}
+.plan-table th:first-child,.plan-table td:first-child{text-align:left;}
+.plan-head{font-size:13px;font-weight:800;color:var(--gray-800);letter-spacing:.3px;}
+.plan-count{font-size:11px;color:var(--gray-400);font-weight:600;margin-top:2px;}
+.plan-yes{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#059669;color:#fff;font-size:12px;font-weight:800;}
+.plan-no{color:var(--gray-400);font-weight:700;}
+.plan-text{font-size:12.5px;font-weight:600;color:var(--gray-700);}
+.plan-table .plan-premium{background:rgba(233,69,96,.07);}
+.plan-table thead .plan-premium .plan-head{color:#e94560;}
+
 /* ── Solo vista previa ── */
 :root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);}
 html{scroll-padding-top:env(safe-area-inset-top,0px);}
@@ -704,16 +723,18 @@ html{scroll-padding-top:env(safe-area-inset-top,0px);}
             <div style="font-size:14px;font-weight:700;color:var(--gray-800);">Planes & Programas</div>
             <div style="font-size:12px;color:var(--gray-400);margin-top:2px;">✓ <strong>12 activos</strong> este mes</div>
           </div>
-          <button class="icon-btn" aria-label="Opciones">
-            <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><circle cx="12" cy="5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="12" cy="19" r="1"/></svg>
-          </button>
+          <div class="period-toggle" role="tablist" aria-label="Ver planes o programas">
+            <button class="period-btn active" id="dashTabPrograms" role="tab" aria-selected="true" onclick="setDashPanel('programs',this)">Programas</button>
+            <button class="period-btn" id="dashTabPlans" role="tab" aria-selected="false" onclick="setDashPanel('plans',this)">Planes</button>
+          </div>
         </div>
-        <div style="overflow-x:auto;">
+        <div id="dashProgramsView" style="overflow-x:auto;">
           <table class="data-table">
-            <thead><tr><th>Programa</th><th>Entrenadores</th><th data-roles="owner" hidden>Presupuesto</th><th>Avance</th></tr></thead>
+            <thead><tr><th>Programa</th><th>Instructores y horarios</th><th data-roles="owner" hidden>Presupuesto</th></tr></thead>
             <tbody id="projects-table-body"></tbody>
           </table>
         </div>
+        <div id="dashPlansView" hidden style="overflow-x:auto;"></div>
       </div>
 
       <div class="card">
@@ -873,7 +894,7 @@ html{scroll-padding-top:env(safe-area-inset-top,0px);}
       <div class="card-header-gradient"><h3>Invitaciones pendientes</h3></div>
       <div style="overflow-x:auto;">
         <table class="data-table">
-          <thead><tr><th>Correo</th><th>Vence</th><th></th></tr></thead>
+          <thead><tr><th>Entrenador</th><th>Usuario</th><th>Vence</th><th></th></tr></thead>
           <tbody id="invites-table-body"></tbody>
         </table>
       </div>
@@ -894,7 +915,7 @@ html{scroll-padding-top:env(safe-area-inset-top,0px);}
           <div class="auth-title">Bienvenido 💪</div>
           <div class="auth-subtitle">Ingresa tus credenciales para acceder al panel.</div>
           <form id="loginForm" novalidate>
-            <div class="form-group"><label class="form-label" for="loginEmail">Correo electrónico</label><input class="form-input" type="email" id="loginEmail" placeholder="correo@gymanalytics.co" maxlength="160" autocomplete="username" required/></div>
+            <div class="form-group"><label class="form-label" for="loginEmail">Correo o usuario</label><input class="form-input" type="text" id="loginEmail" placeholder="Correo (administrador) · Trainer646 (entrenador)" maxlength="160" autocomplete="username" autocapitalize="none" spellcheck="false" required/></div>
             <div class="form-group"><label class="form-label" for="loginPassword">Contraseña</label><input class="form-input" type="password" id="loginPassword" placeholder="••••••••" maxlength="200" autocomplete="current-password" required/></div>
             <p class="modal-hint" id="loginHint" hidden></p>
             <button class="btn-primary" type="submit" id="loginSubmit" style="margin-top:12px;">Iniciar Sesión</button>
@@ -1063,6 +1084,7 @@ html{scroll-padding-top:env(safe-area-inset-top,0px);}
     <form id="inviteTrainerForm" novalidate>
       <p class="modal-text" style="text-align:left;margin:-6px 0 16px;">Crearemos un enlace de un solo uso para que la persona cree su cuenta de entrenador.</p>
       <div class="form-group"><label class="form-label" for="invEmail">Correo del entrenador</label><input class="form-input" type="email" id="invEmail" maxlength="160" required/></div>
+      <div class="form-group"><label class="form-label" for="invCedula">Últimos 3 dígitos de la cédula</label><input class="form-input" type="text" id="invCedula" inputmode="numeric" pattern="[0-9]{3}" maxlength="3" placeholder="646" autocomplete="off" required/><p class="modal-hint" style="margin:6px 0 0;">Su usuario para entrar será: <strong id="invUserPreview">Trainer___</strong></p></div>
       <div class="form-group"><label class="form-label" for="invName">Nombre (opcional)</label><input class="form-input" type="text" id="invName" maxlength="120"/></div>
       <div class="form-feedback" id="invFeedback" role="alert"></div>
       <div class="modal-actions">
@@ -1072,7 +1094,7 @@ html{scroll-padding-top:env(safe-area-inset-top,0px);}
       </div>
     </form>
     <div id="inviteResult" hidden>
-      <p class="modal-text" style="text-align:left;margin:-6px 0 16px;">Comparte este enlace con <strong id="invTarget"></strong> (por WhatsApp o correo). Vence en 7 días y <strong>solo se muestra ahora</strong>: si lo pierdes, crea otra invitación.</p>
+      <p class="modal-text" style="text-align:left;margin:-6px 0 16px;">Su usuario de acceso será <strong id="invUser"></strong>. Comparte este enlace con <strong id="invTarget"></strong> (por WhatsApp o correo). Vence en 7 días y <strong>solo se muestra ahora</strong>: si lo pierdes, crea otra invitación.</p>
       <label class="form-label" for="invLink">Enlace de invitación</label>
       <div class="copy-row"><input class="form-input" id="invLink" readonly/><button type="button" class="btn-dark" id="invCopyLink">Copiar</button></div>
       <label class="form-label" for="invCode" style="margin-top:14px;">Código (por si prefiere escribirlo)</label>
@@ -1169,7 +1191,7 @@ html{scroll-padding-top:env(safe-area-inset-top,0px);}
   const fail = (msg) => new Promise((_, reject) => setTimeout(() => reject(new Error(msg)), 60));
 
   // ── Cuentas: usuarios, invitaciones y sesión (en el sistema real viven en el servidor) ──
-  const ACCT_KEY = 'gympro-preview-accounts-v4';
+  const ACCT_KEY = 'gympro-preview-accounts-v5';
   const DEMO_TRAINERS = [
     ['Andrés Ruiz', 'andres@gymanalytics.co', ['pesas']],
     ['Valentina Mora', 'valentina@gymanalytics.co', ['pesas']],
@@ -1180,13 +1202,14 @@ html{scroll-padding-top:env(safe-area-inset-top,0px);}
     ['Mateo Rojas', 'mateo@gymanalytics.co', ['crossfit']],
     ['Laura Gómez', 'laura@gymanalytics.co', ['funcional', 'zumba']],
   ];
+  const DEMO_USERNAMES = ['Trainer214', 'Trainer387', 'Trainer520', 'Trainer646', 'Trainer733', 'Trainer158', 'Trainer902', 'Trainer471'];
   const DEMO_SHIFTS = [{"user_id":4,"weekday":0,"block":"am","post":"crossfit"},{"user_id":2,"weekday":0,"block":"am","post":"pesas"},{"user_id":6,"weekday":0,"block":"am","post":"cardio"},{"user_id":8,"weekday":0,"block":"pm","post":"crossfit"},{"user_id":3,"weekday":0,"block":"pm","post":"pesas"},{"user_id":5,"weekday":0,"block":"pm","post":"yoga"},{"user_id":4,"weekday":1,"block":"am","post":"crossfit"},{"user_id":7,"weekday":1,"block":"am","post":"pesas"},{"user_id":9,"weekday":1,"block":"am","post":"zumba"},{"user_id":8,"weekday":1,"block":"pm","post":"crossfit"},{"user_id":2,"weekday":1,"block":"pm","post":"pesas"},{"user_id":6,"weekday":1,"block":"pm","post":"cardio"},{"user_id":4,"weekday":2,"block":"am","post":"crossfit"},{"user_id":3,"weekday":2,"block":"am","post":"pesas"},{"user_id":5,"weekday":2,"block":"am","post":"pilates"},{"user_id":8,"weekday":2,"block":"pm","post":"crossfit"},{"user_id":7,"weekday":2,"block":"pm","post":"pesas"},{"user_id":9,"weekday":2,"block":"pm","post":"zumba"},{"user_id":4,"weekday":3,"block":"am","post":"crossfit"},{"user_id":3,"weekday":3,"block":"am","post":"pesas"},{"user_id":5,"weekday":3,"block":"am","post":"yoga"},{"user_id":8,"weekday":3,"block":"pm","post":"crossfit"},{"user_id":2,"weekday":3,"block":"pm","post":"pesas"},{"user_id":6,"weekday":3,"block":"pm","post":"cardio"},{"user_id":4,"weekday":4,"block":"am","post":"crossfit"},{"user_id":7,"weekday":4,"block":"am","post":"pesas"},{"user_id":9,"weekday":4,"block":"am","post":"funcional"},{"user_id":8,"weekday":4,"block":"pm","post":"crossfit"},{"user_id":3,"weekday":4,"block":"pm","post":"pesas"},{"user_id":5,"weekday":4,"block":"pm","post":"yoga"},{"user_id":4,"weekday":5,"block":"am","post":"crossfit"},{"user_id":7,"weekday":5,"block":"am","post":"pesas"},{"user_id":9,"weekday":5,"block":"am","post":"zumba"},{"user_id":8,"weekday":5,"block":"pm","post":"crossfit"},{"user_id":2,"weekday":5,"block":"pm","post":"pesas"},{"user_id":6,"weekday":5,"block":"pm","post":"cardio"}];
   const ACCT_SEED = {
     session: null,
     users: [
       { id: 1, name: 'Cristian Montoya', email: 'admin@gymanalytics.co', password: 'gympro123', role: 'owner', active: true, created_at: new Date().toISOString() },
       ...DEMO_TRAINERS.map(([name, email, specialties], i) => ({
-        id: i + 2, name, email, password: 'entrena123', role: 'trainer', active: true, specialties,
+        id: i + 2, name, email, username: DEMO_USERNAMES[i], password: 'entrena123', role: 'trainer', active: true, specialties,
         created_at: new Date(Date.now() - (75 - i * 9) * 864e5).toISOString(),
       })),
     ],
@@ -1201,7 +1224,7 @@ html{scroll-padding-top:env(safe-area-inset-top,0px);}
   if (!acct.shifts) acct.shifts = [];
   function saveAcct() { try { localStorage.setItem(ACCT_KEY, JSON.stringify(acct)); } catch (_) { /* ignorar */ } }
   const currentAcct = () => acct.users.find((u) => u.id === acct.session && u.active) || null;
-  const userOut = (u) => ({ id: u.id, name: u.name, email: u.email, role: u.role });
+  const userOut = (u) => ({ id: u.id, name: u.name, email: u.email, username: u.username || null, role: u.role });
   const unauthorized = () => { window.dispatchEvent(new Event('gympro:unauthorized')); return fail('Inicia sesión para continuar'); };
   const forbidden = () => fail('No tienes permiso para esta acción');
   // Igual que el servidor: sin sesión 401; con sesión pero sin el rol, 403.
@@ -1216,8 +1239,8 @@ html{scroll-padding-top:env(safe-area-inset-top,0px);}
   const pwProblem = (p) => (String(p || '').length < 8 ? 'La contraseña debe tener al menos 8 caracteres.' : null);
   const newToken = () => Array.from(crypto.getRandomValues(new Uint8Array(24)), (b) => b.toString(16).padStart(2, '0')).join('');
   const startSession = (u) => { acct.session = u.id; saveAcct(); return reply(userOut(u)); };
-  const trainerOut = (u) => ({ id: u.id, name: u.name, email: u.email, active: u.active, created_at: u.created_at, specialties: u.specialties || [] });
-  const inviteOut = (i) => ({ id: i.id, email: i.email, name: i.name, created_at: i.created_at, expires_at: i.expires_at, expired: new Date(i.expires_at) < new Date() });
+  const trainerOut = (u) => ({ id: u.id, name: u.name, email: u.email, username: u.username || null, active: u.active, created_at: u.created_at, specialties: u.specialties || [] });
+  const inviteOut = (i) => ({ id: i.id, email: i.email, name: i.name, username: i.username || null, created_at: i.created_at, expires_at: i.expires_at, expired: new Date(i.expires_at) < new Date() });
 
   window.api = {
     members: {
@@ -1311,12 +1334,16 @@ html{scroll-padding-top:env(safe-area-inset-top,0px);}
     },
     auth: {
       // Solo vista previa: pista que se muestra en el login.
-      hint: 'Vista previa · administrador: admin@gymanalytics.co / gympro123 · entrenador: andres@gymanalytics.co / entrena123',
+      hint: 'Vista previa · administrador: admin@gymanalytics.co / gympro123 · entrenador: Trainer646 / entrena123',
       status: () => reply({ needs_setup: acct.users.length === 0 }),
       me: () => { const u = currentAcct(); return u ? reply(userOut(u)) : fail('Inicia sesión para continuar'); },
-      login: (email, password) => {
-        const u = acct.users.find((x) => x.email === String(email).trim().toLowerCase());
-        if (!u || !u.active || u.password !== password) return fail('Correo o contraseña incorrectos');
+      login: (identifier, password) => {
+        const id = String(identifier).trim().toLowerCase();
+        // El correo es solo del administrador; el usuario TrainerNNN, solo de entrenadores.
+        const u = id.includes('@')
+          ? acct.users.find((x) => x.role === 'owner' && x.email === id)
+          : acct.users.find((x) => x.role === 'trainer' && String(x.username || '').toLowerCase() === id);
+        if (!u || !u.active || u.password !== password) return fail('Usuario o contraseña incorrectos');
         return startSession(u);
       },
       logout: () => { acct.session = null; saveAcct(); return reply({ ok: true }); },
@@ -1336,10 +1363,12 @@ html{scroll-padding-top:env(safe-area-inset-top,0px);}
         if (problem) return fail(problem);
         const inv = acct.invitations.find((i) => i.token === String(data.token || '').trim());
         if (!inv || inv.accepted_at || new Date(inv.expires_at) < new Date()) return fail('La invitación no es válida o ya venció.');
+        if (!inv.username) return fail('Esta invitación es antigua: pide una nueva al administrador.');
         if (acct.users.some((x) => x.email === inv.email)) return fail('Ya existe una cuenta con ese correo.');
+        if (acct.users.some((x) => String(x.username || '').toLowerCase() === inv.username.toLowerCase())) return fail('Ese usuario ya está en uso. Pide una nueva invitación.');
         const name = String(data.name || '').trim();
         if (!name) return fail(INVALID);
-        const u = { id: nextId(acct.users), name, email: inv.email, password: data.password, role: 'trainer', active: true, created_at: new Date().toISOString() };
+        const u = { id: nextId(acct.users), name, email: inv.email, username: inv.username, password: data.password, role: 'trainer', active: true, created_at: new Date().toISOString() };
         acct.users.push(u);
         inv.accepted_at = new Date().toISOString();
         return startSession(u);
@@ -1378,10 +1407,14 @@ html{scroll-padding-top:env(safe-area-inset-top,0px);}
       invite: (data) => {
         const email = String(data.email || '').trim().toLowerCase();
         if (!EMAIL_RE.test(email) || email.length > 160) return fail(INVALID);
+        if (!/^\d{3}$/.test(String(data.cedula || ''))) return fail(INVALID);
+        const username = 'Trainer' + data.cedula;
         if (acct.users.some((u) => u.email === email)) return fail('Ya existe una cuenta con ese correo.');
+        if (acct.users.some((u) => String(u.username || '').toLowerCase() === username.toLowerCase())) return fail(`Ya existe el usuario ${username}. Usa otros tres dígitos de la cédula.`);
         acct.invitations = acct.invitations.filter((i) => !(i.email === email && !i.accepted_at)); // la nueva reemplaza a la anterior
+        if (acct.invitations.some((i) => !i.accepted_at && String(i.username || '').toLowerCase() === username.toLowerCase())) return fail(`Ya hay una invitación pendiente para ${username}. Usa otros tres dígitos de la cédula.`);
         const inv = {
-          id: nextId(acct.invitations), email, name: String(data.name || '').trim() || null, token: newToken(),
+          id: nextId(acct.invitations), email, name: String(data.name || '').trim() || null, username, token: newToken(),
           created_at: new Date().toISOString(), expires_at: new Date(Date.now() + 7 * 864e5).toISOString(), accepted_at: null,
         };
         acct.invitations.push(inv);
@@ -1642,6 +1675,7 @@ function initCharts() {
 
 // ── RENDER TABLES ─────────────────────────────────────────────
 function renderProgramsTable(tbodyId) {
+  if (tbodyId === 'projects-table-body') return renderDashPrograms();   // el dashboard muestra instructores y horarios
   const tbody = document.getElementById(tbodyId);
   if (!tbody) return;
   tbody.innerHTML = programsData.map(p => `
@@ -1657,6 +1691,94 @@ function renderProgramsTable(tbodyId) {
         <div class="progress-bar"><div class="progress-bar-fill${p.completion===100?' done':''}" style="width:${Number(p.completion) || 0}%"></div></div>
       </div></td>
     </tr>`).join('');
+}
+
+// ── Dashboard: Programas (instructores con horarios) y Planes (Básico vs Premium) ──
+const DAY_SHORT = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
+// Cada programa se enlaza con el área de los turnos por su nombre; sin área, se muestra "sin instructor".
+const PROGRAM_AREA = [['crossfit', 'crossfit'], ['yoga', 'yoga'], ['spinning', 'spinning'], ['pilates', 'pilates'], ['boxeo', 'funcional'], ['funcional', 'funcional'], ['zumba', 'zumba'], ['cardio', 'cardio'], ['pesas', 'pesas']];
+const areaOfProgram = (name) => { const n = String(name || '').toLowerCase(); const hit = PROGRAM_AREA.find(([k]) => n.includes(k)); return hit ? hit[1] : null; };
+
+function instructorsOf(area) {
+  if (!area) return [];
+  const by = new Map();
+  scheduleShifts.filter(x => x.post === area).forEach(x => {
+    if (!by.has(x.user_id)) by.set(x.user_id, { am: [], pm: [] });
+    by.get(x.user_id)[x.block].push(x.weekday);
+  });
+  return [...by.entries()]
+    .map(([id, slots]) => ({ trainer: trainersData.trainers.find(t => t.id === id), slots }))
+    .filter(x => x.trainer)
+    .sort((a, b) => a.trainer.name.localeCompare(b.trainer.name, 'es'));
+}
+
+function renderDashPrograms() {
+  const tbody = document.getElementById('projects-table-body');
+  if (!tbody) return;
+  const cols = isOwner() ? 3 : 2;
+  if (!programsData.length) { tbody.innerHTML = `<tr class="empty-row"><td colspan="${cols}">Aún no hay programas.</td></tr>`; return; }
+  tbody.innerHTML = programsData.map(p => {
+    const list = instructorsOf(areaOfProgram(p.name));
+    const inst = list.length ? list.map(({ trainer: t, slots }) => `
+      <div class="inst-row">
+        <div class="inst-av" style="background:${safeColor(memberColors[Number(t.id) % memberColors.length])}">${esc(initialsOf(t.name))}</div>
+        <div class="inst-info">
+          <div class="inst-name">${esc(t.name)}</div>
+          ${['am', 'pm'].filter(b => slots[b].length).map(b => `<div class="inst-slots"><span class="inst-b ${b}">${BLOCK_INFO[b].label} ${BLOCK_INFO[b].hours.replace(/:00/g, '')}</span>${[...slots[b]].sort((x, y) => x - y).map(d => DAY_SHORT[d]).join(' · ')}</div>`).join('')}
+        </div>
+      </div>`).join('') : `<span class="author-email">Sin instructor asignado</span>`;
+    return `
+    <tr>
+      <td><div class="tbl-company">
+        <div style="width:30px;height:30px;border-radius:6px;background:${safeColor(p.color)};display:grid;place-items:center;font-size:11px;font-weight:700;color:white;">${esc(p.logo)}</div>
+        ${esc(p.name)}
+      </div></td>
+      <td>${inst}</td>
+      ${isOwner() ? `<td>${esc(p.budget)}</td>` : ''}
+    </tr>`;
+  }).join('');
+}
+
+// Contenido de ejemplo de cada plan: ✓ / texto / false (no incluido). Se puede ajustar aquí.
+const PLAN_FEATURES = [
+  ['Sala de pesas y cardio', true, true],
+  ['Clases grupales', '2 por semana', 'Ilimitadas'],
+  ['CrossFit y Spinning', false, true],
+  ['Pilates, Yoga, Zumba y Funcional', false, true],
+  ['Evaluación física', 'Trimestral', 'Mensual'],
+  ['Entrenador asignado', false, true],
+  ['Pase de invitado', false, '2 al mes'],
+  ['Locker personal', false, true],
+];
+
+function renderDashPlans() {
+  const box = document.getElementById('dashPlansView');
+  if (!box) return;
+  const count = (tier) => membersData.filter(m => (m.plan || [])[0] === tier).length;
+  const cell = (v) => v === true ? '<span class="plan-yes" aria-label="Incluido">✓</span>'
+    : v === false ? '<span class="plan-no" aria-label="No incluido">—</span>' : `<span class="plan-text">${esc(v)}</span>`;
+  box.innerHTML = `
+    <table class="data-table plan-table">
+      <thead><tr>
+        <th>Característica</th>
+        <th><div class="plan-head">Básico</div><div class="plan-count">${count('Básico')} miembros</div></th>
+        <th class="plan-premium"><div class="plan-head">Premium</div><div class="plan-count">${count('Premium')} miembros</div></th>
+      </tr></thead>
+      <tbody>${PLAN_FEATURES.map(([label, basic, premium]) => `
+        <tr><td>${esc(label)}</td><td>${cell(basic)}</td><td class="plan-premium">${cell(premium)}</td></tr>`).join('')}
+      </tbody>
+    </table>`;
+}
+
+function setDashPanel(which, btn) {
+  btn.closest('.period-toggle').querySelectorAll('.period-btn').forEach(b => {
+    const on = b === btn;
+    b.classList.toggle('active', on);
+    b.setAttribute('aria-selected', String(on));
+  });
+  document.getElementById('dashProgramsView').hidden = which !== 'programs';
+  document.getElementById('dashPlansView').hidden = which !== 'plans';
+  if (which === 'plans') renderDashPlans();
 }
 
 function renderMembersTable(list = membersData) {
@@ -1757,6 +1879,7 @@ function filteredMembers() {
 // Re-pinta la tabla respetando el texto del buscador (útil tras editar/eliminar).
 function refreshMembersView() {
   renderMembersTable(filteredMembers());
+  renderDashPlans();
 }
 
 function attachSearch() {
@@ -1995,7 +2118,7 @@ async function enterApp() {
   document.body.classList.remove('is-guest');
   applyRole();
   loadProfile();
-  await Promise.all([loadPrograms(), loadMembers()]);
+  await Promise.all([loadPrograms(), loadMembers(), loadTrainers()]);
   navigate('home', document.querySelector('.sidebar-nav .nav-item'));
   document.body.classList.remove('booting');
 }
@@ -2073,9 +2196,9 @@ function attachAuthForms() {
   const val = (id) => document.getElementById(id).value;
 
   wireAuthForm('loginForm', 'loginFeedback', 'loginSubmit', 'Entrando…', async () => {
-    const email = val('loginEmail').trim(), password = val('loginPassword');
-    if (!email || !password) return 'Ingresa tu correo y tu contraseña.';
-    currentUser = await api.auth.login(email, password);
+    const ident = val('loginEmail').trim(), password = val('loginPassword');
+    if (!ident || !password) return 'Ingresa tu usuario (o correo) y tu contraseña.';
+    currentUser = await api.auth.login(ident, password);
     document.getElementById('loginForm').reset();
     await enterApp();
     return null;
@@ -2160,7 +2283,7 @@ function renderTrainers() {
     <tr>
       <td><div class="author-cell">
         <div style="width:36px;height:36px;border-radius:8px;background:${safeColor(memberColors[Number(t.id) % memberColors.length])};display:grid;place-items:center;font-size:13px;font-weight:700;color:white;flex-shrink:0;">${esc(initialsOf(t.name))}</div>
-        <div><div class="author-name">${esc(t.name)}</div><div class="author-email">${esc(t.email)}</div></div>
+        <div><div class="author-name">${esc(t.name)}</div><div class="author-email">${esc(t.username || t.email)}</div></div>
       </div></td>
       <td><div class="spec-cell">${sp || '<span class="author-email">Sin definir</span>'}${isOwner() ? ` <button type="button" class="link-btn" data-spec-edit="${Number(t.id)}">Editar</button>` : ''}</div></td>
       <td>${t.active ? `<div class="wk-strip">${weekStrip(t.id)}</div><div class="author-email">${hours} h / semana</div>` : '<span class="author-email">—</span>'}</td>
@@ -2171,14 +2294,16 @@ function renderTrainers() {
     : `<tr class="empty-row"><td colspan="5">${isOwner() ? 'Aún no tienes entrenadores. Invita al primero con el botón de arriba.' : 'Todavía no hay entrenadores en el equipo.'}</td></tr>`;
 
   renderSchedule();
+  renderDashPrograms();   // el dashboard muestra los instructores y sus horarios
 
   ib.innerHTML = trainersData.invitations.length ? trainersData.invitations.map(i => `
     <tr>
-      <td><div class="author-name">${esc(i.email)}</div>${i.name ? `<div class="author-email">${esc(i.name)}</div>` : ''}</td>
+      <td><div class="author-name">${esc(i.name || i.email)}</div>${i.name ? `<div class="author-email">${esc(i.email)}</div>` : ''}</td>
+      <td><span class="chip spec">${esc(i.username || '—')}</span></td>
       <td>${i.expired ? '<span class="chip inactive">VENCIDA</span>' : esc(fmtDate(i.expires_at))}</td>
       <td class="tbl-actions"><button type="button" class="link-btn danger" data-invite-revoke="${Number(i.id)}">Revocar</button></td>
     </tr>`).join('')
-    : `<tr class="empty-row"><td colspan="3">No hay invitaciones pendientes.</td></tr>`;
+    : `<tr class="empty-row"><td colspan="4">No hay invitaciones pendientes.</td></tr>`;
 }
 
 const CLASS_AREAS = ['pilates', 'yoga', 'cardio', 'spinning', 'funcional', 'zumba'];
@@ -2362,6 +2487,7 @@ function attachTrainers() {
 
   document.getElementById('inviteTrainerBtn').addEventListener('click', () => {
     form.reset();
+    document.getElementById('invUserPreview').textContent = 'Trainer___';
     setFeedback(invFb, '', ''); setFeedback(copyFb, '', '');
     form.hidden = false; result.hidden = true;
     document.getElementById('inviteModalTitle').textContent = 'Invitar entrenador';
@@ -2369,19 +2495,28 @@ function attachTrainers() {
     document.getElementById('invEmail').focus();
   });
 
+  const cedulaInput = document.getElementById('invCedula');
+  cedulaInput.addEventListener('input', () => {
+    cedulaInput.value = cedulaInput.value.replace(/\D/g, '').slice(0, 3);   // solo 3 dígitos
+    document.getElementById('invUserPreview').textContent = 'Trainer' + (cedulaInput.value.padEnd(3, '_'));
+  });
+
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
+    const cedula = cedulaInput.value.trim();
     const email = document.getElementById('invEmail').value.trim();
     const name = document.getElementById('invName').value.trim();
     if (!email) { setFeedback(invFb, 'err', 'Escribe el correo del entrenador.'); return; }
+    if (!/^\d{3}$/.test(cedula)) { setFeedback(invFb, 'err', 'Escribe los últimos 3 dígitos de la cédula.'); return; }
     const btn = document.getElementById('invSubmit');
     setBusy(btn, true, 'Creando…');
     try {
-      const inv = await api.trainers.invite({ email, name: name || null });
+      const inv = await api.trainers.invite({ email, name: name || null, cedula });
       const url = new URL(location.href);
       url.search = ''; url.hash = '';
       url.searchParams.set('invite', inv.token);
       document.getElementById('invTarget').textContent = inv.name || inv.email;
+      document.getElementById('invUser').textContent = inv.username;
       document.getElementById('invLink').value = url.toString();
       document.getElementById('invCode').value = inv.token;
       form.hidden = true; result.hidden = false;

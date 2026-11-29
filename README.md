@@ -77,6 +77,8 @@ navegador), para abrirlo con doble clic. Vuelve a ejecutarlo cada vez que edites
 
 El **primer uso** del sistema crea la cuenta del administrador (la pestaña *Registrarse* pide nombre, correo y contraseña). A partir de ahí el registro público se cierra: los entrenadores entran solo con una **invitación** del administrador (enlace o código de un solo uso que vence a los 7 días). Los miembros del gimnasio no tienen cuenta todavía (segunda parte del proyecto).
 
+**Cómo entra cada uno:** el administrador, con su **correo**; los entrenadores, con su **usuario `Trainer` + 3 últimos dígitos de la cédula** (por ejemplo `Trainer646`) y su contraseña. Al invitar, el administrador escribe esos 3 dígitos; si el usuario ya existe o está reservado por otra invitación, el sistema pide otros dígitos. El correo del entrenador queda como dato de contacto y ya no sirve para iniciar sesión. Si tu base de datos ya existía, al arrancar se agrega sola la columna `username`.
+
 📘 **Documentación interactiva**: http://127.0.0.1:8000/docs (Swagger UI generado automáticamente).
 
 ## Variables de entorno
