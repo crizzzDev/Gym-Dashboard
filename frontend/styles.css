@@ -487,3 +487,7 @@ body.theme-dark .sch-select.gap{background-color:rgba(239,68,68,.16);}
   body.role-trainer .stat-cards{grid-template-columns:repeat(3,1fr);}
   body.role-trainer .chart-cards{grid-template-columns:repeat(2,1fr);}
 }
+
+/* ── Cambio de tema: fundido de pantalla completa (View Transitions) ── */
+::view-transition-old(root),::view-transition-new(root){animation-duration:.32s;animation-timing-function:cubic-bezier(.4,0,.2,1);}
+@media (prefers-reduced-motion: reduce){::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none !important;}}

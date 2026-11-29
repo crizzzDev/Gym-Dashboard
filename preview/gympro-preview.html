@@ -497,6 +497,10 @@ body.theme-dark .sch-select.gap{background-color:rgba(239,68,68,.16);}
   body.role-trainer .chart-cards{grid-template-columns:repeat(2,1fr);}
 }
 
+/* ── Cambio de tema: fundido de pantalla completa (View Transitions) ── */
+::view-transition-old(root),::view-transition-new(root){animation-duration:.32s;animation-timing-function:cubic-bezier(.4,0,.2,1);}
+@media (prefers-reduced-motion: reduce){::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none !important;}}
+
 /* ── Solo vista previa ── */
 :root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);}
 html{scroll-padding-top:env(safe-area-inset-top,0px);}
@@ -2708,20 +2712,33 @@ function saveSettings(patch) {
 // Oscuro = toda la interfaz oscura. Claro = interfaz clara con menú blanco y texto oscuro.
 function applyTheme(type, persist = true) {
   const theme = type === 'light' ? 'light' : 'dark';
-  if (persist && theme !== currentTheme() && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    // Transición suave entre claro y oscuro (se quita al terminar para no frenar el resto de animaciones).
+  const swap = () => {
+    document.body.classList.toggle('theme-light', theme === 'light');
+    document.body.classList.toggle('theme-dark', theme === 'dark');
+    const sb = document.getElementById('sidebar');
+    sb.classList.remove('tinted');
+    sb.style.background = '';
+    document.querySelectorAll('.swatch').forEach((s, i) => s.classList.toggle('selected', theme === 'dark' && i === 0));
+    document.querySelectorAll('.config-btn').forEach(b => b.classList.toggle('active', b.dataset.theme === theme));
+  };
+  const animate = persist && theme !== currentTheme() && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let done = Promise.resolve();
+  if (animate && document.startViewTransition) {
+    // Fundido de toda la pantalla compuesto por el navegador (GPU): sin animar cada elemento, sin tirones.
+    const vt = document.startViewTransition(swap);
+    vt.ready.catch(() => {});   // un cambio nuevo cancela el anterior: no es un error
+    done = vt.finished.catch(() => {});
+  } else if (animate) {
+    // Respaldo para navegadores sin View Transitions: transición por CSS, que se quita al terminar.
     document.body.classList.add('theme-fade');
     clearTimeout(applyTheme._t);
     applyTheme._t = setTimeout(() => document.body.classList.remove('theme-fade'), 500);
+    swap();
+  } else {
+    swap();
   }
-  document.body.classList.toggle('theme-light', theme === 'light');
-  document.body.classList.toggle('theme-dark', theme === 'dark');
-  const sb = document.getElementById('sidebar');
-  sb.classList.remove('tinted');
-  sb.style.background = '';
-  document.querySelectorAll('.swatch').forEach((s, i) => s.classList.toggle('selected', theme === 'dark' && i === 0));
-  document.querySelectorAll('.config-btn').forEach(b => b.classList.toggle('active', b.dataset.theme === theme));
-  [chartUsers, chartSales, chartTasks].forEach(c => { if (c) c.updateOptions({ tooltip: { theme } }); });
+  // Los gráficos se actualizan cuando el fundido terminó (y sin redibujar ni animar), para no competir con él.
+  done.then(() => [chartUsers, chartSales, chartTasks].forEach(c => { if (c) c.updateOptions({ tooltip: { theme } }, false, false); }));
   if (persist) saveSettings({ theme, tint: null });
 }
 function setSidenavType(btn, type) { applyTheme(type); }
