@@ -45,12 +45,17 @@ const chartData = {
       desc:'Visitas esta semana por día',
       footer:'actualizado hace 5 min'
     },
-    mensual: {
-      data:[1820,2100,1960,2340,2210,2580,2430,2700,2560,2890,2740,3010,2950,3200,3100,3380,3210,3460,3310,3580,3450,3700,3550,3820,3680,3940,3800,4060,3920,4200],
-      cats:Array.from({length:30},(_,i)=>`${i+1}`),
-      desc:'Asistencias este mes por día',
-      footer:'vista mensual'
-    }
+    // El mes se resume en 4 semanas (promedio de asistencias por día): 4 barras claras en vez de 30.
+    mensual: (() => {
+      const daily = [1820,2100,1960,2340,2210,2580,2430,2700,2560,2890,2740,3010,2950,3200,3100,3380,3210,3460,3310,3580,3450,3700,3550,3820,3680,3940,3800,4060,3920,4200];
+      const weeks = [[0,7],[7,14],[14,21],[21,30]];
+      return {
+        data: weeks.map(([a, b]) => Math.round(daily.slice(a, b).reduce((x, y) => x + y, 0) / (b - a))),
+        cats:['Sem 1','Sem 2','Sem 3','Sem 4'],
+        desc:'Promedio de asistencias por día, semana a semana',
+        footer:'vista mensual'
+      };
+    })()
   },
   tasks: {
     semanal: {
@@ -116,7 +121,7 @@ function buildUsersChart(period) {
     chart:{...baseOpts.chart,type:'bar',height:160,animations:{speed:400}},
     series:[{name:'Usuarios',data:d.data}],
     colors:['#e94560'],
-    plotOptions:{bar:{columnWidth: d.data.length > 15 ? '70%' : '45%',borderRadius:3}},
+    plotOptions:{bar:{columnWidth: d.data.length <= 4 ? '38%' : '45%',borderRadius:4}},
     // Sin la banda de altura completa: el resalte lo recibe cada barra con su propia altura.
     xaxis:{categories:d.cats,crosshairs:{show:false},tooltip:{enabled:false},axisBorder:{show:false},axisTicks:{show:false},labels:{style:{fontSize:'10px',colors:Array(d.cats.length).fill('#9ca3af')},rotate:0}},
     states:{hover:{filter:{type:'lighten',value:0.12}},active:{filter:{type:'none'}}},
