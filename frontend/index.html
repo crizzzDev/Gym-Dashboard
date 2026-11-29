@@ -158,12 +158,11 @@
         <div class="chart-card-header">
           <div>
             <div class="chart-card-title">Ventas</div>
-            <div class="chart-card-desc" id="desc-sales">Ingresos diarios este mes</div>
+            <div class="chart-card-desc" id="desc-sales">Ingresos de esta semana por día (millones COP)</div>
           </div>
           <div class="period-toggle">
-            <button class="period-btn active" onclick="switchPeriod('sales','diario',this)">Día</button>
+            <button class="period-btn active" onclick="switchPeriod('sales','semanal',this)">Sem</button>
             <button class="period-btn" onclick="switchPeriod('sales','mensual',this)">Mes</button>
-            <button class="period-btn" onclick="switchPeriod('sales','anual',this)">Año</button>
           </div>
         </div>
         <div id="chart-sales" style="padding:0 8px;"></div>

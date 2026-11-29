@@ -79,24 +79,25 @@ const chartData = {
     })()
   },
   sales: {
-    diario: {
-      data:[1.2,0.9,1.5,1.1,1.8,2.1,1.4,1.7,1.3,2.0,1.6,1.9,1.5,2.2,1.8,2.4,2.0,2.6,2.2,2.8,2.4,3.0,2.6,3.2,2.8,3.4,3.0,3.6,3.2,3.8],
-      cats:Array.from({length:30},(_,i)=>`${i+1}`),
-      desc:'Ingresos diarios (millones COP)',
+    semanal: {
+      name:'Ventas (M)',
+      data:[1.8,2.1,1.9,2.4,2.2,2.8,1.4],
+      cats:['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'],
+      desc:'Ingresos de esta semana por día (millones COP)',
       footer:'actualizado hace 4 min'
     },
-    mensual: {
-      data:[42,38,51,47,55,62,58,66,61,70,65,74],
-      cats:['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'],
-      desc:'Ingresos mensuales (millones COP)',
-      footer:'vista mensual'
-    },
-    anual: {
-      data:[320,410,480,540,590,680],
-      cats:['2019','2020','2021','2022','2023','2024'],
-      desc:'Ingresos anuales (millones COP)',
-      footer:'vista anual'
-    }
+    // El mes se resume en 4 semanas (promedio de ingresos por día) para que no haya 30 puntos apretados.
+    mensual: (() => {
+      const daily = [1.2,0.9,1.5,1.1,1.8,2.1,1.4,1.7,1.3,2.0,1.6,1.9,1.5,2.2,1.8,2.4,2.0,2.6,2.2,2.8,2.4,3.0,2.6,3.2,2.8,3.4,3.0,3.6,3.2,3.8];
+      const weeks = [[0,7],[7,14],[14,21],[21,30]];
+      return {
+        name:'Promedio diario (M)',
+        data: weeks.map(([x, y]) => +(daily.slice(x, y).reduce((m, n) => m + n, 0) / (y - x)).toFixed(1)),
+        cats:['Sem 1','Sem 2','Sem 3','Sem 4'],
+        desc:'Promedio de ingresos por día, semana a semana (millones COP)',
+        footer:'vista mensual'
+      };
+    })()
   }
 };
 
@@ -160,7 +161,7 @@ function buildSalesChart(period) {
   const opts = {
     ...baseOpts,
     chart:{...baseOpts.chart,type:'line',height:160,animations:{speed:400}},
-    series:[{name:'Ventas (M)',data:d.data}],
+    series:[{name:d.name,data:d.data}],
     colors:['#0891b2'],
     grid:{...baseOpts.grid,padding:{top:0,right:18,bottom:0,left:18}},
     stroke:{curve:'smooth',width:3,lineCap:'round'},
@@ -183,7 +184,7 @@ function switchPeriod(chartId, period, btn) {
 
 function initCharts() {
   buildUsersChart('semanal');
-  buildSalesChart('diario');
+  buildSalesChart('semanal');
   buildTasksChart('semanal');
 }
 
