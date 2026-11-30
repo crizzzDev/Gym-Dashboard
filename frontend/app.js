@@ -102,7 +102,7 @@ const chartData = {
 };
 
 // ── CHART INSTANCES ───────────────────────────────────────────
-const pages = {home:'Dashboard',profile:'Mi Perfil',tables:'Miembros',notifications:'Alertas',trainers:'Entrenadores',access:'Acceso',payments:'Pagos'};
+const pages = {home:'Dashboard',profile:'Mi Perfil',tables:'Miembros',notifications:'Alertas',trainers:'Entrenadores',access:'Acceso',classes:'Clases',payments:'Pagos'};
 let chartUsers = null, chartSales = null, chartTasks = null;
 
 const baseOpts = {
@@ -694,13 +694,13 @@ async function enterGuest(message) {
 
   // No dejar en pantalla nada de la sesión anterior.
   membersData = []; programsData = []; trainersData = { trainers: [], invitations: [] }; scheduleShifts = []; schedulePending = {};
-  attendanceToday = { count: 0, items: [], by_hour: {} }; paymentsData = { due: [], history: [], summary: null };
+  attendanceToday = { count: 0, items: [], by_hour: {} }; paymentsData = { due: [], history: [], summary: null }; classesData = []; classDay = null;
   renderAttendance();
   refreshMembersView();
   renderProgramsTable('projects-table-body');
   renderProgramsTable('projects-table-body-2');
   renderTrainers();
-  ['editModal', 'authModal', 'profileModal', 'inviteModal', 'specModal', 'payModal'].forEach(closeModal);
+  ['editModal', 'authModal', 'profileModal', 'inviteModal', 'specModal', 'payModal', 'classModal'].forEach(closeModal);
   document.getElementById('configPanel').classList.remove('open');
   document.getElementById('searchInput').value = '';
   document.querySelectorAll('#page-auth form').forEach(f => f.reset());
@@ -1248,6 +1248,124 @@ function attachPayments() {
   });
 }
 
+// ── CLASES: reservas con cupo y lista de espera ───────────────
+let classesData = [];
+let classDay = null; // fecha AAAA-MM-DD seleccionada
+const WD_SHORT = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
+const WD_LONG = ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
+async function loadClasses() {
+  if (!currentUser) return;
+  try {
+    classesData = await api.classes.list(7);
+    const dates = [...new Set(classesData.map(c => c.date))];
+    if (!dates.includes(classDay)) classDay = dates[0] || null;
+    renderClasses();
+  } catch (e) {
+    console.error('Error cargando clases:', e);
+    setFeedback(document.getElementById('classesFeedback'), 'err', e.message);
+  }
+}
+function dayLabel(iso) {
+  const [y, m, d] = iso.split('-').map(Number);
+  const dt = new Date(y, m - 1, d);
+  const wd = (dt.getDay() + 6) % 7;
+  const t = new Date(); t.setHours(0, 0, 0, 0);
+  const diff = Math.round((dt - t) / 864e5);
+  return { wd, num: d, today: diff === 0, tomorrow: diff === 1 };
+}
+function renderClasses() {
+  const dates = [...new Set(classesData.map(c => c.date))];
+  const chips = document.getElementById('classDays');
+  if (!chips) return;
+  chips.innerHTML = dates.map(iso => {
+    const l = dayLabel(iso);
+    return `<button type="button" class="day-chip${iso === classDay ? ' active' : ''}${l.today ? ' today' : ''}" data-class-day="${esc(iso)}">${WD_SHORT[l.wd]} ${l.num}</button>`;
+  }).join('') || '<span class="modal-hint">Aún no hay turnos de clases en el horario.</span>';
+  const grid = document.getElementById('classGrid');
+  const list = classesData.filter(c => c.date === classDay);
+  if (!list.length) {
+    grid.innerHTML = '<div class="card"><p class="empty-cell">No hay clases ese día. Asigna turnos en Entrenadores.</p></div>';
+    return;
+  }
+  grid.innerHTML = list.map(c => {
+    const full = c.confirmed >= c.capacity;
+    const pct = Math.min(100, Math.round(c.confirmed / c.capacity * 100));
+    const people = c.people.map(p => `
+      <li class="cl-person ${p.status}">
+        <span class="mini-avatar" style="background:${safeColor(p.color)}">${esc(p.initials)}</span>
+        <span class="cl-name">${esc(p.name)}</span>
+        ${p.status === 'waitlist' ? `<span class="chip warn">ESPERA #${Number(p.position)}</span>` : ''}
+        <button type="button" class="cl-x" data-cancel-res="${Number(p.id)}" title="Cancelar reserva" aria-label="Cancelar reserva de ${esc(p.name)}">×</button>
+      </li>`).join('');
+    return `<div class="card class-card${c.finished ? ' finished' : ''}">
+      <div class="cl-head">
+        <div><div class="cl-title">${esc(SPECIALTY_LABEL[c.area] || c.area)}</div>
+          <div class="cl-sub"><span class="inst-b ${c.block}">${BLOCK_INFO[c.block].label}</span> ${esc(BLOCK_INFO[c.block].hours)}</div></div>
+        <span class="chip ${full ? 'bad' : pct >= 75 ? 'warn' : 'ok'}">${full ? 'LLENA' : (c.capacity - c.confirmed) + ' CUPOS'}</span>
+      </div>
+      <div class="cl-instr">Instructor: <strong>${esc(c.instructor || 'Sin asignar')}</strong></div>
+      <div class="cl-bar" aria-label="${c.confirmed} de ${c.capacity}"><div class="cl-fill${full ? ' full' : ''}" style="width:${pct}%"></div></div>
+      <div class="cl-count">${c.confirmed} / ${c.capacity} inscritos${c.waitlist ? ` · ${c.waitlist} en espera` : ''}</div>
+      <ul class="cl-people">${people || '<li class="cl-empty">Nadie inscrito todavía</li>'}</ul>
+      <button type="button" class="btn-border cl-add" data-class-add="${esc(c.date)}|${esc(c.block)}|${esc(c.area)}"${c.finished ? ' disabled' : ''}>${c.finished ? 'Clase terminada' : full ? '+ Lista de espera' : '+ Reservar'}</button>
+    </div>`;
+  }).join('');
+}
+let classTarget = null;
+function openClassModal(key) {
+  const [date, block, area] = key.split('|');
+  classTarget = { date, block, area };
+  const c = classesData.find(x => x.date === date && x.block === block && x.area === area);
+  const booked = new Set(classesData.filter(x => x.date === date && x.block === block).flatMap(x => x.people.map(p => p.member_id)));
+  const sel = document.getElementById('classMember');
+  const options = membersData.filter(m => m.active && !booked.has(m.id));
+  sel.innerHTML = options.map(m => {
+    const st = membershipOf(m.paid_until).state;
+    const bad = st === 'vencida' || st === 'sin_pago';
+    return `<option value="${Number(m.id)}">${esc(m.name)} · ${esc(m.code || '')}${bad ? ' (membresía vencida)' : ''}</option>`;
+  }).join('');
+  const l = dayLabel(date);
+  document.getElementById('classModalInfo').textContent = `${SPECIALTY_LABEL[area]} · ${WD_LONG[l.wd]} ${l.num}, ${BLOCK_INFO[block].label.toLowerCase()} ${BLOCK_INFO[block].hours}` + (c && c.confirmed >= c.capacity ? ' · Clase llena: quedará en lista de espera.' : '');
+  setFeedback(document.getElementById('classFeedback'), '', '');
+  openModal('classModal');
+}
+function attachClasses() {
+  const page = document.getElementById('page-classes');
+  if (!page) return;
+  page.addEventListener('click', async (e) => {
+    const chip = e.target.closest('[data-class-day]');
+    if (chip) { classDay = chip.dataset.classDay; renderClasses(); return; }
+    const add = e.target.closest('[data-class-add]');
+    if (add) { openClassModal(add.dataset.classAdd); return; }
+    const x = e.target.closest('[data-cancel-res]');
+    if (x) {
+      x.disabled = true;
+      try {
+        const r = await api.classes.cancel(Number(x.dataset.cancelRes));
+        await loadClasses();
+        setFeedback(document.getElementById('classesFeedback'), 'ok', r.promoted ? `Reserva cancelada. ${r.promoted} sale de la lista de espera y queda confirmado.` : 'Reserva cancelada.');
+      } catch (err) { x.disabled = false; setFeedback(document.getElementById('classesFeedback'), 'err', err.message); }
+    }
+  });
+  document.getElementById('classCancel').addEventListener('click', () => closeModal('classModal'));
+  document.getElementById('classForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const fb = document.getElementById('classFeedback');
+    const btn = document.getElementById('classSubmit');
+    const memberId = Number(document.getElementById('classMember').value);
+    if (!memberId || !classTarget) { setFeedback(fb, 'err', 'Elige un miembro.'); return; }
+    setBusy(btn, true, 'Reservando…');
+    try {
+      const r = await api.classes.reserve({ member_id: memberId, ...classTarget });
+      closeModal('classModal');
+      await loadClasses();
+      setFeedback(document.getElementById('classesFeedback'), 'ok', r.status === 'waitlist' ? `${r.member} quedó en lista de espera.` : `Reserva confirmada para ${r.member}.`);
+    } catch (err) {
+      setFeedback(fb, 'err', err.message);
+    } finally { setBusy(btn, false); }
+  });
+}
+
 function attachTrainers() {
   const page = document.getElementById('page-trainers');
   if (!page) return;
@@ -1626,6 +1744,7 @@ function navigate(id, btn) {
   if (isAuth) setAuthMode(id, true);
   if (id === 'trainers') loadTrainers();
   if (id === 'access') { loadAttendance(); setTimeout(() => { const i = document.getElementById('checkinInput'); if (i) i.focus(); }, 200); }
+  if (id === 'classes') loadClasses();
   if (id === 'payments') loadPayments();
   if(btn) btn.classList.add('active');
   document.getElementById('topbar').style.display = isAuth ? 'none' : 'flex';
@@ -1718,6 +1837,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   attachAuthForms();
   attachTrainers();
   attachAccess();
+  attachClasses();
   attachPayments();
   attachSchedule();
   attachSpecialties();

@@ -143,3 +143,8 @@ Las reglas (horas, máximo semanal, quién cubre a quién) están en `backend/ro
 - **Acceso** (administrador y entrenadores): registra la entrada de un miembro con su código (`GP-0007`), nombre o correo. Funciona con un lector de códigos tipo teclado. Avisa si la membresía está al día, por vencer (≤ 7 días), vencida o sin pagos. Un segundo registro en 10 minutos no cuenta como otra visita. La tarjeta "Asistencias Hoy" del dashboard usa estos datos reales.
 - **Pagos** (solo administrador): cobros pendientes, botón "Recordar" (abre un correo prellenado al miembro), registro de pagos de 1 a 12 meses (suma al final de la membresía vigente o cuenta desde hoy si venció), historial e ingresos del mes. Precios en `backend/app/billing.py` (`PLAN_PRICES`). La zona horaria del gimnasio es `GYM_TZ_OFFSET` (por defecto -5, Colombia).
 - Las bases ya creadas reciben la columna `paid_until` al arrancar; los miembros antiguos aparecen "sin pago" hasta registrar su primer pago.
+
+## Clases y reservas
+
+- **Clases** (administrador y entrenadores): cada turno del horario en un área con cupo es una clase (fecha + mañana/tarde + área); el instructor sale de "Turnos de la semana". Pesas es de uso libre y no se reserva. Cupos en `backend/app/routes/classes.py` (`CAPACITY`).
+- Reglas: hasta 14 días antes, solo con la membresía vigente en la fecha de la clase, un miembro no puede tener dos clases en el mismo turno. Si la clase está llena queda en **lista de espera** y el primero sube solo cuando alguien cancela.

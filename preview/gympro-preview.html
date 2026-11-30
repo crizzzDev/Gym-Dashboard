@@ -589,6 +589,37 @@ body.theme-dark .pay-tile{background:var(--surface);}
 .checkin-hint{background:none !important;}
 #paymentsFeedback:empty{display:none;}
 
+/* ── Clases (reservas) ── */
+.classes-top{padding:16px 20px 18px;}
+.classes-top .day-filter{margin:0;}
+.class-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:16px;align-items:start;}
+.class-card{padding:16px 18px;display:flex;flex-direction:column;gap:8px;margin-bottom:0;}
+.class-card.finished{opacity:.55;}
+.cl-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;}
+.cl-title{font-size:17px;font-weight:700;}
+.cl-sub{font-size:12px;color:var(--gray-500);margin-top:4px;display:flex;align-items:center;gap:6px;}
+.cl-instr{font-size:13px;color:var(--gray-500);}
+.cl-instr strong{color:inherit;}
+.cl-bar{height:8px;border-radius:99px;background:var(--gray-100);overflow:hidden;}
+body.theme-dark .cl-bar{background:rgba(255,255,255,.08);}
+.cl-fill{height:100%;border-radius:99px;background:var(--blue-500);transition:width .3s;}
+.cl-fill.full{background:#ef4444;}
+.cl-count{font-size:12px;color:var(--gray-500);font-weight:600;}
+.cl-people{list-style:none;margin:4px 0 2px;padding:0;display:flex;flex-direction:column;gap:6px;max-height:190px;overflow:auto;}
+.cl-person{display:flex;align-items:center;gap:8px;font-size:13px;}
+.cl-person .mini-avatar{width:26px;height:26px;border-radius:7px;font-size:10px;}
+.cl-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.cl-person.waitlist .cl-name{color:var(--gray-500);}
+.cl-x{background:none;border:none;color:var(--gray-400);font-size:18px;line-height:1;cursor:pointer;padding:0 4px;border-radius:6px;}
+.cl-x:hover{color:#ef4444;}
+.cl-empty{font-size:12px;color:var(--gray-400);}
+.cl-add{width:100%;margin-top:4px;}
+.cl-add:disabled{cursor:not-allowed;opacity:.6;}
+#classesFeedback:empty{display:none;}
+.classes-top .day-filter{padding:0;}
+.classes-top .modal-hint{background:none !important;padding:0 !important;}
+.class-grid > .card{margin-bottom:0;}
+
 /* ── Solo vista previa ── */
 :root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);}
 html{scroll-padding-top:env(safe-area-inset-top,0px);}
@@ -634,6 +665,10 @@ html{scroll-padding-top:env(safe-area-inset-top,0px);}
     <button class="nav-item" data-roles="owner,trainer" onclick="navigate('access',this)" hidden>
       <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 4h4v4H4V4zm12 0h4v4h-4V4zM4 16h4v4H4v-4z"/></svg>
       Acceso
+    </button>
+    <button class="nav-item" data-roles="owner,trainer" onclick="navigate('classes',this)" hidden>
+      <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3M4 11h16M5 5h14a1 1 0 011 1v13a1 1 0 01-1 1H5a1 1 0 01-1-1V6a1 1 0 011-1z"/></svg>
+      Clases
     </button>
     <button class="nav-item" data-roles="owner" onclick="navigate('payments',this)" hidden>
       <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"/></svg>
@@ -958,6 +993,19 @@ html{scroll-padding-top:env(safe-area-inset-top,0px);}
     </div>
   </div>
 
+  <!-- ══ CLASES: reservas con cupo ══ -->
+  <div class="content page tables-page" id="page-classes">
+    <div class="form-feedback" id="classesFeedback" role="alert"></div>
+    <div class="card">
+      <div class="card-header-gradient"><h3>Reservas de clases</h3></div>
+      <div class="classes-top">
+        <div class="day-filter" id="classDays" role="tablist" aria-label="Día"></div>
+        <p class="modal-hint" style="margin:10px 0 0;">Cada clase tiene cupo limitado. Si se llena, el miembro queda en lista de espera y sube solo cuando alguien cancela. Pesas es de uso libre. Se reserva hasta 14 días antes y solo con la membresía al día.</p>
+      </div>
+    </div>
+    <div class="class-grid" id="classGrid"></div>
+  </div>
+
   <!-- ══ PAGOS (solo administrador) ══ -->
   <div class="content page tables-page" id="page-payments">
     <div class="form-feedback" id="paymentsFeedback" role="alert"></div>
@@ -1196,6 +1244,22 @@ html{scroll-padding-top:env(safe-area-inset-top,0px);}
 </div>
 
 <!-- Modal: invitar entrenador -->
+<div class="modal-backdrop" id="classModal" role="dialog" aria-modal="true" aria-labelledby="classModalTitle">
+  <div class="modal-box">
+    <h3 id="classModalTitle">Reservar clase</h3>
+    <p class="modal-hint" id="classModalInfo"></p>
+    <form id="classForm" novalidate>
+      <div class="form-group"><label class="form-label" for="classMember">Miembro</label><select class="form-input" id="classMember"></select></div>
+      <div class="form-feedback" id="classFeedback"></div>
+      <div class="modal-actions">
+        <span style="flex:1"></span>
+        <button type="button" class="btn-border" id="classCancel">Cancelar</button>
+        <button type="submit" class="btn-dark" id="classSubmit">Reservar</button>
+      </div>
+    </form>
+  </div>
+</div>
+
 <div class="modal-backdrop" id="payModal" role="dialog" aria-modal="true" aria-labelledby="payModalTitle">
   <div class="modal-box">
     <h3 id="payModalTitle">Registrar pago</h3>
@@ -1342,6 +1406,7 @@ html{scroll-padding-top:env(safe-area-inset-top,0px);}
     return [days < 0 ? 'vencida' : days <= 7 ? 'por_vencer' : 'vigente', days];
   }
   if (!db.attendance) db.attendance = [];
+  if (!db.reservations) db.reservations = [];
   if (!db.payments) {
     db.payments = [];
     db.members.forEach((m, i) => {
@@ -1469,6 +1534,7 @@ html{scroll-padding-top:env(safe-area-inset-top,0px);}
         db.members.splice(i, 1);
         db.attendance = db.attendance.filter((a) => a.member_id !== id);
         db.payments = db.payments.filter((p) => p.member_id !== id);
+        db.reservations = db.reservations.filter((r) => r.member_id !== id);
         save();
         return reply(null);
       },
@@ -1656,6 +1722,83 @@ html{scroll-padding-top:env(safe-area-inset-top,0px);}
         return reply({ count: items.length, items, by_hour });
       },
     },
+    classes: {
+      list: (days = 7) => {
+        if (!db.resSeeded) {  // datos de ejemplo la primera vez: algunas reservas en las clases de los próximos días
+          db.resSeeded = true;
+          const ok = db.members.filter((m) => m.active && m.paid_until && m.paid_until >= isoDate(addDays(6)));
+          let k = 0;
+          for (let i = 0; i < 4; i++) {
+            const d = addDays(i); if (d.getDay() === 0) continue;
+            const wd = (d.getDay() + 6) % 7;
+            acct.shifts.filter((sh) => sh.weekday === wd && sh.post !== 'pesas').forEach((sh, j) => {
+              const n = 2 + ((i + j) % 5);
+              for (let q = 0; q < n && q < ok.length; q++) {
+                const m = ok[(k + q) % ok.length];
+                if (db.reservations.some((r) => r.member_id === m.id && r.class_date === isoDate(d) && r.block === sh.block)) continue;
+                db.reservations.push({ id: nextId(db.reservations), member_id: m.id, class_date: isoDate(d), block: sh.block, area: sh.post, status: 'confirmed' });
+              }
+              k += 3;
+            });
+          }
+          save();
+        }
+        const CAP = { crossfit: 12, pilates: 10, yoga: 15, cardio: 20, spinning: 15, funcional: 15, zumba: 25 };
+        const now = new Date(); const hour = now.getHours();
+        const dates = []; for (let i = 0; i < days; i++) { const d = addDays(i); if (d.getDay() !== 0) dates.push(d); }
+        const out = [];
+        dates.forEach((d) => {
+          const wd = (d.getDay() + 6) % 7; const iso = isoDate(d);
+          acct.shifts.filter((sh) => sh.weekday === wd && CAP[sh.post]).forEach((sh) => {
+            const res = db.reservations.filter((r) => r.class_date === iso && r.block === sh.block && r.area === sh.post).sort((a, b) => a.id - b.id);
+            const conf = res.filter((r) => r.status === 'confirmed'); const wait = res.filter((r) => r.status === 'waitlist');
+            const person = (r, pos) => { const m = db.members.find((x) => x.id === r.member_id); return { id: r.id, member_id: r.member_id, status: r.status, position: pos, name: m ? m.name : '(miembro eliminado)', initials: m ? m.initials : '?', color: m ? m.color : '#64748b' }; };
+            const ins = acct.users.find((u) => u.id === sh.user_id);
+            out.push({ date: iso, weekday: wd, block: sh.block, area: sh.post, instructor: ins ? ins.name : null, capacity: CAP[sh.post], confirmed: conf.length, waitlist: wait.length,
+              people: [...conf.map((r) => person(r, null)), ...wait.map((r, i) => person(r, i + 1))], finished: iso === isoDate(now) && hour >= (sh.block === 'am' ? 12 : 18) });
+          });
+        });
+        out.sort((a, b) => a.date.localeCompare(b.date) || (a.block === b.block ? a.area.localeCompare(b.area) : a.block === 'am' ? -1 : 1));
+        return reply(out);
+      },
+      reserve: (data) => {
+        const CAP = { crossfit: 12, pilates: 10, yoga: 15, cardio: 20, spinning: 15, funcional: 15, zumba: 25 };
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(data.date || '')) return fail('Fecha no válida');
+        if (!['am', 'pm'].includes(data.block) || !CAP[data.area]) return fail('Clase no válida');
+        const [y, mo, da] = data.date.split('-').map(Number); const d = new Date(y, mo - 1, da);
+        const t0 = new Date(); t0.setHours(0, 0, 0, 0);
+        const diff = Math.round((d - t0) / 864e5);
+        if (diff < 0 || diff > 14) return fail('Solo se reserva de hoy a 14 días');
+        if (diff === 0 && new Date().getHours() >= (data.block === 'am' ? 12 : 18)) return fail('Esa clase ya terminó');
+        const wd = (d.getDay() + 6) % 7;
+        if (!acct.shifts.some((sh) => sh.weekday === wd && sh.block === data.block && sh.post === data.area)) return fail('Esa clase no se dicta ese día');
+        const m = db.members.find((x) => x.id === data.member_id);
+        if (!m) return fail('Miembro no encontrado');
+        if (!m.active) return fail(`${m.name} está inactivo`);
+        const [st] = membershipState(m.paid_until);
+        const covers = m.paid_until && m.paid_until >= data.date;
+        if (st === 'sin_pago' || !covers) return fail(`La membresía de ${m.name} no cubre esa fecha. Registra su pago primero.`);
+        const mine = db.reservations.find((r) => r.member_id === m.id && r.class_date === data.date && r.block === data.block);
+        if (mine) return fail(`${m.name} ya ` + (mine.area === data.area ? 'está en esa clase' : 'tiene otra clase en ese turno'));
+        const taken = db.reservations.filter((r) => r.class_date === data.date && r.block === data.block && r.area === data.area && r.status === 'confirmed').length;
+        const status = taken < CAP[data.area] ? 'confirmed' : 'waitlist';
+        const r = { id: nextId(db.reservations), member_id: m.id, class_date: data.date, block: data.block, area: data.area, status };
+        db.reservations.push(r); save();
+        return reply({ id: r.id, status, member: m.name });
+      },
+      cancel: (id) => {
+        const i = db.reservations.findIndex((r) => r.id === id);
+        if (i < 0) return fail('Reserva no encontrada');
+        const [r] = db.reservations.splice(i, 1);
+        let promoted = null;
+        if (r.status === 'confirmed') {
+          const nxt = db.reservations.filter((x) => x.class_date === r.class_date && x.block === r.block && x.area === r.area && x.status === 'waitlist' && (db.members.find((m) => m.id === x.member_id) || {}).active).sort((a, b) => a.id - b.id)[0];
+          if (nxt) { nxt.status = 'confirmed'; promoted = db.members.find((m) => m.id === nxt.member_id).name; }
+        }
+        save();
+        return reply({ cancelled: true, promoted });
+      },
+    },
     payments: {
       due: () => {
         const out = [];
@@ -1718,6 +1861,7 @@ html{scroll-padding-top:env(safe-area-inset-top,0px);}
   ['create', 'update', 'remove'].forEach((k) => { window.api.programs[k] = guard(OWNER, window.api.programs[k]); });
   window.api.stats.get = guard(STAFF, window.api.stats.get);
   Object.keys(window.api.attendance).forEach((k) => { window.api.attendance[k] = guard(STAFF, window.api.attendance[k]); });
+  Object.keys(window.api.classes).forEach((k) => { window.api.classes[k] = guard(STAFF, window.api.classes[k]); });
   Object.keys(window.api.payments).forEach((k) => { window.api.payments[k] = guard(OWNER, window.api.payments[k]); });
   // El equipo puede consultar la lista y los turnos; administrar es solo del administrador.
   const trainersList = window.api.trainers.list;
@@ -1832,7 +1976,7 @@ const chartData = {
 };
 
 // ── CHART INSTANCES ───────────────────────────────────────────
-const pages = {home:'Dashboard',profile:'Mi Perfil',tables:'Miembros',notifications:'Alertas',trainers:'Entrenadores',access:'Acceso',payments:'Pagos'};
+const pages = {home:'Dashboard',profile:'Mi Perfil',tables:'Miembros',notifications:'Alertas',trainers:'Entrenadores',access:'Acceso',classes:'Clases',payments:'Pagos'};
 let chartUsers = null, chartSales = null, chartTasks = null;
 
 const baseOpts = {
@@ -2424,13 +2568,13 @@ async function enterGuest(message) {
 
   // No dejar en pantalla nada de la sesión anterior.
   membersData = []; programsData = []; trainersData = { trainers: [], invitations: [] }; scheduleShifts = []; schedulePending = {};
-  attendanceToday = { count: 0, items: [], by_hour: {} }; paymentsData = { due: [], history: [], summary: null };
+  attendanceToday = { count: 0, items: [], by_hour: {} }; paymentsData = { due: [], history: [], summary: null }; classesData = []; classDay = null;
   renderAttendance();
   refreshMembersView();
   renderProgramsTable('projects-table-body');
   renderProgramsTable('projects-table-body-2');
   renderTrainers();
-  ['editModal', 'authModal', 'profileModal', 'inviteModal', 'specModal', 'payModal'].forEach(closeModal);
+  ['editModal', 'authModal', 'profileModal', 'inviteModal', 'specModal', 'payModal', 'classModal'].forEach(closeModal);
   document.getElementById('configPanel').classList.remove('open');
   document.getElementById('searchInput').value = '';
   document.querySelectorAll('#page-auth form').forEach(f => f.reset());
@@ -2978,6 +3122,124 @@ function attachPayments() {
   });
 }
 
+// ── CLASES: reservas con cupo y lista de espera ───────────────
+let classesData = [];
+let classDay = null; // fecha AAAA-MM-DD seleccionada
+const WD_SHORT = ['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
+const WD_LONG = ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
+async function loadClasses() {
+  if (!currentUser) return;
+  try {
+    classesData = await api.classes.list(7);
+    const dates = [...new Set(classesData.map(c => c.date))];
+    if (!dates.includes(classDay)) classDay = dates[0] || null;
+    renderClasses();
+  } catch (e) {
+    console.error('Error cargando clases:', e);
+    setFeedback(document.getElementById('classesFeedback'), 'err', e.message);
+  }
+}
+function dayLabel(iso) {
+  const [y, m, d] = iso.split('-').map(Number);
+  const dt = new Date(y, m - 1, d);
+  const wd = (dt.getDay() + 6) % 7;
+  const t = new Date(); t.setHours(0, 0, 0, 0);
+  const diff = Math.round((dt - t) / 864e5);
+  return { wd, num: d, today: diff === 0, tomorrow: diff === 1 };
+}
+function renderClasses() {
+  const dates = [...new Set(classesData.map(c => c.date))];
+  const chips = document.getElementById('classDays');
+  if (!chips) return;
+  chips.innerHTML = dates.map(iso => {
+    const l = dayLabel(iso);
+    return `<button type="button" class="day-chip${iso === classDay ? ' active' : ''}${l.today ? ' today' : ''}" data-class-day="${esc(iso)}">${WD_SHORT[l.wd]} ${l.num}</button>`;
+  }).join('') || '<span class="modal-hint">Aún no hay turnos de clases en el horario.</span>';
+  const grid = document.getElementById('classGrid');
+  const list = classesData.filter(c => c.date === classDay);
+  if (!list.length) {
+    grid.innerHTML = '<div class="card"><p class="empty-cell">No hay clases ese día. Asigna turnos en Entrenadores.</p></div>';
+    return;
+  }
+  grid.innerHTML = list.map(c => {
+    const full = c.confirmed >= c.capacity;
+    const pct = Math.min(100, Math.round(c.confirmed / c.capacity * 100));
+    const people = c.people.map(p => `
+      <li class="cl-person ${p.status}">
+        <span class="mini-avatar" style="background:${safeColor(p.color)}">${esc(p.initials)}</span>
+        <span class="cl-name">${esc(p.name)}</span>
+        ${p.status === 'waitlist' ? `<span class="chip warn">ESPERA #${Number(p.position)}</span>` : ''}
+        <button type="button" class="cl-x" data-cancel-res="${Number(p.id)}" title="Cancelar reserva" aria-label="Cancelar reserva de ${esc(p.name)}">×</button>
+      </li>`).join('');
+    return `<div class="card class-card${c.finished ? ' finished' : ''}">
+      <div class="cl-head">
+        <div><div class="cl-title">${esc(SPECIALTY_LABEL[c.area] || c.area)}</div>
+          <div class="cl-sub"><span class="inst-b ${c.block}">${BLOCK_INFO[c.block].label}</span> ${esc(BLOCK_INFO[c.block].hours)}</div></div>
+        <span class="chip ${full ? 'bad' : pct >= 75 ? 'warn' : 'ok'}">${full ? 'LLENA' : (c.capacity - c.confirmed) + ' CUPOS'}</span>
+      </div>
+      <div class="cl-instr">Instructor: <strong>${esc(c.instructor || 'Sin asignar')}</strong></div>
+      <div class="cl-bar" aria-label="${c.confirmed} de ${c.capacity}"><div class="cl-fill${full ? ' full' : ''}" style="width:${pct}%"></div></div>
+      <div class="cl-count">${c.confirmed} / ${c.capacity} inscritos${c.waitlist ? ` · ${c.waitlist} en espera` : ''}</div>
+      <ul class="cl-people">${people || '<li class="cl-empty">Nadie inscrito todavía</li>'}</ul>
+      <button type="button" class="btn-border cl-add" data-class-add="${esc(c.date)}|${esc(c.block)}|${esc(c.area)}"${c.finished ? ' disabled' : ''}>${c.finished ? 'Clase terminada' : full ? '+ Lista de espera' : '+ Reservar'}</button>
+    </div>`;
+  }).join('');
+}
+let classTarget = null;
+function openClassModal(key) {
+  const [date, block, area] = key.split('|');
+  classTarget = { date, block, area };
+  const c = classesData.find(x => x.date === date && x.block === block && x.area === area);
+  const booked = new Set(classesData.filter(x => x.date === date && x.block === block).flatMap(x => x.people.map(p => p.member_id)));
+  const sel = document.getElementById('classMember');
+  const options = membersData.filter(m => m.active && !booked.has(m.id));
+  sel.innerHTML = options.map(m => {
+    const st = membershipOf(m.paid_until).state;
+    const bad = st === 'vencida' || st === 'sin_pago';
+    return `<option value="${Number(m.id)}">${esc(m.name)} · ${esc(m.code || '')}${bad ? ' (membresía vencida)' : ''}</option>`;
+  }).join('');
+  const l = dayLabel(date);
+  document.getElementById('classModalInfo').textContent = `${SPECIALTY_LABEL[area]} · ${WD_LONG[l.wd]} ${l.num}, ${BLOCK_INFO[block].label.toLowerCase()} ${BLOCK_INFO[block].hours}` + (c && c.confirmed >= c.capacity ? ' · Clase llena: quedará en lista de espera.' : '');
+  setFeedback(document.getElementById('classFeedback'), '', '');
+  openModal('classModal');
+}
+function attachClasses() {
+  const page = document.getElementById('page-classes');
+  if (!page) return;
+  page.addEventListener('click', async (e) => {
+    const chip = e.target.closest('[data-class-day]');
+    if (chip) { classDay = chip.dataset.classDay; renderClasses(); return; }
+    const add = e.target.closest('[data-class-add]');
+    if (add) { openClassModal(add.dataset.classAdd); return; }
+    const x = e.target.closest('[data-cancel-res]');
+    if (x) {
+      x.disabled = true;
+      try {
+        const r = await api.classes.cancel(Number(x.dataset.cancelRes));
+        await loadClasses();
+        setFeedback(document.getElementById('classesFeedback'), 'ok', r.promoted ? `Reserva cancelada. ${r.promoted} sale de la lista de espera y queda confirmado.` : 'Reserva cancelada.');
+      } catch (err) { x.disabled = false; setFeedback(document.getElementById('classesFeedback'), 'err', err.message); }
+    }
+  });
+  document.getElementById('classCancel').addEventListener('click', () => closeModal('classModal'));
+  document.getElementById('classForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const fb = document.getElementById('classFeedback');
+    const btn = document.getElementById('classSubmit');
+    const memberId = Number(document.getElementById('classMember').value);
+    if (!memberId || !classTarget) { setFeedback(fb, 'err', 'Elige un miembro.'); return; }
+    setBusy(btn, true, 'Reservando…');
+    try {
+      const r = await api.classes.reserve({ member_id: memberId, ...classTarget });
+      closeModal('classModal');
+      await loadClasses();
+      setFeedback(document.getElementById('classesFeedback'), 'ok', r.status === 'waitlist' ? `${r.member} quedó en lista de espera.` : `Reserva confirmada para ${r.member}.`);
+    } catch (err) {
+      setFeedback(fb, 'err', err.message);
+    } finally { setBusy(btn, false); }
+  });
+}
+
 function attachTrainers() {
   const page = document.getElementById('page-trainers');
   if (!page) return;
@@ -3356,6 +3618,7 @@ function navigate(id, btn) {
   if (isAuth) setAuthMode(id, true);
   if (id === 'trainers') loadTrainers();
   if (id === 'access') { loadAttendance(); setTimeout(() => { const i = document.getElementById('checkinInput'); if (i) i.focus(); }, 200); }
+  if (id === 'classes') loadClasses();
   if (id === 'payments') loadPayments();
   if(btn) btn.classList.add('active');
   document.getElementById('topbar').style.display = isAuth ? 'none' : 'flex';
@@ -3448,6 +3711,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   attachAuthForms();
   attachTrainers();
   attachAccess();
+  attachClasses();
   attachPayments();
   attachSchedule();
   attachSpecialties();

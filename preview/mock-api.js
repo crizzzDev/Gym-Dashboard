@@ -77,6 +77,7 @@
     return [days < 0 ? 'vencida' : days <= 7 ? 'por_vencer' : 'vigente', days];
   }
   if (!db.attendance) db.attendance = [];
+  if (!db.reservations) db.reservations = [];
   if (!db.payments) {
     db.payments = [];
     db.members.forEach((m, i) => {
@@ -204,6 +205,7 @@
         db.members.splice(i, 1);
         db.attendance = db.attendance.filter((a) => a.member_id !== id);
         db.payments = db.payments.filter((p) => p.member_id !== id);
+        db.reservations = db.reservations.filter((r) => r.member_id !== id);
         save();
         return reply(null);
       },
@@ -391,6 +393,83 @@
         return reply({ count: items.length, items, by_hour });
       },
     },
+    classes: {
+      list: (days = 7) => {
+        if (!db.resSeeded) {  // datos de ejemplo la primera vez: algunas reservas en las clases de los próximos días
+          db.resSeeded = true;
+          const ok = db.members.filter((m) => m.active && m.paid_until && m.paid_until >= isoDate(addDays(6)));
+          let k = 0;
+          for (let i = 0; i < 4; i++) {
+            const d = addDays(i); if (d.getDay() === 0) continue;
+            const wd = (d.getDay() + 6) % 7;
+            acct.shifts.filter((sh) => sh.weekday === wd && sh.post !== 'pesas').forEach((sh, j) => {
+              const n = 2 + ((i + j) % 5);
+              for (let q = 0; q < n && q < ok.length; q++) {
+                const m = ok[(k + q) % ok.length];
+                if (db.reservations.some((r) => r.member_id === m.id && r.class_date === isoDate(d) && r.block === sh.block)) continue;
+                db.reservations.push({ id: nextId(db.reservations), member_id: m.id, class_date: isoDate(d), block: sh.block, area: sh.post, status: 'confirmed' });
+              }
+              k += 3;
+            });
+          }
+          save();
+        }
+        const CAP = { crossfit: 12, pilates: 10, yoga: 15, cardio: 20, spinning: 15, funcional: 15, zumba: 25 };
+        const now = new Date(); const hour = now.getHours();
+        const dates = []; for (let i = 0; i < days; i++) { const d = addDays(i); if (d.getDay() !== 0) dates.push(d); }
+        const out = [];
+        dates.forEach((d) => {
+          const wd = (d.getDay() + 6) % 7; const iso = isoDate(d);
+          acct.shifts.filter((sh) => sh.weekday === wd && CAP[sh.post]).forEach((sh) => {
+            const res = db.reservations.filter((r) => r.class_date === iso && r.block === sh.block && r.area === sh.post).sort((a, b) => a.id - b.id);
+            const conf = res.filter((r) => r.status === 'confirmed'); const wait = res.filter((r) => r.status === 'waitlist');
+            const person = (r, pos) => { const m = db.members.find((x) => x.id === r.member_id); return { id: r.id, member_id: r.member_id, status: r.status, position: pos, name: m ? m.name : '(miembro eliminado)', initials: m ? m.initials : '?', color: m ? m.color : '#64748b' }; };
+            const ins = acct.users.find((u) => u.id === sh.user_id);
+            out.push({ date: iso, weekday: wd, block: sh.block, area: sh.post, instructor: ins ? ins.name : null, capacity: CAP[sh.post], confirmed: conf.length, waitlist: wait.length,
+              people: [...conf.map((r) => person(r, null)), ...wait.map((r, i) => person(r, i + 1))], finished: iso === isoDate(now) && hour >= (sh.block === 'am' ? 12 : 18) });
+          });
+        });
+        out.sort((a, b) => a.date.localeCompare(b.date) || (a.block === b.block ? a.area.localeCompare(b.area) : a.block === 'am' ? -1 : 1));
+        return reply(out);
+      },
+      reserve: (data) => {
+        const CAP = { crossfit: 12, pilates: 10, yoga: 15, cardio: 20, spinning: 15, funcional: 15, zumba: 25 };
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(data.date || '')) return fail('Fecha no válida');
+        if (!['am', 'pm'].includes(data.block) || !CAP[data.area]) return fail('Clase no válida');
+        const [y, mo, da] = data.date.split('-').map(Number); const d = new Date(y, mo - 1, da);
+        const t0 = new Date(); t0.setHours(0, 0, 0, 0);
+        const diff = Math.round((d - t0) / 864e5);
+        if (diff < 0 || diff > 14) return fail('Solo se reserva de hoy a 14 días');
+        if (diff === 0 && new Date().getHours() >= (data.block === 'am' ? 12 : 18)) return fail('Esa clase ya terminó');
+        const wd = (d.getDay() + 6) % 7;
+        if (!acct.shifts.some((sh) => sh.weekday === wd && sh.block === data.block && sh.post === data.area)) return fail('Esa clase no se dicta ese día');
+        const m = db.members.find((x) => x.id === data.member_id);
+        if (!m) return fail('Miembro no encontrado');
+        if (!m.active) return fail(`${m.name} está inactivo`);
+        const [st] = membershipState(m.paid_until);
+        const covers = m.paid_until && m.paid_until >= data.date;
+        if (st === 'sin_pago' || !covers) return fail(`La membresía de ${m.name} no cubre esa fecha. Registra su pago primero.`);
+        const mine = db.reservations.find((r) => r.member_id === m.id && r.class_date === data.date && r.block === data.block);
+        if (mine) return fail(`${m.name} ya ` + (mine.area === data.area ? 'está en esa clase' : 'tiene otra clase en ese turno'));
+        const taken = db.reservations.filter((r) => r.class_date === data.date && r.block === data.block && r.area === data.area && r.status === 'confirmed').length;
+        const status = taken < CAP[data.area] ? 'confirmed' : 'waitlist';
+        const r = { id: nextId(db.reservations), member_id: m.id, class_date: data.date, block: data.block, area: data.area, status };
+        db.reservations.push(r); save();
+        return reply({ id: r.id, status, member: m.name });
+      },
+      cancel: (id) => {
+        const i = db.reservations.findIndex((r) => r.id === id);
+        if (i < 0) return fail('Reserva no encontrada');
+        const [r] = db.reservations.splice(i, 1);
+        let promoted = null;
+        if (r.status === 'confirmed') {
+          const nxt = db.reservations.filter((x) => x.class_date === r.class_date && x.block === r.block && x.area === r.area && x.status === 'waitlist' && (db.members.find((m) => m.id === x.member_id) || {}).active).sort((a, b) => a.id - b.id)[0];
+          if (nxt) { nxt.status = 'confirmed'; promoted = db.members.find((m) => m.id === nxt.member_id).name; }
+        }
+        save();
+        return reply({ cancelled: true, promoted });
+      },
+    },
     payments: {
       due: () => {
         const out = [];
@@ -453,6 +532,7 @@
   ['create', 'update', 'remove'].forEach((k) => { window.api.programs[k] = guard(OWNER, window.api.programs[k]); });
   window.api.stats.get = guard(STAFF, window.api.stats.get);
   Object.keys(window.api.attendance).forEach((k) => { window.api.attendance[k] = guard(STAFF, window.api.attendance[k]); });
+  Object.keys(window.api.classes).forEach((k) => { window.api.classes[k] = guard(STAFF, window.api.classes[k]); });
   Object.keys(window.api.payments).forEach((k) => { window.api.payments[k] = guard(OWNER, window.api.payments[k]); });
   // El equipo puede consultar la lista y los turnos; administrar es solo del administrador.
   const trainersList = window.api.trainers.list;

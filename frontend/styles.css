@@ -579,3 +579,34 @@ body.theme-dark .pay-tile{background:var(--surface);}
 .checkin-form .btn-dark{flex:0 0 auto;width:auto;padding-left:24px;padding-right:24px;}
 .checkin-hint{background:none !important;}
 #paymentsFeedback:empty{display:none;}
+
+/* ── Clases (reservas) ── */
+.classes-top{padding:16px 20px 18px;}
+.classes-top .day-filter{margin:0;}
+.class-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:16px;align-items:start;}
+.class-card{padding:16px 18px;display:flex;flex-direction:column;gap:8px;margin-bottom:0;}
+.class-card.finished{opacity:.55;}
+.cl-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;}
+.cl-title{font-size:17px;font-weight:700;}
+.cl-sub{font-size:12px;color:var(--gray-500);margin-top:4px;display:flex;align-items:center;gap:6px;}
+.cl-instr{font-size:13px;color:var(--gray-500);}
+.cl-instr strong{color:inherit;}
+.cl-bar{height:8px;border-radius:99px;background:var(--gray-100);overflow:hidden;}
+body.theme-dark .cl-bar{background:rgba(255,255,255,.08);}
+.cl-fill{height:100%;border-radius:99px;background:var(--blue-500);transition:width .3s;}
+.cl-fill.full{background:#ef4444;}
+.cl-count{font-size:12px;color:var(--gray-500);font-weight:600;}
+.cl-people{list-style:none;margin:4px 0 2px;padding:0;display:flex;flex-direction:column;gap:6px;max-height:190px;overflow:auto;}
+.cl-person{display:flex;align-items:center;gap:8px;font-size:13px;}
+.cl-person .mini-avatar{width:26px;height:26px;border-radius:7px;font-size:10px;}
+.cl-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.cl-person.waitlist .cl-name{color:var(--gray-500);}
+.cl-x{background:none;border:none;color:var(--gray-400);font-size:18px;line-height:1;cursor:pointer;padding:0 4px;border-radius:6px;}
+.cl-x:hover{color:#ef4444;}
+.cl-empty{font-size:12px;color:var(--gray-400);}
+.cl-add{width:100%;margin-top:4px;}
+.cl-add:disabled{cursor:not-allowed;opacity:.6;}
+#classesFeedback:empty{display:none;}
+.classes-top .day-filter{padding:0;}
+.classes-top .modal-hint{background:none !important;padding:0 !important;}
+.class-grid > .card{margin-bottom:0;}

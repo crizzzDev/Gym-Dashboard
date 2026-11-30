@@ -50,6 +50,11 @@ window.api = {
     checkin: (code) => _request(`/attendance/checkin`, _json("POST", { code })),
     today:   ()     => _request(`/attendance/today`),
   },
+  classes: {
+    list:    (days = 7) => _request(`/classes?days=${days}`),
+    reserve: (data)     => _request(`/classes/reservations`, _json("POST", data)),
+    cancel:  (id)       => _request(`/classes/reservations/${id}`, { method: "DELETE" }),
+  },
   payments: {
     due:      ()  => _request(`/payments/due`),
     history:  ()  => _request(`/payments`),

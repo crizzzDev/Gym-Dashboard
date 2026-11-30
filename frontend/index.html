@@ -44,6 +44,10 @@
       <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 4h4v4H4V4zm12 0h4v4h-4V4zM4 16h4v4H4v-4z"/></svg>
       Acceso
     </button>
+    <button class="nav-item" data-roles="owner,trainer" onclick="navigate('classes',this)" hidden>
+      <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3M4 11h16M5 5h14a1 1 0 011 1v13a1 1 0 01-1 1H5a1 1 0 01-1-1V6a1 1 0 011-1z"/></svg>
+      Clases
+    </button>
     <button class="nav-item" data-roles="owner" onclick="navigate('payments',this)" hidden>
       <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"/></svg>
       Pagos
@@ -367,6 +371,19 @@
     </div>
   </div>
 
+  <!-- ══ CLASES: reservas con cupo ══ -->
+  <div class="content page tables-page" id="page-classes">
+    <div class="form-feedback" id="classesFeedback" role="alert"></div>
+    <div class="card">
+      <div class="card-header-gradient"><h3>Reservas de clases</h3></div>
+      <div class="classes-top">
+        <div class="day-filter" id="classDays" role="tablist" aria-label="Día"></div>
+        <p class="modal-hint" style="margin:10px 0 0;">Cada clase tiene cupo limitado. Si se llena, el miembro queda en lista de espera y sube solo cuando alguien cancela. Pesas es de uso libre. Se reserva hasta 14 días antes y solo con la membresía al día.</p>
+      </div>
+    </div>
+    <div class="class-grid" id="classGrid"></div>
+  </div>
+
   <!-- ══ PAGOS (solo administrador) ══ -->
   <div class="content page tables-page" id="page-payments">
     <div class="form-feedback" id="paymentsFeedback" role="alert"></div>
@@ -605,6 +622,22 @@
 </div>
 
 <!-- Modal: invitar entrenador -->
+<div class="modal-backdrop" id="classModal" role="dialog" aria-modal="true" aria-labelledby="classModalTitle">
+  <div class="modal-box">
+    <h3 id="classModalTitle">Reservar clase</h3>
+    <p class="modal-hint" id="classModalInfo"></p>
+    <form id="classForm" novalidate>
+      <div class="form-group"><label class="form-label" for="classMember">Miembro</label><select class="form-input" id="classMember"></select></div>
+      <div class="form-feedback" id="classFeedback"></div>
+      <div class="modal-actions">
+        <span style="flex:1"></span>
+        <button type="button" class="btn-border" id="classCancel">Cancelar</button>
+        <button type="submit" class="btn-dark" id="classSubmit">Reservar</button>
+      </div>
+    </form>
+  </div>
+</div>
+
 <div class="modal-backdrop" id="payModal" role="dialog" aria-modal="true" aria-labelledby="payModalTitle">
   <div class="modal-box">
     <h3 id="payModalTitle">Registrar pago</h3>

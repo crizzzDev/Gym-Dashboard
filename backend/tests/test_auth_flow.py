@@ -122,6 +122,27 @@ def test_flow(client):
     assert all(d["id"] != member_id for d in client.get("/api/payments/due").json())
     assert client.get("/api/payments").json()[0]["member_id"] == member_id
     assert client.get("/api/payments/summary").json()["month_income"] >= 300_000
+    # Reservas de clases: cupo de 1 (para probar), lista de espera y ascenso al cancelar
+    from datetime import date, timedelta
+    from app.routes import classes as classes_mod
+    classes_mod.CAPACITY["crossfit"] = 1
+    tid = client.get("/api/trainers").json()["trainers"][0]["id"]
+    day = next(d for d in (date.today() + timedelta(days=i) for i in range(1, 8)) if d.weekday() < 6)
+    assert client.put("/api/trainers/schedule", json={"shifts": [{"user_id": tid, "weekday": day.weekday(), "block": "am", "post": "crossfit"}]}).status_code == 200
+    second = client.post("/api/members", json={"name": "Socio Dos", "email": "dos@gym.co", "plan": ["Básico", "Yoga"]}).json()["id"]
+    client.post("/api/payments", json={"member_id": second, "months": 3})
+    slot = {"date": day.isoformat(), "block": "am", "area": "crossfit"}
+    assert client.get("/api/classes").json()[0]["instructor"] == "Entrenador Prueba"
+    assert client.post("/api/classes/reservations", json={**slot, "member_id": member_id}).json()["status"] == "confirmed"
+    r2 = client.post("/api/classes/reservations", json={**slot, "member_id": second})
+    assert r2.json()["status"] == "waitlist"
+    assert client.post("/api/classes/reservations", json={**slot, "member_id": second}).status_code == 409  # repetida
+    assert client.post("/api/classes/reservations", json={**slot, "area": "yoga", "member_id": second}).status_code == 404  # esa clase no se dicta
+    assert client.post("/api/classes/reservations", json={**slot, "date": "2020-01-01", "member_id": second}).status_code == 422
+    first_id = next(p["id"] for c in client.get("/api/classes").json() for p in c["people"] if p["member_id"] == member_id)
+    assert client.delete(f"/api/classes/reservations/{first_id}").json()["promoted"] == "Socio Dos"
+    assert client.get("/api/classes").json()[0]["confirmed"] == 1
+    client.delete(f"/api/members/{second}")
     assert client.delete(f"/api/members/{member_id}").status_code == 204
     trainer_id = client.get("/api/trainers").json()["trainers"][0]["id"]
     assert client.patch(f"/api/trainers/{trainer_id}", json={"active": False}).status_code == 200

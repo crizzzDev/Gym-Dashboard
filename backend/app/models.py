@@ -99,6 +99,21 @@ class Shift(Base):
     post = Column(String(12), nullable=False)        # área: pesas | crossfit | pilates | yoga | cardio | spinning...
 
 
+class Reservation(Base):
+    """Cupo de un miembro en una clase (fecha + bloque + área). 'waitlist' = en lista de espera."""
+    __tablename__ = "reservations"
+    __table_args__ = (UniqueConstraint("member_id", "class_date", "block", "area", name="uq_reservation"),)
+
+    id = Column(Integer, primary_key=True)
+    member_id = Column(Integer, ForeignKey("members.id", ondelete="CASCADE"), nullable=False, index=True)
+    class_date = Column(String(10), nullable=False, index=True)  # AAAA-MM-DD
+    block = Column(String(2), nullable=False)
+    area = Column(String(12), nullable=False)
+    status = Column(String(8), nullable=False, default="confirmed")  # confirmed | waitlist
+    created_at = Column(DateTime, nullable=False, default=utcnow)
+    by_user_id = Column(Integer, ForeignKey("users.id"), nullable=True)
+
+
 class Attendance(Base):
     """Entrada de un miembro al gimnasio (check-in en recepción)."""
     __tablename__ = "attendance"
