@@ -1,6 +1,9 @@
 from sqlalchemy.orm import Session
 
-from .models import Member, Program
+from datetime import datetime, timedelta
+
+from .billing import add_months, price_for, today_local
+from .models import Member, Payment, Program
 
 
 SEED_MEMBERS = [
@@ -37,9 +40,22 @@ SEED_PROGRAMS = [
 ]
 
 
+# Días que le quedan de membresía a cada miembro de ejemplo (negativo = vencida).
+SEED_DAYS_LEFT = [20, 4, -12, 18, -35, 9, 2, 26, 15, 22, -3, 11, 6, 28, 13, -8, 17, 24, 1, 30]
+
+
 def seed_if_empty(db: Session) -> None:
     if db.query(Member).count() == 0:
-        db.add_all([Member(**m) for m in SEED_MEMBERS])
+        today = today_local()
+        members = [Member(**m) for m in SEED_MEMBERS]
+        for m, left in zip(members, SEED_DAYS_LEFT):
+            m.paid_until = (today + timedelta(days=left)).isoformat()
+        db.add_all(members)
+        db.flush()
+        for m in members:  # un pago de ejemplo por miembro, el más reciente hace 1-3 semanas
+            left = SEED_DAYS_LEFT[m.id - 1] if m.id - 1 < len(SEED_DAYS_LEFT) else 10
+            db.add(Payment(member_id=m.id, amount=price_for(m.plan_tier), months=1, method="efectivo",
+                           covers_until=m.paid_until, paid_on=datetime.utcnow() - timedelta(days=max(0, 30 - left))))
     if db.query(Program).count() == 0:
         db.add_all([Program(**p) for p in SEED_PROGRAMS])
     db.commit()

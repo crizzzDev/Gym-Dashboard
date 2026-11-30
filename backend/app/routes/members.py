@@ -6,7 +6,8 @@ from sqlalchemy.orm import Session
 
 from ..database import get_db
 from ..deps import require_owner, require_staff
-from ..models import Member
+from ..models import Attendance, Member, Payment
+from ..billing import member_code
 from ..schemas import MemberCreate, MemberOut, MemberUpdate
 
 router = APIRouter(prefix="/members", tags=["members"], dependencies=[Depends(require_staff)])
@@ -42,6 +43,8 @@ def _to_out(m: Member) -> dict:
         "plan": [m.plan_tier, m.plan_activity],
         "active": m.active,
         "date": m.date,
+        "code": member_code(m.id),
+        "paid_until": m.paid_until,
     }
 
 
@@ -130,6 +133,9 @@ def delete_member(member_id: int, db: Session = Depends(get_db), _owner=Depends(
     member = db.query(Member).filter(Member.id == member_id).first()
     if not member:
         raise HTTPException(status_code=404, detail="Miembro no encontrado")
+    # Su historial se va con él (en SQLite las claves foráneas no se aplican solas).
+    db.query(Attendance).filter(Attendance.member_id == member_id).delete()
+    db.query(Payment).filter(Payment.member_id == member_id).delete()
     db.delete(member)
     db.commit()
     return None

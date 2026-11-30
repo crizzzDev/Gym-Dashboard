@@ -137,3 +137,9 @@ python seed_demo.py --confirmar
 ```
 
 Las reglas (horas, máximo semanal, quién cubre a quién) están en `backend/roster.py`.
+
+## Acceso y pagos
+
+- **Acceso** (administrador y entrenadores): registra la entrada de un miembro con su código (`GP-0007`), nombre o correo. Funciona con un lector de códigos tipo teclado. Avisa si la membresía está al día, por vencer (≤ 7 días), vencida o sin pagos. Un segundo registro en 10 minutos no cuenta como otra visita. La tarjeta "Asistencias Hoy" del dashboard usa estos datos reales.
+- **Pagos** (solo administrador): cobros pendientes, botón "Recordar" (abre un correo prellenado al miembro), registro de pagos de 1 a 12 meses (suma al final de la membresía vigente o cuenta desde hoy si venció), historial e ingresos del mes. Precios en `backend/app/billing.py` (`PLAN_PRICES`). La zona horaria del gimnasio es `GYM_TZ_OFFSET` (por defecto -5, Colombia).
+- Las bases ya creadas reciben la columna `paid_until` al arrancar; los miembros antiguos aparecen "sin pago" hasta registrar su primer pago.

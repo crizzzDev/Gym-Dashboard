@@ -86,6 +86,8 @@ class MemberOut(BaseModel):
     plan: List[str]
     active: bool
     date: str
+    code: Optional[str] = None
+    paid_until: Optional[str] = None
 
     model_config = ConfigDict(from_attributes=True)
 

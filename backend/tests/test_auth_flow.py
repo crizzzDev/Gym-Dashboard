@@ -81,6 +81,16 @@ def test_flow(client):
     assert created.status_code == 201
     member_id = created.json()["id"]
     assert client.delete(f"/api/members/{member_id}").status_code == 403
+    # Asistencia: el entrenador hace check-in (por código o nombre); el segundo escaneo seguido no duplica
+    code = created.json()["code"]
+    r = client.post("/api/attendance/checkin", json={"code": code})
+    assert r.status_code == 200 and r.json()["already"] is False and r.json()["member"]["membership"] == "sin_pago"
+    assert client.post("/api/attendance/checkin", json={"code": code.lower()}).json()["already"] is True
+    assert client.post("/api/attendance/checkin", json={"code": "GP-9999"}).status_code == 404
+    assert client.get("/api/attendance/today").json()["count"] == 1
+    # Los pagos son solo del administrador
+    assert client.get("/api/payments/due").status_code == 403
+    assert client.post("/api/payments", json={"member_id": member_id}).status_code == 403
     assert client.post("/api/programs", json={"name": "Nuevo"}).status_code == 403
     # El entrenador solo entra con su usuario TrainerNNN: el correo ya no sirve para él
     client.post("/api/auth/logout")
@@ -104,6 +114,14 @@ def test_flow(client):
 
     # El administrador puede borrar y desactivar al entrenador (se cierran sus sesiones)
     client.post("/api/auth/login", json={"identifier": OWNER["email"], "password": OWNER["password"]})
+    # Pagos: sin pagar aparece como pendiente; al pagar 2 meses queda vigente y el historial lo registra
+    assert any(d["id"] == member_id and d["state"] == "sin_pago" for d in client.get("/api/payments/due").json())
+    assert client.post("/api/payments", json={"member_id": member_id, "method": "bitcoin"}).status_code == 422
+    r = client.post("/api/payments", json={"member_id": member_id, "months": 2, "method": "tarjeta"})
+    assert r.status_code == 201 and r.json()["payment"]["amount"] == 300_000 and r.json()["paid_until"]
+    assert all(d["id"] != member_id for d in client.get("/api/payments/due").json())
+    assert client.get("/api/payments").json()[0]["member_id"] == member_id
+    assert client.get("/api/payments/summary").json()["month_income"] >= 300_000
     assert client.delete(f"/api/members/{member_id}").status_code == 204
     trainer_id = client.get("/api/trainers").json()["trainers"][0]["id"]
     assert client.patch(f"/api/trainers/{trainer_id}", json={"active": False}).status_code == 200

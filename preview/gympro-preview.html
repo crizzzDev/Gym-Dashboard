@@ -547,6 +547,48 @@ body.theme-dark .sch-select.gap{background-color:rgba(239,68,68,.16);}
 body.theme-dark .plan-table thead .plan-premium .plan-head{color:#60a5fa;}
 body.theme-dark .plan-table .plan-premium{background:rgba(96,165,250,.10);}
 
+/* ── Acceso y pagos ── */
+.chip.warn{background:#fef3c7;color:#92400e;}
+.chip.bad{background:#fee2e2;color:#991b1b;}
+body.theme-dark .chip.warn{background:rgba(251,191,36,.16);color:#fcd34d;}
+body.theme-dark .chip.bad{background:rgba(248,113,113,.16);color:#fca5a5;}
+.tbl-actions a + a{margin-left:12px;}
+.empty-cell{text-align:center;padding:24px;color:var(--gray-400);font-size:13px;}
+.header-count{background:rgba(255,255,255,.2);color:#fff;font-weight:700;font-size:13px;min-width:30px;text-align:center;padding:3px 10px;border-radius:999px;}
+.mini-avatar{width:32px;height:32px;border-radius:8px;display:grid;place-items:center;font-size:12px;font-weight:700;color:#fff;flex-shrink:0;}
+.mini-avatar.big{width:48px;height:48px;border-radius:12px;font-size:16px;}
+.checkin-form{display:flex;gap:10px;padding:18px 20px 6px;}
+.checkin-form .form-input{flex:1;min-width:0;}
+.checkin-hint{padding:0 20px;margin:4px 0 14px;}
+.checkin-result{display:none;align-items:center;gap:14px;margin:0 20px 20px;padding:14px 16px;border-radius:12px;border:1px solid transparent;}
+.checkin-result.show{display:flex;}
+.checkin-result.ok{background:#dcfce7;border-color:#86efac;color:#14532d;}
+.checkin-result.warn{background:#fef3c7;border-color:#fcd34d;color:#78350f;}
+.checkin-result.bad{background:#fee2e2;border-color:#fca5a5;color:#7f1d1d;}
+body.theme-dark .checkin-result.ok{background:rgba(34,197,94,.14);border-color:rgba(34,197,94,.4);color:#bbf7d0;}
+body.theme-dark .checkin-result.warn{background:rgba(251,191,36,.12);border-color:rgba(251,191,36,.4);color:#fde68a;}
+body.theme-dark .checkin-result.bad{background:rgba(248,113,113,.12);border-color:rgba(248,113,113,.4);color:#fecaca;}
+.checkin-name{font-weight:700;font-size:16px;}
+.checkin-name span{font-weight:600;font-size:12px;opacity:.7;margin-left:6px;}
+.checkin-note{font-size:13px;margin-top:2px;}
+.hours-chart{display:flex;align-items:flex-end;gap:6px;padding:16px 20px 8px;height:90px;}
+.hr-col{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:4px;font-size:10px;color:var(--gray-400);}
+.hr-bar{width:100%;max-width:34px;background:var(--blue-500);border-radius:4px 4px 0 0;}
+.hr-bar.empty{background:var(--gray-200);}
+body.theme-dark .hr-bar.empty{background:rgba(255,255,255,.08);}
+.pay-summary{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:20px;}
+.pay-tile{background:white;border:1px solid var(--gray-100);border-radius:var(--radius);box-shadow:var(--shadow);padding:14px 18px;border-left:4px solid var(--blue-500);}
+body.theme-dark .pay-tile{background:var(--surface);}
+.pay-tile.red{border-left-color:#ef4444;}.pay-tile.amber{border-left-color:#f59e0b;}.pay-tile.green{border-left-color:#10b981;}
+.pay-tile-title{font-size:12px;color:var(--gray-500);font-weight:600;}
+.pay-tile-value{font-size:24px;font-weight:700;margin:2px 0;}
+.pay-tile-sub{font-size:12px;color:var(--gray-400);}
+@media (max-width:720px){.pay-summary{grid-template-columns:1fr;}.checkin-form{flex-direction:column;}}
+.checkin-form .form-input{flex:1 1 auto;width:auto;}
+.checkin-form .btn-dark{flex:0 0 auto;width:auto;padding-left:24px;padding-right:24px;}
+.checkin-hint{background:none !important;}
+#paymentsFeedback:empty{display:none;}
+
 /* ── Solo vista previa ── */
 :root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);}
 html{scroll-padding-top:env(safe-area-inset-top,0px);}
@@ -588,6 +630,14 @@ html{scroll-padding-top:env(safe-area-inset-top,0px);}
     <button class="nav-item" onclick="navigate('notifications',this)">
       <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
       Alertas
+    </button>
+    <button class="nav-item" data-roles="owner,trainer" onclick="navigate('access',this)" hidden>
+      <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 4h4v4H4V4zm12 0h4v4h-4V4zM4 16h4v4H4v-4z"/></svg>
+      Acceso
+    </button>
+    <button class="nav-item" data-roles="owner" onclick="navigate('payments',this)" hidden>
+      <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"/></svg>
+      Pagos
     </button>
     <button class="nav-item" data-roles="owner,trainer" onclick="navigate('trainers',this)" hidden>
       <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a4 4 0 00-3-3.87M9 20H4v-2a4 4 0 013-3.87m6-2.13a4 4 0 100-8 4 4 0 000 8zm6 0a3 3 0 100-6M3 8a3 3 0 106 0"/></svg>
@@ -674,8 +724,8 @@ html{scroll-padding-top:env(safe-area-inset-top,0px);}
         </div>
         <div class="stat-body">
           <div class="stat-label">Asistencias Hoy</div>
-          <div class="stat-value">318</div>
-          <div class="stat-footer"><strong class="text-green">+21%</strong> vs ayer</div>
+          <div class="stat-value" id="statAttendance">0</div>
+          <div class="stat-footer">entradas registradas hoy</div>
         </div>
       </div>
     </div>
@@ -855,7 +905,7 @@ html{scroll-padding-top:env(safe-area-inset-top,0px);}
       <div class="card-header-gradient card-header-actions"><h3>Directorio de Miembros</h3><button type="button" class="btn-header" id="addMemberBtn">+ Agregar miembro</button></div>
       <div style="overflow-x:auto;">
         <table class="data-table">
-          <thead><tr><th>Miembro</th><th>Plan / Disciplina</th><th>Estado</th><th>Inscrito</th><th></th></tr></thead>
+          <thead><tr><th>Miembro</th><th>Plan / Disciplina</th><th>Estado</th><th>Membresía</th><th>Inscrito</th><th></th></tr></thead>
           <tbody id="authors-table-body"></tbody>
         </table>
       </div>
@@ -881,6 +931,53 @@ html{scroll-padding-top:env(safe-area-inset-top,0px);}
       <div class="card">
         <div class="card-header"><div style="font-size:15px;font-weight:700;">Alertas con Ícono</div></div>
         <div class="card-body" id="alerts-icon-container"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ ACCESO: check-in en recepción ══ -->
+  <div class="content page tables-page" id="page-access">
+    <div class="card">
+      <div class="card-header-gradient"><h3>Registrar entrada</h3></div>
+      <form class="checkin-form" id="checkinForm" autocomplete="off">
+        <input class="form-input" type="text" id="checkinInput" maxlength="120" placeholder="Código del carnet (GP-0007), nombre o correo" aria-label="Código, nombre o correo del miembro"/>
+        <button type="submit" class="btn-dark" id="checkinBtn">Registrar</button>
+      </form>
+      <p class="modal-hint checkin-hint">Con un lector de códigos, haz clic en el campo y escanea el carnet: se registra solo. Cada miembro tiene su código (se ve en Miembros).</p>
+      <div id="checkinResult" class="checkin-result" role="status" aria-live="polite"></div>
+    </div>
+    <div class="card">
+      <div class="card-header-gradient card-header-actions"><h3>Entradas de hoy</h3><span class="header-count" id="accessCount">0</span></div>
+      <div class="hours-chart" id="accessHours" aria-label="Entradas por hora"></div>
+      <div style="overflow-x:auto;">
+        <table class="data-table">
+          <thead><tr><th>Hora</th><th>Miembro</th><th>Plan</th><th>Membresía</th></tr></thead>
+          <tbody id="access-table-body"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ PAGOS (solo administrador) ══ -->
+  <div class="content page tables-page" id="page-payments">
+    <div class="form-feedback" id="paymentsFeedback" role="alert"></div>
+    <div class="pay-summary" id="paySummary"></div>
+    <div class="card">
+      <div class="card-header-gradient card-header-actions"><h3>Cobros pendientes</h3><button type="button" class="btn-header" id="newPaymentBtn">+ Registrar pago</button></div>
+      <div style="overflow-x:auto;">
+        <table class="data-table">
+          <thead><tr><th>Miembro</th><th>Plan</th><th>Vence</th><th>Estado</th><th></th></tr></thead>
+          <tbody id="due-table-body"></tbody>
+        </table>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header-gradient"><h3>Historial de pagos</h3></div>
+      <div style="overflow-x:auto;">
+        <table class="data-table">
+          <thead><tr><th>Fecha</th><th>Miembro</th><th>Meses</th><th>Método</th><th>Monto</th><th>Cubre hasta</th></tr></thead>
+          <tbody id="pay-history-body"></tbody>
+        </table>
       </div>
     </div>
   </div>
@@ -1099,6 +1196,29 @@ html{scroll-padding-top:env(safe-area-inset-top,0px);}
 </div>
 
 <!-- Modal: invitar entrenador -->
+<div class="modal-backdrop" id="payModal" role="dialog" aria-modal="true" aria-labelledby="payModalTitle">
+  <div class="modal-box">
+    <h3 id="payModalTitle">Registrar pago</h3>
+    <form id="payForm" novalidate>
+      <div class="form-group"><label class="form-label" for="payMember">Miembro</label><select class="form-input" id="payMember"></select></div>
+      <div class="form-group" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+        <div><label class="form-label" for="payMonths">Meses</label>
+          <select class="form-input" id="payMonths"><option value="1">1 mes</option><option value="2">2 meses</option><option value="3">3 meses</option><option value="6">6 meses</option><option value="12">12 meses</option></select></div>
+        <div><label class="form-label" for="payMethod">Método</label>
+          <select class="form-input" id="payMethod"><option value="efectivo">Efectivo</option><option value="tarjeta">Tarjeta</option><option value="transferencia">Transferencia</option></select></div>
+      </div>
+      <div class="form-group"><label class="form-label" for="payAmount">Monto (pesos)</label><input class="form-input" type="number" id="payAmount" min="0" max="100000000" step="1000"/>
+        <p class="modal-hint" id="payHint" style="margin-top:6px;"></p></div>
+      <div class="form-feedback" id="payFeedback"></div>
+      <div class="modal-actions">
+        <span style="flex:1"></span>
+        <button type="button" class="btn-border" id="payCancel">Cancelar</button>
+        <button type="submit" class="btn-dark" id="paySubmit">Registrar</button>
+      </div>
+    </form>
+  </div>
+</div>
+
 <div class="modal-backdrop" id="inviteModal" role="dialog" aria-modal="true" aria-labelledby="inviteModalTitle">
   <div class="modal-box">
     <h3 id="inviteModalTitle">Invitar entrenador</h3>
@@ -1147,7 +1267,7 @@ html{scroll-padding-top:env(safe-area-inset-top,0px);}
 // Reemplaza a frontend/api.js: mismos métodos, pero los datos viven en el navegador.
 // Replica las reglas del backend: email único (409), validación y 404.
 (function () {
-  const KEY = 'gympro-preview-v1-b';
+  const KEY = 'gympro-preview-v1-c';
   const PALETTE = ['#e94560', '#0891b2', '#059669', '#d97706', '#7c3aed', '#be123c'];
   const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
   const INVALID = 'Datos inválidos: revisa el nombre y que el correo tenga formato nombre@dominio.com';
@@ -1201,6 +1321,37 @@ html{scroll-padding-top:env(safe-area-inset-top,0px);}
 
   const nextId = (list) => list.reduce((mx, x) => Math.max(mx, x.id), 0) + 1;
   const pad = (n) => String(n).padStart(2, '0');
+  // ── Cobros y asistencia (mismas reglas que backend/app/billing.py) ──
+  const PLAN_PRICES = { 'Básico': 90000, 'Premium': 150000 };
+  const DAYS_LEFT = [20, 4, -12, 18, -35, 9, 2, 26, 15, 22, -3, 11, 6, 28, 13, -8, 17, 24, 1, 30];
+  const isoDate = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  const addDays = (n) => { const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() + n); return d; };
+  const codeOf = (id) => 'GP-' + String(id).padStart(4, '0');
+  const priceOf = (m) => PLAN_PRICES[m.plan[0]] || 90000;
+  function addMonthsIso(iso, n) {
+    const [y, mo, da] = iso.split('-').map(Number);
+    const idx = mo - 1 + n; const yy = y + Math.floor(idx / 12); const mm = idx % 12;
+    const last = new Date(yy, mm + 1, 0).getDate();
+    return isoDate(new Date(yy, mm, Math.min(da, last)));
+  }
+  function membershipState(iso) {
+    if (!iso) return ['sin_pago', null];
+    const [y, mo, da] = iso.split('-').map(Number);
+    const t = new Date(); t.setHours(0, 0, 0, 0);
+    const days = Math.round((new Date(y, mo - 1, da) - t) / 864e5);
+    return [days < 0 ? 'vencida' : days <= 7 ? 'por_vencer' : 'vigente', days];
+  }
+  if (!db.attendance) db.attendance = [];
+  if (!db.payments) {
+    db.payments = [];
+    db.members.forEach((m, i) => {
+      if (!m.paid_until) m.paid_until = isoDate(addDays(DAYS_LEFT[i % DAYS_LEFT.length]));
+      const left = DAYS_LEFT[i % DAYS_LEFT.length];
+      db.payments.push({ id: i + 1, member_id: m.id, amount: priceOf(m), months: 1, method: 'efectivo', paid_on: addDays(-Math.max(0, 30 - left)).toISOString(), covers_until: m.paid_until });
+    });
+  }
+  const memberOut = (m) => ({ ...m, code: codeOf(m.id), paid_until: m.paid_until || null });
+  const brief = (m) => { const [st, days] = membershipState(m.paid_until); return { id: m.id, name: m.name, initials: m.initials, color: m.color, code: codeOf(m.id), plan: m.plan, paid_until: m.paid_until || null, membership: st, days_left: days }; };
   const today = () => { const d = new Date(); return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${pad(d.getFullYear() % 100)}`; };
   const initialsFrom = (name) => {
     const parts = name.trim().split(/\s+/).filter(Boolean);
@@ -1268,7 +1419,7 @@ html{scroll-padding-top:env(safe-area-inset-top,0px);}
       list: (q = '') => {
         const s = q.trim().toLowerCase();
         const list = s ? db.members.filter((m) => m.name.toLowerCase().includes(s) || m.email.toLowerCase().includes(s)) : db.members;
-        return reply([...list].sort((a, b) => a.id - b.id));
+        return reply([...list].sort((a, b) => a.id - b.id).map(memberOut));
       },
       create: (data) => {
         const name = String(data.name || '').trim();
@@ -1284,10 +1435,11 @@ html{scroll-padding-top:env(safe-area-inset-top,0px);}
           plan: [plan[0] || 'Básico', plan[1] || 'General'],
           active: data.active !== false,
           date: today(),
+          paid_until: null,
         };
         db.members.push(member);
         save();
-        return reply(member);
+        return reply(memberOut(member));
       },
       update: (id, data) => {
         const m = db.members.find((x) => x.id === id);
@@ -1309,12 +1461,14 @@ html{scroll-padding-top:env(safe-area-inset-top,0px);}
         }
         if (data.active !== undefined) m.active = !!data.active;
         save();
-        return reply(m);
+        return reply(memberOut(m));
       },
       remove: (id) => {
         const i = db.members.findIndex((x) => x.id === id);
         if (i < 0) return fail('Miembro no encontrado');
         db.members.splice(i, 1);
+        db.attendance = db.attendance.filter((a) => a.member_id !== id);
+        db.payments = db.payments.filter((p) => p.member_id !== id);
         save();
         return reply(null);
       },
@@ -1472,6 +1626,74 @@ html{scroll-padding-top:env(safe-area-inset-top,0px);}
         return reply(trainerOut(u));
       },
     },
+    attendance: {
+      checkin: (code) => {
+        const raw = String(code || '').trim();
+        const num = raw.toUpperCase().replace(/\s/g, '').replace(/^GP-?/, '');
+        let m = /^\d{1,9}$/.test(num) ? db.members.find((x) => x.id === Number(num)) : null;
+        if (!m) {
+          const q = raw.toLowerCase();
+          const found = q ? db.members.filter((x) => x.name.toLowerCase().includes(q) || x.email.toLowerCase().includes(q)) : [];
+          if (found.length > 1) return fail('Hay varios miembros con ese dato. Usa el código (GP-0001).');
+          m = found[0] || null;
+        }
+        if (!m) return fail('No encontré ese miembro');
+        if (!m.active) return fail(`${m.name} está inactivo`);
+        const now = Date.now();
+        const recent = db.attendance.some((a) => a.member_id === m.id && now - new Date(a.at).getTime() < 10 * 60000);
+        if (!recent) { db.attendance.push({ id: nextId(db.attendance), member_id: m.id, at: new Date(now).toISOString() }); save(); }
+        return reply({ member: brief(m), already: recent });
+      },
+      today: () => {
+        const t0 = new Date(); t0.setHours(0, 0, 0, 0);
+        const rows = db.attendance.filter((a) => new Date(a.at) >= t0).sort((a, b) => b.at.localeCompare(a.at));
+        const by_hour = {}; const items = [];
+        rows.forEach((a) => {
+          const m = db.members.find((x) => x.id === a.member_id); if (!m) return;
+          const d = new Date(a.at); by_hour[d.getHours()] = (by_hour[d.getHours()] || 0) + 1;
+          items.push({ id: a.id, time: `${pad(d.getHours())}:${pad(d.getMinutes())}`, ...brief(m) });
+        });
+        return reply({ count: items.length, items, by_hour });
+      },
+    },
+    payments: {
+      due: () => {
+        const out = [];
+        db.members.filter((m) => m.active).forEach((m) => {
+          const [st, days] = membershipState(m.paid_until);
+          if (st === 'vigente') return;
+          out.push({ id: m.id, name: m.name, initials: m.initials, color: m.color, email: m.email, code: codeOf(m.id), plan: m.plan, paid_until: m.paid_until || null, state: st, days_left: days, price: priceOf(m) });
+        });
+        out.sort((a, b) => ((a.days_left ?? -1e6) - (b.days_left ?? -1e6)) || (a.id - b.id));
+        return reply(out);
+      },
+      history: () => reply([...db.payments].sort((a, b) => b.paid_on.localeCompare(a.paid_on) || b.id - a.id).slice(0, 50).map((p) => {
+        const m = db.members.find((x) => x.id === p.member_id); const d = new Date(p.paid_on);
+        return { ...p, member: m ? m.name : '(miembro eliminado)', paid_on: `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}` };
+      })),
+      summary: () => {
+        const ym = isoDate(new Date()).slice(0, 7);
+        const mine = db.payments.filter((p) => isoDate(new Date(p.paid_on)).slice(0, 7) === ym);
+        let overdue = 0; let soon = 0;
+        db.members.filter((m) => m.active).forEach((m) => { const [st] = membershipState(m.paid_until); if (st === 'vencida' || st === 'sin_pago') overdue++; else if (st === 'por_vencer') soon++; });
+        return reply({ month_income: mine.reduce((s, p) => s + p.amount, 0), month_payments: mine.length, overdue, due_soon: soon, due_soon_days: 7 });
+      },
+      register: (data) => {
+        const m = db.members.find((x) => x.id === data.member_id);
+        if (!m) return fail('Miembro no encontrado');
+        if (!['efectivo', 'tarjeta', 'transferencia'].includes(data.method || 'efectivo')) return fail('Método de pago no válido');
+        const months = Math.min(12, Math.max(1, Number(data.months) || 1));
+        const [st] = membershipState(m.paid_until);
+        const start = m.paid_until && st !== 'vencida' ? m.paid_until : isoDate(new Date());
+        const covers = addMonthsIso(start, months);
+        const amount = data.amount != null && data.amount !== '' ? Math.max(0, Number(data.amount) || 0) : priceOf(m) * months;
+        m.paid_until = covers;
+        const p = { id: nextId(db.payments), member_id: m.id, amount, months, method: data.method || 'efectivo', paid_on: new Date().toISOString(), covers_until: covers };
+        db.payments.push(p); save();
+        const d = new Date(p.paid_on);
+        return reply({ payment: { ...p, member: m.name, paid_on: `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}` }, paid_until: covers });
+      },
+    },
     stats: {
       get: () => {
         const total = db.members.length;
@@ -1495,6 +1717,8 @@ html{scroll-padding-top:env(safe-area-inset-top,0px);}
   window.api.programs.list = guard(STAFF, () => programsList().then((r) => (currentAcct().role === 'owner' ? r : r.map((p) => ({ ...p, budget: null })))));
   ['create', 'update', 'remove'].forEach((k) => { window.api.programs[k] = guard(OWNER, window.api.programs[k]); });
   window.api.stats.get = guard(STAFF, window.api.stats.get);
+  Object.keys(window.api.attendance).forEach((k) => { window.api.attendance[k] = guard(STAFF, window.api.attendance[k]); });
+  Object.keys(window.api.payments).forEach((k) => { window.api.payments[k] = guard(OWNER, window.api.payments[k]); });
   // El equipo puede consultar la lista y los turnos; administrar es solo del administrador.
   const trainersList = window.api.trainers.list;
   Object.keys(window.api.trainers).forEach((k) => { window.api.trainers[k] = guard(OWNER, window.api.trainers[k]); });
@@ -1608,7 +1832,7 @@ const chartData = {
 };
 
 // ── CHART INSTANCES ───────────────────────────────────────────
-const pages = {home:'Dashboard',profile:'Mi Perfil',tables:'Miembros',notifications:'Alertas',trainers:'Entrenadores'};
+const pages = {home:'Dashboard',profile:'Mi Perfil',tables:'Miembros',notifications:'Alertas',trainers:'Entrenadores',access:'Acceso',payments:'Pagos'};
 let chartUsers = null, chartSales = null, chartTasks = null;
 
 const baseOpts = {
@@ -1852,7 +2076,7 @@ function renderMembersTable(list = membersData) {
   const tbody = document.getElementById('authors-table-body');
   if (!tbody) return;
   if (list.length === 0) {
-    tbody.innerHTML = `<tr><td colspan="5" style="text-align:center;padding:24px;color:var(--gray-400);font-size:13px;">Sin resultados</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;padding:24px;color:var(--gray-400);font-size:13px;">Sin resultados</td></tr>`;
     return;
   }
   tbody.innerHTML = list.map(m => `
@@ -1863,6 +2087,7 @@ function renderMembersTable(list = membersData) {
       </div></td>
       <td><div class="job-title">${esc(m.plan[0])}</div><div class="job-dept">${esc(m.plan[1] || '')}</div></td>
       <td><span class="chip ${m.active ? (m.plan[0]==='Premium'?'premium':'basic') : 'inactive'}">${m.active ? esc((m.plan[0] || '').toUpperCase()) : 'INACTIVO'}</span></td>
+      <td>${membershipChip(m.paid_until)}<div class="job-dept">${esc(m.code || '')}</div></td>
       <td>${esc(m.date)}</td>
       <td class="tbl-actions"><a href="#" data-member-id="${Number(m.id)}">Editar</a></td>
     </tr>`).join('');
@@ -2185,7 +2410,7 @@ async function enterApp() {
   document.body.classList.remove('is-guest');
   applyRole();
   loadProfile();
-  await Promise.all([loadPrograms(), loadMembers(), loadTrainers()]);
+  await Promise.all([loadPrograms(), loadMembers(), loadTrainers(), loadAttendance()]);
   navigate('home', document.querySelector('.sidebar-nav .nav-item'));
   document.body.classList.remove('booting');
 }
@@ -2199,11 +2424,13 @@ async function enterGuest(message) {
 
   // No dejar en pantalla nada de la sesión anterior.
   membersData = []; programsData = []; trainersData = { trainers: [], invitations: [] }; scheduleShifts = []; schedulePending = {};
+  attendanceToday = { count: 0, items: [], by_hour: {} }; paymentsData = { due: [], history: [], summary: null };
+  renderAttendance();
   refreshMembersView();
   renderProgramsTable('projects-table-body');
   renderProgramsTable('projects-table-body-2');
   renderTrainers();
-  ['editModal', 'authModal', 'profileModal', 'inviteModal', 'specModal'].forEach(closeModal);
+  ['editModal', 'authModal', 'profileModal', 'inviteModal', 'specModal', 'payModal'].forEach(closeModal);
   document.getElementById('configPanel').classList.remove('open');
   document.getElementById('searchInput').value = '';
   document.querySelectorAll('#page-auth form').forEach(f => f.reset());
@@ -2526,6 +2753,229 @@ async function copyField(input, fb) {
     input.focus(); input.select();
     setFeedback(fb, 'err', 'No se pudo copiar solo: el texto quedó seleccionado, pulsa Ctrl+C.');
   }
+}
+
+// ── ACCESO Y PAGOS ────────────────────────────────────────────
+const MSHIP = {
+  vigente:    { cls: 'ok',   label: 'AL DÍA' },
+  por_vencer: { cls: 'warn', label: 'POR VENCER' },
+  vencida:    { cls: 'bad',  label: 'VENCIDA' },
+  sin_pago:   { cls: 'bad',  label: 'SIN PAGO' },
+};
+// Misma regla que el servidor (backend/app/billing.py).
+function membershipOf(paidUntil) {
+  if (!paidUntil) return { state: 'sin_pago', days: null };
+  const [y, m, d] = String(paidUntil).split('-').map(Number);
+  const t = new Date(); t.setHours(0, 0, 0, 0);
+  const days = Math.round((new Date(y, m - 1, d) - t) / 864e5);
+  return { state: days < 0 ? 'vencida' : days <= 7 ? 'por_vencer' : 'vigente', days };
+}
+function membershipChip(paidUntil, state) {
+  const st = state || membershipOf(paidUntil).state;
+  const c = MSHIP[st] || MSHIP.sin_pago;
+  return `<span class="chip ${c.cls}">${c.label}</span>`;
+}
+const fmtMoney = (n) => '$' + Number(n || 0).toLocaleString('es-CO');
+function fmtIso(iso) {
+  if (!iso) return '—';
+  const [y, m, d] = iso.split('-');
+  return `${d}/${m}/${y}`;
+}
+function dueText(days) {
+  if (days === null || days === undefined) return 'Nunca ha pagado';
+  if (days < 0) return `Venció hace ${-days} ${days === -1 ? 'día' : 'días'}`;
+  if (days === 0) return 'Vence hoy';
+  return `Vence en ${days} ${days === 1 ? 'día' : 'días'}`;
+}
+
+let attendanceToday = { count: 0, items: [], by_hour: {} };
+async function loadAttendance() {
+  if (!currentUser) return;
+  try {
+    attendanceToday = await api.attendance.today();
+    renderAttendance();
+  } catch (e) { console.error('Error cargando asistencias:', e); }
+}
+function renderAttendance() {
+  const stat = document.getElementById('statAttendance');
+  if (stat) stat.textContent = attendanceToday.count;
+  const cnt = document.getElementById('accessCount');
+  if (cnt) cnt.textContent = attendanceToday.count;
+  const hours = document.getElementById('accessHours');
+  if (hours) {
+    const seen = Object.keys(attendanceToday.by_hour).map(Number);
+    const from = Math.min(6, ...seen), to = Math.max(17, ...seen);   // horario del gimnasio, más cualquier entrada fuera de él
+    const open = Array.from({ length: to - from + 1 }, (_, i) => from + i);
+    const max = Math.max(1, ...open.map(h => attendanceToday.by_hour[h] || 0));
+    hours.innerHTML = open.map(h => {
+      const n = attendanceToday.by_hour[h] || 0;
+      return `<div class="hr-col" title="${n} ${n === 1 ? 'entrada' : 'entradas'} a las ${String(h).padStart(2, '0')}:00"><div class="hr-bar${n ? '' : ' empty'}" style="height:${Math.max(4, Math.round(n / max * 52))}px"></div><span>${h}</span></div>`;
+    }).join('');
+  }
+  const body = document.getElementById('access-table-body');
+  if (!body) return;
+  body.innerHTML = attendanceToday.items.length ? attendanceToday.items.map(a => `
+    <tr>
+      <td><strong>${esc(a.time)}</strong></td>
+      <td><div class="author-cell">
+        <div class="mini-avatar" style="background:${safeColor(a.color)}">${esc(a.initials)}</div>
+        <div><div class="author-name">${esc(a.name)}</div><div class="author-email">${esc(a.code)}</div></div>
+      </div></td>
+      <td><div class="job-title">${esc(a.plan[0])}</div><div class="job-dept">${esc(a.plan[1] || '')}</div></td>
+      <td>${membershipChip(a.paid_until, a.membership)}</td>
+    </tr>`).join('')
+    : `<tr><td colspan="4" class="empty-cell">Aún no hay entradas hoy</td></tr>`;
+}
+
+let checkinClearTimer = null;
+function showCheckin(kind, html) {
+  const box = document.getElementById('checkinResult');
+  box.className = 'checkin-result show ' + kind;
+  box.innerHTML = html;
+  clearTimeout(checkinClearTimer);
+  checkinClearTimer = setTimeout(() => { box.className = 'checkin-result'; box.innerHTML = ''; }, 9000);
+}
+function attachAccess() {
+  const form = document.getElementById('checkinForm');
+  if (!form) return;
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const input = document.getElementById('checkinInput');
+    const code = input.value.trim();
+    if (!code) { input.focus(); return; }
+    const btn = document.getElementById('checkinBtn');
+    btn.disabled = true;
+    try {
+      const { member: m, already } = await api.attendance.checkin(code);
+      const kind = m.membership === 'vigente' ? 'ok' : m.membership === 'por_vencer' ? 'warn' : 'bad';
+      let note;
+      if (m.membership === 'vigente') note = `Membresía al día · vence el ${fmtIso(m.paid_until)}`;
+      else if (m.membership === 'por_vencer') note = `${dueText(m.days_left)} (${fmtIso(m.paid_until)}). Avísale que renueve.`;
+      else if (m.membership === 'vencida') note = `Membresía vencida el ${fmtIso(m.paid_until)}. Pídele que renueve.`;
+      else note = 'Aún no tiene pagos registrados. Pídele que se ponga al día.';
+      showCheckin(kind, `
+        <div class="mini-avatar big" style="background:${safeColor(m.color)}">${esc(m.initials)}</div>
+        <div><div class="checkin-name">${esc(m.name)} <span>${esc(m.code)}</span></div>
+        <div class="checkin-note">${already ? 'Ya estaba registrado hace un momento. ' : '✓ Entrada registrada. '}${esc(note)}</div></div>`);
+      input.value = '';
+      loadAttendance();
+    } catch (err) {
+      showCheckin('bad', `<div><div class="checkin-name">No se registró</div><div class="checkin-note">${esc(err.message)}</div></div>`);
+    } finally {
+      btn.disabled = false;
+      input.focus();
+    }
+  });
+}
+
+let paymentsData = { due: [], history: [], summary: null };
+async function loadPayments() {
+  if (!currentUser || currentUser.role !== 'owner') return;
+  try {
+    const [due, history, summary] = await Promise.all([api.payments.due(), api.payments.history(), api.payments.summary()]);
+    paymentsData = { due, history, summary };
+    renderPayments();
+  } catch (e) {
+    console.error('Error cargando pagos:', e);
+    setFeedback(document.getElementById('paymentsFeedback'), 'err', e.message);
+  }
+}
+function renderPayments() {
+  const sm = paymentsData.summary;
+  const box = document.getElementById('paySummary');
+  if (box && sm) {
+    box.innerHTML = [
+      ['Ingresos del mes', fmtMoney(sm.month_income), `${sm.month_payments} ${sm.month_payments === 1 ? 'pago' : 'pagos'}`, 'blue'],
+      ['Vencidas', sm.overdue, 'membresías por cobrar', sm.overdue ? 'red' : 'green'],
+      ['Por vencer', sm.due_soon, `en los próximos ${sm.due_soon_days} días`, sm.due_soon ? 'amber' : 'green'],
+    ].map(([t, v, sub, c]) => `<div class="pay-tile ${c}"><div class="pay-tile-title">${t}</div><div class="pay-tile-value">${esc(v)}</div><div class="pay-tile-sub">${esc(sub)}</div></div>`).join('');
+  }
+  const due = document.getElementById('due-table-body');
+  if (due) {
+    due.innerHTML = paymentsData.due.length ? paymentsData.due.map(d => {
+      const subject = encodeURIComponent('Tu membresía en GymPro');
+      const bodyTxt = encodeURIComponent(`Hola ${d.name.split(' ')[0]}, te escribimos de GymPro. ${d.paid_until ? `Tu membresía ${d.days_left < 0 ? 'venció' : 'vence'} el ${fmtIso(d.paid_until)}` : 'Aún no tenemos un pago registrado de tu membresía'}. Renovar el plan ${d.plan[0]} cuesta ${fmtMoney(d.price)} al mes. ¡Te esperamos!`);
+      return `<tr>
+        <td><div class="author-cell"><div class="mini-avatar" style="background:${safeColor(d.color)}">${esc(d.initials)}</div>
+          <div><div class="author-name">${esc(d.name)}</div><div class="author-email">${esc(d.code)}</div></div></div></td>
+        <td><div class="job-title">${esc(d.plan[0])}</div><div class="job-dept">${fmtMoney(d.price)} / mes</div></td>
+        <td><div class="job-title">${esc(fmtIso(d.paid_until))}</div><div class="job-dept">${esc(dueText(d.days_left))}</div></td>
+        <td>${membershipChip(d.paid_until, d.state)}</td>
+        <td class="tbl-actions"><a href="mailto:${encodeURIComponent(d.email)}?subject=${subject}&body=${bodyTxt}">Recordar</a><a href="#" data-pay-member="${Number(d.id)}">Registrar pago</a></td>
+      </tr>`;
+    }).join('') : `<tr><td colspan="5" class="empty-cell">Todas las membresías activas están al día 🎉</td></tr>`;
+  }
+  const hist = document.getElementById('pay-history-body');
+  if (hist) {
+    hist.innerHTML = paymentsData.history.length ? paymentsData.history.map(p => `
+      <tr><td>${esc(p.paid_on)}</td><td><strong>${esc(p.member)}</strong></td><td>${Number(p.months)}</td>
+      <td style="text-transform:capitalize">${esc(p.method)}</td><td>${fmtMoney(p.amount)}</td><td>${esc(fmtIso(p.covers_until))}</td></tr>`).join('')
+      : `<tr><td colspan="6" class="empty-cell">Aún no hay pagos registrados</td></tr>`;
+  }
+}
+
+function updatePayHint() {
+  const m = membersData.find(x => x.id === Number(document.getElementById('payMember').value));
+  const months = Number(document.getElementById('payMonths').value);
+  const price = m ? ({ 'Básico': 90000, 'Premium': 150000 }[m.plan[0]] || 90000) : 0;
+  const amount = document.getElementById('payAmount');
+  amount.value = price * months;
+  const info = m ? membershipOf(m.paid_until) : null;
+  document.getElementById('payHint').textContent = m
+    ? `Plan ${m.plan[0]}: ${fmtMoney(price)} al mes. ${info.state === 'vigente' || info.state === 'por_vencer' ? 'Los meses se suman al final de su membresía actual.' : 'La membresía cuenta desde hoy.'}`
+    : '';
+}
+function openPayModal(memberId) {
+  const sel = document.getElementById('payMember');
+  const active = membersData.filter(m => m.active);
+  sel.innerHTML = active.map(m => `<option value="${Number(m.id)}">${esc(m.name)} · ${esc(m.code || '')}</option>`).join('');
+  if (memberId && active.some(m => m.id === memberId)) sel.value = String(memberId);
+  document.getElementById('payMonths').value = '1';
+  document.getElementById('payMethod').value = 'efectivo';
+  setFeedback(document.getElementById('payFeedback'), '', '');
+  updatePayHint();
+  openModal('payModal');
+}
+function attachPayments() {
+  const page = document.getElementById('page-payments');
+  if (!page) return;
+  document.getElementById('newPaymentBtn').addEventListener('click', () => openPayModal(null));
+  page.addEventListener('click', (e) => {
+    const a = e.target.closest('[data-pay-member]');
+    if (!a) return;
+    e.preventDefault();
+    openPayModal(Number(a.dataset.payMember));
+  });
+  document.getElementById('payMember').addEventListener('change', updatePayHint);
+  document.getElementById('payMonths').addEventListener('change', updatePayHint);
+  document.getElementById('payCancel').addEventListener('click', () => closeModal('payModal'));
+  document.getElementById('payForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const fb = document.getElementById('payFeedback');
+    const btn = document.getElementById('paySubmit');
+    const amountRaw = document.getElementById('payAmount').value;
+    const memberId = Number(document.getElementById('payMember').value);
+    if (!memberId) { setFeedback(fb, 'err', 'Elige un miembro.'); return; }
+    setBusy(btn, true, 'Guardando…');
+    try {
+      const r = await api.payments.register({
+        member_id: memberId,
+        months: Number(document.getElementById('payMonths').value),
+        method: document.getElementById('payMethod').value,
+        amount: amountRaw === '' ? null : Math.round(Number(amountRaw)),
+      });
+      const m = membersData.find(x => x.id === memberId);
+      if (m) m.paid_until = r.paid_until;
+      closeModal('payModal');
+      refreshMembersView();
+      await loadPayments();
+      setFeedback(document.getElementById('paymentsFeedback'), 'ok', `Pago registrado: ${r.payment.member} queda al día hasta el ${fmtIso(r.paid_until)}.`);
+    } catch (err) {
+      setFeedback(fb, 'err', err.message);
+    } finally {
+      setBusy(btn, false);
+    }
+  });
 }
 
 function attachTrainers() {
@@ -2905,6 +3355,8 @@ function navigate(id, btn) {
   showPage(isAuth ? 'auth' : id);
   if (isAuth) setAuthMode(id, true);
   if (id === 'trainers') loadTrainers();
+  if (id === 'access') { loadAttendance(); setTimeout(() => { const i = document.getElementById('checkinInput'); if (i) i.focus(); }, 200); }
+  if (id === 'payments') loadPayments();
   if(btn) btn.classList.add('active');
   document.getElementById('topbar').style.display = isAuth ? 'none' : 'flex';
   document.getElementById('main-footer').style.display = isAuth ? 'none' : 'flex';
@@ -2995,6 +3447,8 @@ document.addEventListener('DOMContentLoaded', async () => {
   attachAuthSwitch();
   attachAuthForms();
   attachTrainers();
+  attachAccess();
+  attachPayments();
   attachSchedule();
   attachSpecialties();
   attachProfile();

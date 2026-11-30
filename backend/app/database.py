@@ -37,5 +37,7 @@ def ensure_columns() -> None:
         for table in ("users", "invitations"):
             if table in tables and "username" not in {c["name"] for c in insp.get_columns(table)}:
                 conn.execute(text(f"ALTER TABLE {table} ADD COLUMN username VARCHAR(20)"))
+        if "members" in tables and "paid_until" not in {c["name"] for c in insp.get_columns("members")}:
+            conn.execute(text("ALTER TABLE members ADD COLUMN paid_until VARCHAR(10)"))
         if "users" in tables:
             conn.execute(text("CREATE UNIQUE INDEX IF NOT EXISTS ix_users_username ON users (username)"))

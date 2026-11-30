@@ -40,6 +40,14 @@
       <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
       Alertas
     </button>
+    <button class="nav-item" data-roles="owner,trainer" onclick="navigate('access',this)" hidden>
+      <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v1m6 11h2m-6 0h-2v4m0-11v3m0 0h.01M12 12h4.01M16 20h4M4 4h4v4H4V4zm12 0h4v4h-4V4zM4 16h4v4H4v-4z"/></svg>
+      Acceso
+    </button>
+    <button class="nav-item" data-roles="owner" onclick="navigate('payments',this)" hidden>
+      <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"/></svg>
+      Pagos
+    </button>
     <button class="nav-item" data-roles="owner,trainer" onclick="navigate('trainers',this)" hidden>
       <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a4 4 0 00-3-3.87M9 20H4v-2a4 4 0 013-3.87m6-2.13a4 4 0 100-8 4 4 0 000 8zm6 0a3 3 0 100-6M3 8a3 3 0 106 0"/></svg>
       <span id="navTrainersLabel">Entrenadores</span>
@@ -125,8 +133,8 @@
         </div>
         <div class="stat-body">
           <div class="stat-label">Asistencias Hoy</div>
-          <div class="stat-value">318</div>
-          <div class="stat-footer"><strong class="text-green">+21%</strong> vs ayer</div>
+          <div class="stat-value" id="statAttendance">0</div>
+          <div class="stat-footer">entradas registradas hoy</div>
         </div>
       </div>
     </div>
@@ -306,7 +314,7 @@
       <div class="card-header-gradient card-header-actions"><h3>Directorio de Miembros</h3><button type="button" class="btn-header" id="addMemberBtn">+ Agregar miembro</button></div>
       <div style="overflow-x:auto;">
         <table class="data-table">
-          <thead><tr><th>Miembro</th><th>Plan / Disciplina</th><th>Estado</th><th>Inscrito</th><th></th></tr></thead>
+          <thead><tr><th>Miembro</th><th>Plan / Disciplina</th><th>Estado</th><th>Membresía</th><th>Inscrito</th><th></th></tr></thead>
           <tbody id="authors-table-body"></tbody>
         </table>
       </div>
@@ -332,6 +340,53 @@
       <div class="card">
         <div class="card-header"><div style="font-size:15px;font-weight:700;">Alertas con Ícono</div></div>
         <div class="card-body" id="alerts-icon-container"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ ACCESO: check-in en recepción ══ -->
+  <div class="content page tables-page" id="page-access">
+    <div class="card">
+      <div class="card-header-gradient"><h3>Registrar entrada</h3></div>
+      <form class="checkin-form" id="checkinForm" autocomplete="off">
+        <input class="form-input" type="text" id="checkinInput" maxlength="120" placeholder="Código del carnet (GP-0007), nombre o correo" aria-label="Código, nombre o correo del miembro"/>
+        <button type="submit" class="btn-dark" id="checkinBtn">Registrar</button>
+      </form>
+      <p class="modal-hint checkin-hint">Con un lector de códigos, haz clic en el campo y escanea el carnet: se registra solo. Cada miembro tiene su código (se ve en Miembros).</p>
+      <div id="checkinResult" class="checkin-result" role="status" aria-live="polite"></div>
+    </div>
+    <div class="card">
+      <div class="card-header-gradient card-header-actions"><h3>Entradas de hoy</h3><span class="header-count" id="accessCount">0</span></div>
+      <div class="hours-chart" id="accessHours" aria-label="Entradas por hora"></div>
+      <div style="overflow-x:auto;">
+        <table class="data-table">
+          <thead><tr><th>Hora</th><th>Miembro</th><th>Plan</th><th>Membresía</th></tr></thead>
+          <tbody id="access-table-body"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ PAGOS (solo administrador) ══ -->
+  <div class="content page tables-page" id="page-payments">
+    <div class="form-feedback" id="paymentsFeedback" role="alert"></div>
+    <div class="pay-summary" id="paySummary"></div>
+    <div class="card">
+      <div class="card-header-gradient card-header-actions"><h3>Cobros pendientes</h3><button type="button" class="btn-header" id="newPaymentBtn">+ Registrar pago</button></div>
+      <div style="overflow-x:auto;">
+        <table class="data-table">
+          <thead><tr><th>Miembro</th><th>Plan</th><th>Vence</th><th>Estado</th><th></th></tr></thead>
+          <tbody id="due-table-body"></tbody>
+        </table>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header-gradient"><h3>Historial de pagos</h3></div>
+      <div style="overflow-x:auto;">
+        <table class="data-table">
+          <thead><tr><th>Fecha</th><th>Miembro</th><th>Meses</th><th>Método</th><th>Monto</th><th>Cubre hasta</th></tr></thead>
+          <tbody id="pay-history-body"></tbody>
+        </table>
       </div>
     </div>
   </div>
@@ -550,6 +605,29 @@
 </div>
 
 <!-- Modal: invitar entrenador -->
+<div class="modal-backdrop" id="payModal" role="dialog" aria-modal="true" aria-labelledby="payModalTitle">
+  <div class="modal-box">
+    <h3 id="payModalTitle">Registrar pago</h3>
+    <form id="payForm" novalidate>
+      <div class="form-group"><label class="form-label" for="payMember">Miembro</label><select class="form-input" id="payMember"></select></div>
+      <div class="form-group" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+        <div><label class="form-label" for="payMonths">Meses</label>
+          <select class="form-input" id="payMonths"><option value="1">1 mes</option><option value="2">2 meses</option><option value="3">3 meses</option><option value="6">6 meses</option><option value="12">12 meses</option></select></div>
+        <div><label class="form-label" for="payMethod">Método</label>
+          <select class="form-input" id="payMethod"><option value="efectivo">Efectivo</option><option value="tarjeta">Tarjeta</option><option value="transferencia">Transferencia</option></select></div>
+      </div>
+      <div class="form-group"><label class="form-label" for="payAmount">Monto (pesos)</label><input class="form-input" type="number" id="payAmount" min="0" max="100000000" step="1000"/>
+        <p class="modal-hint" id="payHint" style="margin-top:6px;"></p></div>
+      <div class="form-feedback" id="payFeedback"></div>
+      <div class="modal-actions">
+        <span style="flex:1"></span>
+        <button type="button" class="btn-border" id="payCancel">Cancelar</button>
+        <button type="submit" class="btn-dark" id="paySubmit">Registrar</button>
+      </div>
+    </form>
+  </div>
+</div>
+
 <div class="modal-backdrop" id="inviteModal" role="dialog" aria-modal="true" aria-labelledby="inviteModalTitle">
   <div class="modal-box">
     <h3 id="inviteModalTitle">Invitar entrenador</h3>

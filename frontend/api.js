@@ -46,6 +46,16 @@ window.api = {
     update: (id, data) => _request(`/programs/${id}`, { method: "PUT", body: JSON.stringify(data) }),
     remove: (id)    => _request(`/programs/${id}`, { method: "DELETE" }),
   },
+  attendance: {
+    checkin: (code) => _request(`/attendance/checkin`, _json("POST", { code })),
+    today:   ()     => _request(`/attendance/today`),
+  },
+  payments: {
+    due:      ()  => _request(`/payments/due`),
+    history:  ()  => _request(`/payments`),
+    summary:  ()  => _request(`/payments/summary`),
+    register: (data) => _request(`/payments`, _json("POST", data)),
+  },
   stats: {
     get: () => _request(`/stats`),
   },

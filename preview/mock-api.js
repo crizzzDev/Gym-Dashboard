@@ -2,7 +2,7 @@
 // Reemplaza a frontend/api.js: mismos métodos, pero los datos viven en el navegador.
 // Replica las reglas del backend: email único (409), validación y 404.
 (function () {
-  const KEY = 'gympro-preview-v1-b';
+  const KEY = 'gympro-preview-v1-c';
   const PALETTE = ['#e94560', '#0891b2', '#059669', '#d97706', '#7c3aed', '#be123c'];
   const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
   const INVALID = 'Datos inválidos: revisa el nombre y que el correo tenga formato nombre@dominio.com';
@@ -56,6 +56,37 @@
 
   const nextId = (list) => list.reduce((mx, x) => Math.max(mx, x.id), 0) + 1;
   const pad = (n) => String(n).padStart(2, '0');
+  // ── Cobros y asistencia (mismas reglas que backend/app/billing.py) ──
+  const PLAN_PRICES = { 'Básico': 90000, 'Premium': 150000 };
+  const DAYS_LEFT = [20, 4, -12, 18, -35, 9, 2, 26, 15, 22, -3, 11, 6, 28, 13, -8, 17, 24, 1, 30];
+  const isoDate = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  const addDays = (n) => { const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() + n); return d; };
+  const codeOf = (id) => 'GP-' + String(id).padStart(4, '0');
+  const priceOf = (m) => PLAN_PRICES[m.plan[0]] || 90000;
+  function addMonthsIso(iso, n) {
+    const [y, mo, da] = iso.split('-').map(Number);
+    const idx = mo - 1 + n; const yy = y + Math.floor(idx / 12); const mm = idx % 12;
+    const last = new Date(yy, mm + 1, 0).getDate();
+    return isoDate(new Date(yy, mm, Math.min(da, last)));
+  }
+  function membershipState(iso) {
+    if (!iso) return ['sin_pago', null];
+    const [y, mo, da] = iso.split('-').map(Number);
+    const t = new Date(); t.setHours(0, 0, 0, 0);
+    const days = Math.round((new Date(y, mo - 1, da) - t) / 864e5);
+    return [days < 0 ? 'vencida' : days <= 7 ? 'por_vencer' : 'vigente', days];
+  }
+  if (!db.attendance) db.attendance = [];
+  if (!db.payments) {
+    db.payments = [];
+    db.members.forEach((m, i) => {
+      if (!m.paid_until) m.paid_until = isoDate(addDays(DAYS_LEFT[i % DAYS_LEFT.length]));
+      const left = DAYS_LEFT[i % DAYS_LEFT.length];
+      db.payments.push({ id: i + 1, member_id: m.id, amount: priceOf(m), months: 1, method: 'efectivo', paid_on: addDays(-Math.max(0, 30 - left)).toISOString(), covers_until: m.paid_until });
+    });
+  }
+  const memberOut = (m) => ({ ...m, code: codeOf(m.id), paid_until: m.paid_until || null });
+  const brief = (m) => { const [st, days] = membershipState(m.paid_until); return { id: m.id, name: m.name, initials: m.initials, color: m.color, code: codeOf(m.id), plan: m.plan, paid_until: m.paid_until || null, membership: st, days_left: days }; };
   const today = () => { const d = new Date(); return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${pad(d.getFullYear() % 100)}`; };
   const initialsFrom = (name) => {
     const parts = name.trim().split(/\s+/).filter(Boolean);
@@ -123,7 +154,7 @@
       list: (q = '') => {
         const s = q.trim().toLowerCase();
         const list = s ? db.members.filter((m) => m.name.toLowerCase().includes(s) || m.email.toLowerCase().includes(s)) : db.members;
-        return reply([...list].sort((a, b) => a.id - b.id));
+        return reply([...list].sort((a, b) => a.id - b.id).map(memberOut));
       },
       create: (data) => {
         const name = String(data.name || '').trim();
@@ -139,10 +170,11 @@
           plan: [plan[0] || 'Básico', plan[1] || 'General'],
           active: data.active !== false,
           date: today(),
+          paid_until: null,
         };
         db.members.push(member);
         save();
-        return reply(member);
+        return reply(memberOut(member));
       },
       update: (id, data) => {
         const m = db.members.find((x) => x.id === id);
@@ -164,12 +196,14 @@
         }
         if (data.active !== undefined) m.active = !!data.active;
         save();
-        return reply(m);
+        return reply(memberOut(m));
       },
       remove: (id) => {
         const i = db.members.findIndex((x) => x.id === id);
         if (i < 0) return fail('Miembro no encontrado');
         db.members.splice(i, 1);
+        db.attendance = db.attendance.filter((a) => a.member_id !== id);
+        db.payments = db.payments.filter((p) => p.member_id !== id);
         save();
         return reply(null);
       },
@@ -327,6 +361,74 @@
         return reply(trainerOut(u));
       },
     },
+    attendance: {
+      checkin: (code) => {
+        const raw = String(code || '').trim();
+        const num = raw.toUpperCase().replace(/\s/g, '').replace(/^GP-?/, '');
+        let m = /^\d{1,9}$/.test(num) ? db.members.find((x) => x.id === Number(num)) : null;
+        if (!m) {
+          const q = raw.toLowerCase();
+          const found = q ? db.members.filter((x) => x.name.toLowerCase().includes(q) || x.email.toLowerCase().includes(q)) : [];
+          if (found.length > 1) return fail('Hay varios miembros con ese dato. Usa el código (GP-0001).');
+          m = found[0] || null;
+        }
+        if (!m) return fail('No encontré ese miembro');
+        if (!m.active) return fail(`${m.name} está inactivo`);
+        const now = Date.now();
+        const recent = db.attendance.some((a) => a.member_id === m.id && now - new Date(a.at).getTime() < 10 * 60000);
+        if (!recent) { db.attendance.push({ id: nextId(db.attendance), member_id: m.id, at: new Date(now).toISOString() }); save(); }
+        return reply({ member: brief(m), already: recent });
+      },
+      today: () => {
+        const t0 = new Date(); t0.setHours(0, 0, 0, 0);
+        const rows = db.attendance.filter((a) => new Date(a.at) >= t0).sort((a, b) => b.at.localeCompare(a.at));
+        const by_hour = {}; const items = [];
+        rows.forEach((a) => {
+          const m = db.members.find((x) => x.id === a.member_id); if (!m) return;
+          const d = new Date(a.at); by_hour[d.getHours()] = (by_hour[d.getHours()] || 0) + 1;
+          items.push({ id: a.id, time: `${pad(d.getHours())}:${pad(d.getMinutes())}`, ...brief(m) });
+        });
+        return reply({ count: items.length, items, by_hour });
+      },
+    },
+    payments: {
+      due: () => {
+        const out = [];
+        db.members.filter((m) => m.active).forEach((m) => {
+          const [st, days] = membershipState(m.paid_until);
+          if (st === 'vigente') return;
+          out.push({ id: m.id, name: m.name, initials: m.initials, color: m.color, email: m.email, code: codeOf(m.id), plan: m.plan, paid_until: m.paid_until || null, state: st, days_left: days, price: priceOf(m) });
+        });
+        out.sort((a, b) => ((a.days_left ?? -1e6) - (b.days_left ?? -1e6)) || (a.id - b.id));
+        return reply(out);
+      },
+      history: () => reply([...db.payments].sort((a, b) => b.paid_on.localeCompare(a.paid_on) || b.id - a.id).slice(0, 50).map((p) => {
+        const m = db.members.find((x) => x.id === p.member_id); const d = new Date(p.paid_on);
+        return { ...p, member: m ? m.name : '(miembro eliminado)', paid_on: `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}` };
+      })),
+      summary: () => {
+        const ym = isoDate(new Date()).slice(0, 7);
+        const mine = db.payments.filter((p) => isoDate(new Date(p.paid_on)).slice(0, 7) === ym);
+        let overdue = 0; let soon = 0;
+        db.members.filter((m) => m.active).forEach((m) => { const [st] = membershipState(m.paid_until); if (st === 'vencida' || st === 'sin_pago') overdue++; else if (st === 'por_vencer') soon++; });
+        return reply({ month_income: mine.reduce((s, p) => s + p.amount, 0), month_payments: mine.length, overdue, due_soon: soon, due_soon_days: 7 });
+      },
+      register: (data) => {
+        const m = db.members.find((x) => x.id === data.member_id);
+        if (!m) return fail('Miembro no encontrado');
+        if (!['efectivo', 'tarjeta', 'transferencia'].includes(data.method || 'efectivo')) return fail('Método de pago no válido');
+        const months = Math.min(12, Math.max(1, Number(data.months) || 1));
+        const [st] = membershipState(m.paid_until);
+        const start = m.paid_until && st !== 'vencida' ? m.paid_until : isoDate(new Date());
+        const covers = addMonthsIso(start, months);
+        const amount = data.amount != null && data.amount !== '' ? Math.max(0, Number(data.amount) || 0) : priceOf(m) * months;
+        m.paid_until = covers;
+        const p = { id: nextId(db.payments), member_id: m.id, amount, months, method: data.method || 'efectivo', paid_on: new Date().toISOString(), covers_until: covers };
+        db.payments.push(p); save();
+        const d = new Date(p.paid_on);
+        return reply({ payment: { ...p, member: m.name, paid_on: `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}` }, paid_until: covers });
+      },
+    },
     stats: {
       get: () => {
         const total = db.members.length;
@@ -350,6 +452,8 @@
   window.api.programs.list = guard(STAFF, () => programsList().then((r) => (currentAcct().role === 'owner' ? r : r.map((p) => ({ ...p, budget: null })))));
   ['create', 'update', 'remove'].forEach((k) => { window.api.programs[k] = guard(OWNER, window.api.programs[k]); });
   window.api.stats.get = guard(STAFF, window.api.stats.get);
+  Object.keys(window.api.attendance).forEach((k) => { window.api.attendance[k] = guard(STAFF, window.api.attendance[k]); });
+  Object.keys(window.api.payments).forEach((k) => { window.api.payments[k] = guard(OWNER, window.api.payments[k]); });
   // El equipo puede consultar la lista y los turnos; administrar es solo del administrador.
   const trainersList = window.api.trainers.list;
   Object.keys(window.api.trainers).forEach((k) => { window.api.trainers[k] = guard(OWNER, window.api.trainers[k]); });

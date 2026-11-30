@@ -15,6 +15,8 @@ class Member(Base):
     plan_activity = Column(String(40), nullable=False, default="General")
     active = Column(Boolean, nullable=False, default=True)
     date = Column(String(10), nullable=False)
+    # Último día cubierto por la membresía (AAAA-MM-DD). Vacío = nunca ha pagado.
+    paid_until = Column(String(10), nullable=True)
 
 
 class Program(Base):
@@ -95,3 +97,27 @@ class Shift(Base):
     weekday = Column(Integer, nullable=False)       # 0 = lunes ... 5 = sábado
     block = Column(String(2), nullable=False)        # "am" 06:00-12:00 · "pm" 12:00-18:00
     post = Column(String(12), nullable=False)        # área: pesas | crossfit | pilates | yoga | cardio | spinning...
+
+
+class Attendance(Base):
+    """Entrada de un miembro al gimnasio (check-in en recepción)."""
+    __tablename__ = "attendance"
+
+    id = Column(Integer, primary_key=True)
+    member_id = Column(Integer, ForeignKey("members.id", ondelete="CASCADE"), nullable=False, index=True)
+    checked_in_at = Column(DateTime, nullable=False, default=utcnow, index=True)
+    by_user_id = Column(Integer, ForeignKey("users.id"), nullable=True)
+
+
+class Payment(Base):
+    """Pago de membresía registrado por el administrador."""
+    __tablename__ = "payments"
+
+    id = Column(Integer, primary_key=True)
+    member_id = Column(Integer, ForeignKey("members.id", ondelete="CASCADE"), nullable=False, index=True)
+    amount = Column(Integer, nullable=False)  # pesos colombianos
+    months = Column(Integer, nullable=False, default=1)
+    method = Column(String(16), nullable=False, default="efectivo")
+    paid_on = Column(DateTime, nullable=False, default=utcnow, index=True)
+    covers_until = Column(String(10), nullable=False)
+    by_user_id = Column(Integer, ForeignKey("users.id"), nullable=True)
