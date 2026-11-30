@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 
 from ..database import get_db
 from ..deps import require_owner, require_staff
-from ..models import ROLE_OWNER, ROLE_TRAINER, Invitation, SessionToken, Shift, TrainerProfile, User
+from ..models import ROLE_OWNER, ROLE_TRAINER, Invitation, SessionToken, Shift, SwapRequest, TrainerProfile, User
 from ..security import hash_token, new_token, utcnow
 
 # Administrar (invitar, activar, especialidades, turnos) es solo del administrador.
@@ -199,6 +199,11 @@ def update_trainer(
             # Al desactivarlo se cierran sus sesiones y se liberan sus turnos.
             db.query(SessionToken).filter(SessionToken.user_id == trainer.id).delete()
             db.query(Shift).filter(Shift.user_id == trainer.id).delete()
+            # Sus cambios de turno abiertos se cancelan (si cubría a alguien, ese turno vuelve a su dueño).
+            db.query(SwapRequest).filter(
+                SwapRequest.status.in_(("pending", "approved")),
+                (SwapRequest.requester_id == trainer.id) | (SwapRequest.cover_id == trainer.id),
+            ).update({"status": "cancelled"}, synchronize_session=False)
     if payload.specialties is not None:
         wanted = []
         for item in payload.specialties:

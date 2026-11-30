@@ -78,6 +78,7 @@
   }
   if (!db.attendance) db.attendance = [];
   if (!db.reservations) db.reservations = [];
+  if (!db.notes) db.notes = [];
   if (!db.payments) {
     db.payments = [];
     db.members.forEach((m, i) => {
@@ -86,6 +87,36 @@
       db.payments.push({ id: i + 1, member_id: m.id, amount: priceOf(m), months: 1, method: 'efectivo', paid_on: addDays(-Math.max(0, 30 - left)).toISOString(), covers_until: m.paid_until });
     });
   }
+  // ── Horario efectivo con reemplazos aprobados (mismas reglas que backend/app/schedule.py) ──
+  const effUser = (iso, sh) => {
+    const sw = acct.swaps.find((x) => x.status === 'approved' && x.class_date === iso && x.block === sh.block && x.post === sh.post && x.requester_id === sh.user_id && x.cover_id);
+    return sw ? sw.cover_id : sh.user_id;
+  };
+  function effSlots(from, to) {
+    const out = []; const d = new Date(from); d.setHours(12, 0, 0, 0);
+    while (d <= to) {
+      const wd = (d.getDay() + 6) % 7;
+      if (d.getDay() !== 0) acct.shifts.filter((sh) => sh.weekday === wd).forEach((sh) => out.push({ date: isoDate(d), block: sh.block, post: sh.post, uid: effUser(isoDate(d), sh) }));
+      d.setDate(d.getDate() + 1);
+    }
+    return out;
+  }
+  const dayOf = (iso) => { const [y, m, dd] = iso.split('-').map(Number); return new Date(y, m - 1, dd, 12); };
+  const weekRange = (d) => { const mon = new Date(d); mon.setHours(12, 0, 0, 0); mon.setDate(mon.getDate() - ((mon.getDay() + 6) % 7)); const sat = new Date(mon); sat.setDate(sat.getDate() + 5); return [mon, sat]; };
+  const weekBlocksOf = (uid, d) => { const [a, b] = weekRange(d); return effSlots(a, b).filter((x) => x.uid === uid).length; };
+  const busyAt = (uid, d, block) => effSlots(d, d).some((x) => x.uid === uid && x.block === block);
+  const nameOf = (uid) => { const u = acct.users.find((x) => x.id === uid); return u ? u.name : null; };
+  const swapOut = (sw) => ({ id: sw.id, requester_id: sw.requester_id, requester: nameOf(sw.requester_id) || '(eliminado)', date: sw.class_date, block: sw.block, post: sw.post, cover_id: sw.cover_id || null, cover: nameOf(sw.cover_id), reason: sw.reason || null, status: sw.status, created_at: sw.created_at });
+  function checkCover(coverId, requesterId, d, block) {
+    const c = acct.users.find((u) => u.id === coverId && u.role === 'trainer');
+    if (!c || !c.active) return 'El reemplazo debe ser un entrenador activo';
+    if (c.id === requesterId) return 'No puedes ser tu propio reemplazo';
+    if (busyAt(c.id, d, block)) return `${c.name} ya tiene turno ese día en ese horario`;
+    if (weekBlocksOf(c.id, d) + 1 > 7) return `${c.name} pasaría de 7 turnos (42 h) esa semana`;
+    return null;
+  }
+  const BLOCK_END = { am: 12, pm: 18 };
+  const todayLabel = () => { const d = new Date(); return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()}`; };
   const memberOut = (m) => ({ ...m, code: codeOf(m.id), paid_until: m.paid_until || null });
   const brief = (m) => { const [st, days] = membershipState(m.paid_until); return { id: m.id, name: m.name, initials: m.initials, color: m.color, code: codeOf(m.id), plan: m.plan, paid_until: m.paid_until || null, membership: st, days_left: days }; };
   const today = () => { const d = new Date(); return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${pad(d.getFullYear() % 100)}`; };
@@ -130,6 +161,7 @@
   }
   const acct = loadAcct();
   if (!acct.shifts) acct.shifts = [];
+  if (!acct.swaps) acct.swaps = [];
   function saveAcct() { try { localStorage.setItem(ACCT_KEY, JSON.stringify(acct)); } catch (_) { /* ignorar */ } }
   const currentAcct = () => acct.users.find((u) => u.id === acct.session && u.active) || null;
   const userOut = (u) => ({ id: u.id, name: u.name, email: u.email, username: u.username || null, role: u.role });
@@ -206,6 +238,7 @@
         db.attendance = db.attendance.filter((a) => a.member_id !== id);
         db.payments = db.payments.filter((p) => p.member_id !== id);
         db.reservations = db.reservations.filter((r) => r.member_id !== id);
+        db.notes = db.notes.filter((n) => n.member_id !== id);
         save();
         return reply(null);
       },
@@ -344,7 +377,7 @@
         const u = acct.users.find((x) => x.id === id && x.role === 'trainer');
         if (!u) return fail('Entrenador no encontrado');
         u.active = !!active;
-        if (!u.active) acct.shifts = acct.shifts.filter((x) => x.user_id !== u.id); // libera sus turnos
+        if (!u.active) { acct.shifts = acct.shifts.filter((x) => x.user_id !== u.id); acct.swaps.forEach((x) => { if (['pending', 'approved'].includes(x.status) && (x.requester_id === u.id || x.cover_id === u.id)) x.status = 'cancelled'; }); } // libera sus turnos
         saveAcct();
         return reply(trainerOut(u));
       },
@@ -393,6 +426,91 @@
         return reply({ count: items.length, items, by_hour });
       },
     },
+    shifts: {
+      swaps: () => {
+        const me = currentAcct();
+        const list = acct.swaps.filter((x) => me.role === 'owner' || x.requester_id === me.id || x.cover_id === me.id);
+        return reply([...list].sort((a, b) => b.class_date.localeCompare(a.class_date) || b.id - a.id).map(swapOut));
+      },
+      requestSwap: (data) => {
+        const me = currentAcct();
+        if (me.role !== 'trainer') return fail('Solo un entrenador pide cambios de sus propios turnos');
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(data.date || '')) return fail('Fecha no válida');
+        const d = dayOf(data.date); const t0 = new Date(); t0.setHours(0, 0, 0, 0);
+        const diff = Math.round((d - new Date(t0.getFullYear(), t0.getMonth(), t0.getDate(), 12)) / 864e5);
+        if (diff < 0 || diff > 30) return fail('Solo se piden cambios de hoy a 30 días');
+        if (diff === 0 && new Date().getHours() >= (BLOCK_END[data.block] || 0)) return fail('Ese turno ya terminó');
+        const wd = (d.getDay() + 6) % 7;
+        if (!acct.shifts.some((x) => x.user_id === me.id && x.weekday === wd && x.block === data.block && x.post === data.post)) return fail('Ese no es uno de tus turnos');
+        if (acct.swaps.some((x) => x.class_date === data.date && x.block === data.block && x.post === data.post && ['pending', 'approved'].includes(x.status))) return fail('Ese turno ya tiene un cambio pedido o aprobado');
+        if (data.cover_id) { const err = checkCover(data.cover_id, me.id, d, data.block); if (err) return fail(err); }
+        const sw = { id: nextId(acct.swaps), requester_id: me.id, class_date: data.date, block: data.block, post: data.post, cover_id: data.cover_id || null, reason: (data.reason || '').trim() || null, status: 'pending', created_at: todayLabel() };
+        acct.swaps.push(sw); saveAcct();
+        return reply(swapOut(sw));
+      },
+      decide: (id, data) => {
+        const me = currentAcct();
+        const sw = acct.swaps.find((x) => x.id === id);
+        if (!sw) return fail('Solicitud no encontrada');
+        if (!['approve', 'reject', 'cancel'].includes(data.action)) return fail('Acción no válida');
+        if (data.action === 'cancel') {
+          if (me.id !== sw.requester_id && me.role !== 'owner') return forbidden();
+          if (!['pending', 'approved'].includes(sw.status)) return fail('Esta solicitud ya está cerrada');
+          sw.status = 'cancelled';
+        } else {
+          if (me.role !== 'owner') return forbidden();
+          if (sw.status !== 'pending') return fail('Esta solicitud ya fue decidida');
+          if (data.action === 'reject') sw.status = 'rejected';
+          else {
+            const d = dayOf(sw.class_date); const wd = (d.getDay() + 6) % 7;
+            if (!acct.shifts.some((x) => x.user_id === sw.requester_id && x.weekday === wd && x.block === sw.block && x.post === sw.post)) return fail('Ese turno ya no es de quien lo pidió (cambió el horario)');
+            const cover = data.cover_id || sw.cover_id;
+            if (!cover) return fail('Elige quién cubre el turno');
+            const err = checkCover(cover, sw.requester_id, d, sw.block); if (err) return fail(err);
+            sw.cover_id = cover; sw.status = 'approved';
+          }
+        }
+        saveAcct();
+        return reply(swapOut(sw));
+      },
+      hours: () => {
+        const me = currentAcct();
+        const now = new Date(); const [mon, sat] = weekRange(now);
+        const first = new Date(now.getFullYear(), now.getMonth(), 1, 12);
+        const wk = effSlots(mon, sat);
+        const done = effSlots(first, now).filter((x) => x.date < isoDate(now) || now.getHours() >= BLOCK_END[x.block]);
+        const rows = acct.users.filter((u) => u.role === 'trainer' && u.active && (me.role === 'owner' || u.id === me.id)).sort((a, b) => a.name.localeCompare(b.name)).map((u) => {
+          const wb = wk.filter((x) => x.uid === u.id).length; const mb = done.filter((x) => x.uid === u.id).length;
+          return { user_id: u.id, name: u.name, week_blocks: wb, week_hours: wb * 6, month_blocks: mb, month_hours: mb * 6 };
+        });
+        return reply({ week_start: isoDate(mon), max_week_hours: 42, trainers: rows });
+      },
+    },
+    notes: {
+      list: (memberId) => {
+        const authors = (id) => nameOf(id) || '(eliminado)';
+        return reply(db.notes.filter((n) => n.member_id === memberId).sort((a, b) => b.id - a.id).map((n) => ({ ...n, author: authors(n.author_id) })));
+      },
+      add: (memberId, data) => {
+        if (!db.members.some((m) => m.id === memberId)) return fail('Miembro no encontrado');
+        if (!['nota', 'evolucion', 'lesion', 'medidas'].includes(data.kind || 'nota')) return fail('Tipo de nota no válido');
+        const text = String(data.text || '').trim(); if (!text) return fail('Escribe la nota');
+        const w = data.weight_kg === null || data.weight_kg === undefined || data.weight_kg === '' ? null : Number(data.weight_kg);
+        if (w !== null && (!(w >= 20) || w > 400)) return fail('Peso no válido');
+        const me = currentAcct(); const d = new Date();
+        const n = { id: nextId(db.notes), member_id: memberId, author_id: me.id, kind: data.kind || 'nota', text: text.slice(0, 1000), weight_kg: w, created_at: `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}` };
+        db.notes.push(n); save();
+        return reply({ ...n, author: me.name });
+      },
+      remove: (memberId, noteId) => {
+        const me = currentAcct();
+        const i = db.notes.findIndex((n) => n.id === noteId && n.member_id === memberId);
+        if (i < 0) return fail('Nota no encontrada');
+        if (me.role !== 'owner' && db.notes[i].author_id !== me.id) return fail('Solo el administrador o quien la escribió puede borrarla');
+        db.notes.splice(i, 1); save();
+        return reply(undefined);
+      },
+    },
     classes: {
       list: (days = 7) => {
         if (!db.resSeeded) {  // datos de ejemplo la primera vez: algunas reservas en las clases de los próximos días
@@ -424,7 +542,7 @@
             const res = db.reservations.filter((r) => r.class_date === iso && r.block === sh.block && r.area === sh.post).sort((a, b) => a.id - b.id);
             const conf = res.filter((r) => r.status === 'confirmed'); const wait = res.filter((r) => r.status === 'waitlist');
             const person = (r, pos) => { const m = db.members.find((x) => x.id === r.member_id); return { id: r.id, member_id: r.member_id, status: r.status, position: pos, name: m ? m.name : '(miembro eliminado)', initials: m ? m.initials : '?', color: m ? m.color : '#64748b' }; };
-            const ins = acct.users.find((u) => u.id === sh.user_id);
+            const ins = acct.users.find((u) => u.id === effUser(iso, sh));
             out.push({ date: iso, weekday: wd, block: sh.block, area: sh.post, instructor: ins ? ins.name : null, capacity: CAP[sh.post], confirmed: conf.length, waitlist: wait.length,
               people: [...conf.map((r) => person(r, null)), ...wait.map((r, i) => person(r, i + 1))], finished: iso === isoDate(now) && hour >= (sh.block === 'am' ? 12 : 18) });
           });
@@ -532,6 +650,8 @@
   ['create', 'update', 'remove'].forEach((k) => { window.api.programs[k] = guard(OWNER, window.api.programs[k]); });
   window.api.stats.get = guard(STAFF, window.api.stats.get);
   Object.keys(window.api.attendance).forEach((k) => { window.api.attendance[k] = guard(STAFF, window.api.attendance[k]); });
+  Object.keys(window.api.shifts).forEach((k) => { window.api.shifts[k] = guard(STAFF, window.api.shifts[k]); });
+  Object.keys(window.api.notes).forEach((k) => { window.api.notes[k] = guard(STAFF, window.api.notes[k]); });
   Object.keys(window.api.classes).forEach((k) => { window.api.classes[k] = guard(STAFF, window.api.classes[k]); });
   Object.keys(window.api.payments).forEach((k) => { window.api.payments[k] = guard(OWNER, window.api.payments[k]); });
   // El equipo puede consultar la lista y los turnos; administrar es solo del administrador.

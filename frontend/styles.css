@@ -610,3 +610,19 @@ body.theme-dark .cl-bar{background:rgba(255,255,255,.08);}
 .classes-top .day-filter{padding:0;}
 .classes-top .modal-hint{background:none !important;padding:0 !important;}
 .class-grid > .card{margin-bottom:0;}
+
+/* ── Cambios de turno, horas y notas ── */
+.swap-hint{padding:12px 20px 0;margin:0;background:none !important;}
+#swapsFeedback{padding:0 20px;}
+#swapsFeedback:empty{display:none;}
+.hrs-cell{display:flex;align-items:center;gap:12px;min-width:240px;}
+.hrs-bar{flex:1;max-width:160px;}
+.notes-box{max-width:520px;}
+.notes-list{max-height:260px;overflow:auto;display:flex;flex-direction:column;gap:8px;margin:8px 0 14px;}
+.note-item{border:1px solid var(--gray-100);border-radius:10px;padding:10px 12px;}
+body.theme-dark .note-item{border-color:rgba(255,255,255,.08);}
+.note-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+.note-w{font-size:12px;font-weight:700;}
+.note-meta{font-size:11px;color:var(--gray-400);margin-left:auto;}
+.note-text{font-size:13px;margin-top:6px;white-space:pre-wrap;word-break:break-word;}
+textarea.form-input{resize:vertical;min-height:70px;font-family:inherit;}

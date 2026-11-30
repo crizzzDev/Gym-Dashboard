@@ -1,4 +1,4 @@
-from sqlalchemy import Column, Integer, String, Boolean, DateTime, ForeignKey, UniqueConstraint
+from sqlalchemy import Column, Integer, String, Boolean, DateTime, Float, ForeignKey, UniqueConstraint
 from .database import Base
 from .security import utcnow
 
@@ -97,6 +97,36 @@ class Shift(Base):
     weekday = Column(Integer, nullable=False)       # 0 = lunes ... 5 = sábado
     block = Column(String(2), nullable=False)        # "am" 06:00-12:00 · "pm" 12:00-18:00
     post = Column(String(12), nullable=False)        # área: pesas | crossfit | pilates | yoga | cardio | spinning...
+
+
+class SwapRequest(Base):
+    """Un entrenador pide que lo cubran en un turno concreto (fecha + bloque + área). El administrador decide."""
+    __tablename__ = "swap_requests"
+
+    id = Column(Integer, primary_key=True)
+    requester_id = Column(Integer, ForeignKey("users.id"), nullable=False, index=True)
+    class_date = Column(String(10), nullable=False, index=True)  # AAAA-MM-DD
+    block = Column(String(2), nullable=False)
+    post = Column(String(12), nullable=False)
+    cover_id = Column(Integer, ForeignKey("users.id"), nullable=True)  # quien cubre (propuesto o elegido al aprobar)
+    reason = Column(String(200), nullable=True)
+    status = Column(String(10), nullable=False, default="pending")  # pending | approved | rejected | cancelled
+    created_at = Column(DateTime, nullable=False, default=utcnow)
+    decided_by = Column(Integer, ForeignKey("users.id"), nullable=True)
+    decided_at = Column(DateTime, nullable=True)
+
+
+class MemberNote(Base):
+    """Nota del equipo sobre un miembro: evolución, lesión, medidas…"""
+    __tablename__ = "member_notes"
+
+    id = Column(Integer, primary_key=True)
+    member_id = Column(Integer, ForeignKey("members.id", ondelete="CASCADE"), nullable=False, index=True)
+    author_id = Column(Integer, ForeignKey("users.id"), nullable=True)
+    kind = Column(String(12), nullable=False, default="nota")  # evolucion | lesion | medidas | nota
+    text = Column(String(1000), nullable=False)
+    weight_kg = Column(Float, nullable=True)
+    created_at = Column(DateTime, nullable=False, default=utcnow, index=True)
 
 
 class Reservation(Base):

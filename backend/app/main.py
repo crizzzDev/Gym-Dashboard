@@ -7,7 +7,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
 from .database import Base, engine, SessionLocal, ensure_columns
-from .routes import attendance, auth, classes, members, payments, programs, stats, trainers
+from .routes import attendance, auth, classes, notes, shifts, members, payments, programs, stats, trainers
 from .seed import seed_if_empty
 
 
@@ -57,6 +57,8 @@ app.include_router(auth.router, prefix="/api")
 app.include_router(trainers.router, prefix="/api")
 app.include_router(attendance.router, prefix="/api")
 app.include_router(classes.router, prefix="/api")
+app.include_router(shifts.router, prefix="/api")
+app.include_router(notes.router, prefix="/api")
 app.include_router(payments.router, prefix="/api")
 
 app.mount("/", StaticFiles(directory=str(FRONTEND_DIR), html=True), name="frontend")

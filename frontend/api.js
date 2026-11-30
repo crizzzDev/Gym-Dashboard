@@ -50,6 +50,17 @@ window.api = {
     checkin: (code) => _request(`/attendance/checkin`, _json("POST", { code })),
     today:   ()     => _request(`/attendance/today`),
   },
+  shifts: {
+    swaps:       ()         => _request(`/shifts/swaps`),
+    requestSwap: (data)     => _request(`/shifts/swaps`, _json("POST", data)),
+    decide:      (id, data) => _request(`/shifts/swaps/${id}`, _json("PATCH", data)),
+    hours:       ()         => _request(`/shifts/hours`),
+  },
+  notes: {
+    list:   (memberId)         => _request(`/members/${memberId}/notes`),
+    add:    (memberId, data)   => _request(`/members/${memberId}/notes`, _json("POST", data)),
+    remove: (memberId, noteId) => _request(`/members/${memberId}/notes/${noteId}`, { method: "DELETE" }),
+  },
   classes: {
     list:    (days = 7) => _request(`/classes?days=${days}`),
     reserve: (data)     => _request(`/classes/reservations`, _json("POST", data)),

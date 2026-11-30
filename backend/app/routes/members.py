@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 
 from ..database import get_db
 from ..deps import require_owner, require_staff
-from ..models import Attendance, Member, Payment, Reservation
+from ..models import Attendance, Member, MemberNote, Payment, Reservation
 from ..billing import member_code
 from ..schemas import MemberCreate, MemberOut, MemberUpdate
 
@@ -137,6 +137,7 @@ def delete_member(member_id: int, db: Session = Depends(get_db), _owner=Depends(
     db.query(Attendance).filter(Attendance.member_id == member_id).delete()
     db.query(Payment).filter(Payment.member_id == member_id).delete()
     db.query(Reservation).filter(Reservation.member_id == member_id).delete()
+    db.query(MemberNote).filter(MemberNote.member_id == member_id).delete()
     db.delete(member)
     db.commit()
     return None

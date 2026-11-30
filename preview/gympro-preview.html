@@ -620,6 +620,22 @@ body.theme-dark .cl-bar{background:rgba(255,255,255,.08);}
 .classes-top .modal-hint{background:none !important;padding:0 !important;}
 .class-grid > .card{margin-bottom:0;}
 
+/* ── Cambios de turno, horas y notas ── */
+.swap-hint{padding:12px 20px 0;margin:0;background:none !important;}
+#swapsFeedback{padding:0 20px;}
+#swapsFeedback:empty{display:none;}
+.hrs-cell{display:flex;align-items:center;gap:12px;min-width:240px;}
+.hrs-bar{flex:1;max-width:160px;}
+.notes-box{max-width:520px;}
+.notes-list{max-height:260px;overflow:auto;display:flex;flex-direction:column;gap:8px;margin:8px 0 14px;}
+.note-item{border:1px solid var(--gray-100);border-radius:10px;padding:10px 12px;}
+body.theme-dark .note-item{border-color:rgba(255,255,255,.08);}
+.note-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+.note-w{font-size:12px;font-weight:700;}
+.note-meta{font-size:11px;color:var(--gray-400);margin-left:auto;}
+.note-text{font-size:13px;margin-top:6px;white-space:pre-wrap;word-break:break-word;}
+textarea.form-input{resize:vertical;min-height:70px;font-family:inherit;}
+
 /* ── Solo vista previa ── */
 :root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);}
 html{scroll-padding-top:env(safe-area-inset-top,0px);}
@@ -1042,6 +1058,26 @@ html{scroll-padding-top:env(safe-area-inset-top,0px);}
         </table>
       </div>
     </div>
+    <div class="card">
+      <div class="card-header-gradient card-header-actions"><h3>Cambios de turno</h3><button type="button" class="btn-header" id="newSwapBtn" data-roles="trainer" hidden>+ Pedir cambio</button></div>
+      <p class="modal-hint swap-hint" id="swapHint">Si no puedes ir a un turno, pide que te cubran. El administrador aprueba y el horario (y el instructor de la clase) cambia solo ese día.</p>
+      <div class="form-feedback" id="swapsFeedback" role="alert"></div>
+      <div style="overflow-x:auto;">
+        <table class="data-table">
+          <thead><tr><th>Fecha</th><th>Turno</th><th>Pide</th><th>Cubre</th><th>Estado</th><th></th></tr></thead>
+          <tbody id="swaps-table-body"></tbody>
+        </table>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header-gradient"><h3>Horas trabajadas</h3></div>
+      <div style="overflow-x:auto;">
+        <table class="data-table">
+          <thead><tr><th>Entrenador</th><th>Esta semana</th><th>Este mes (hasta hoy)</th></tr></thead>
+          <tbody id="hours-table-body"></tbody>
+        </table>
+      </div>
+    </div>
     <div class="card" id="scheduleCard" data-roles="owner" hidden>
       <div class="card-header-gradient"><h3>Turnos de la semana</h3></div>
       <div class="schedule-top">
@@ -1244,6 +1280,45 @@ html{scroll-padding-top:env(safe-area-inset-top,0px);}
 </div>
 
 <!-- Modal: invitar entrenador -->
+<div class="modal-backdrop" id="swapModal" role="dialog" aria-modal="true" aria-labelledby="swapModalTitle">
+  <div class="modal-box">
+    <h3 id="swapModalTitle">Pedir cambio de turno</h3>
+    <form id="swapForm" novalidate>
+      <div class="form-group"><label class="form-label" for="swapSlot">Mi turno</label><select class="form-input" id="swapSlot"></select></div>
+      <div class="form-group"><label class="form-label" for="swapCover">Quién me cubre</label><select class="form-input" id="swapCover"></select></div>
+      <div class="form-group"><label class="form-label" for="swapReason">Motivo (opcional)</label><input class="form-input" type="text" id="swapReason" maxlength="200" placeholder="Cita médica, viaje…"/></div>
+      <div class="form-feedback" id="swapFeedback"></div>
+      <div class="modal-actions">
+        <span style="flex:1"></span>
+        <button type="button" class="btn-border" id="swapCancel">Cancelar</button>
+        <button type="submit" class="btn-dark" id="swapSubmit">Enviar</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="notesModal" role="dialog" aria-modal="true" aria-labelledby="notesModalTitle">
+  <div class="modal-box notes-box">
+    <h3 id="notesModalTitle">Notas del miembro</h3>
+    <p class="modal-hint" id="notesMemberInfo"></p>
+    <div class="notes-list" id="notesList"></div>
+    <form id="notesForm" novalidate>
+      <div class="form-group" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+        <div><label class="form-label" for="noteKind">Tipo</label>
+          <select class="form-input" id="noteKind"><option value="evolucion">Evolución</option><option value="medidas">Medidas</option><option value="lesion">Lesión</option><option value="nota">Nota</option></select></div>
+        <div><label class="form-label" for="noteWeight">Peso (kg, opcional)</label><input class="form-input" type="number" id="noteWeight" min="20" max="400" step="0.1"/></div>
+      </div>
+      <div class="form-group"><label class="form-label" for="noteText">Nota</label><textarea class="form-input" id="noteText" rows="3" maxlength="1000" placeholder="Ej.: Mejoró su sentadilla a 60 kg; evitar impacto en la rodilla izquierda."></textarea></div>
+      <div class="form-feedback" id="notesFeedback"></div>
+      <div class="modal-actions">
+        <span style="flex:1"></span>
+        <button type="button" class="btn-border" id="notesClose">Cerrar</button>
+        <button type="submit" class="btn-dark" id="notesSubmit">Guardar nota</button>
+      </div>
+    </form>
+  </div>
+</div>
+
 <div class="modal-backdrop" id="classModal" role="dialog" aria-modal="true" aria-labelledby="classModalTitle">
   <div class="modal-box">
     <h3 id="classModalTitle">Reservar clase</h3>
@@ -1407,6 +1482,7 @@ html{scroll-padding-top:env(safe-area-inset-top,0px);}
   }
   if (!db.attendance) db.attendance = [];
   if (!db.reservations) db.reservations = [];
+  if (!db.notes) db.notes = [];
   if (!db.payments) {
     db.payments = [];
     db.members.forEach((m, i) => {
@@ -1415,6 +1491,36 @@ html{scroll-padding-top:env(safe-area-inset-top,0px);}
       db.payments.push({ id: i + 1, member_id: m.id, amount: priceOf(m), months: 1, method: 'efectivo', paid_on: addDays(-Math.max(0, 30 - left)).toISOString(), covers_until: m.paid_until });
     });
   }
+  // ── Horario efectivo con reemplazos aprobados (mismas reglas que backend/app/schedule.py) ──
+  const effUser = (iso, sh) => {
+    const sw = acct.swaps.find((x) => x.status === 'approved' && x.class_date === iso && x.block === sh.block && x.post === sh.post && x.requester_id === sh.user_id && x.cover_id);
+    return sw ? sw.cover_id : sh.user_id;
+  };
+  function effSlots(from, to) {
+    const out = []; const d = new Date(from); d.setHours(12, 0, 0, 0);
+    while (d <= to) {
+      const wd = (d.getDay() + 6) % 7;
+      if (d.getDay() !== 0) acct.shifts.filter((sh) => sh.weekday === wd).forEach((sh) => out.push({ date: isoDate(d), block: sh.block, post: sh.post, uid: effUser(isoDate(d), sh) }));
+      d.setDate(d.getDate() + 1);
+    }
+    return out;
+  }
+  const dayOf = (iso) => { const [y, m, dd] = iso.split('-').map(Number); return new Date(y, m - 1, dd, 12); };
+  const weekRange = (d) => { const mon = new Date(d); mon.setHours(12, 0, 0, 0); mon.setDate(mon.getDate() - ((mon.getDay() + 6) % 7)); const sat = new Date(mon); sat.setDate(sat.getDate() + 5); return [mon, sat]; };
+  const weekBlocksOf = (uid, d) => { const [a, b] = weekRange(d); return effSlots(a, b).filter((x) => x.uid === uid).length; };
+  const busyAt = (uid, d, block) => effSlots(d, d).some((x) => x.uid === uid && x.block === block);
+  const nameOf = (uid) => { const u = acct.users.find((x) => x.id === uid); return u ? u.name : null; };
+  const swapOut = (sw) => ({ id: sw.id, requester_id: sw.requester_id, requester: nameOf(sw.requester_id) || '(eliminado)', date: sw.class_date, block: sw.block, post: sw.post, cover_id: sw.cover_id || null, cover: nameOf(sw.cover_id), reason: sw.reason || null, status: sw.status, created_at: sw.created_at });
+  function checkCover(coverId, requesterId, d, block) {
+    const c = acct.users.find((u) => u.id === coverId && u.role === 'trainer');
+    if (!c || !c.active) return 'El reemplazo debe ser un entrenador activo';
+    if (c.id === requesterId) return 'No puedes ser tu propio reemplazo';
+    if (busyAt(c.id, d, block)) return `${c.name} ya tiene turno ese día en ese horario`;
+    if (weekBlocksOf(c.id, d) + 1 > 7) return `${c.name} pasaría de 7 turnos (42 h) esa semana`;
+    return null;
+  }
+  const BLOCK_END = { am: 12, pm: 18 };
+  const todayLabel = () => { const d = new Date(); return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()}`; };
   const memberOut = (m) => ({ ...m, code: codeOf(m.id), paid_until: m.paid_until || null });
   const brief = (m) => { const [st, days] = membershipState(m.paid_until); return { id: m.id, name: m.name, initials: m.initials, color: m.color, code: codeOf(m.id), plan: m.plan, paid_until: m.paid_until || null, membership: st, days_left: days }; };
   const today = () => { const d = new Date(); return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${pad(d.getFullYear() % 100)}`; };
@@ -1459,6 +1565,7 @@ html{scroll-padding-top:env(safe-area-inset-top,0px);}
   }
   const acct = loadAcct();
   if (!acct.shifts) acct.shifts = [];
+  if (!acct.swaps) acct.swaps = [];
   function saveAcct() { try { localStorage.setItem(ACCT_KEY, JSON.stringify(acct)); } catch (_) { /* ignorar */ } }
   const currentAcct = () => acct.users.find((u) => u.id === acct.session && u.active) || null;
   const userOut = (u) => ({ id: u.id, name: u.name, email: u.email, username: u.username || null, role: u.role });
@@ -1535,6 +1642,7 @@ html{scroll-padding-top:env(safe-area-inset-top,0px);}
         db.attendance = db.attendance.filter((a) => a.member_id !== id);
         db.payments = db.payments.filter((p) => p.member_id !== id);
         db.reservations = db.reservations.filter((r) => r.member_id !== id);
+        db.notes = db.notes.filter((n) => n.member_id !== id);
         save();
         return reply(null);
       },
@@ -1673,7 +1781,7 @@ html{scroll-padding-top:env(safe-area-inset-top,0px);}
         const u = acct.users.find((x) => x.id === id && x.role === 'trainer');
         if (!u) return fail('Entrenador no encontrado');
         u.active = !!active;
-        if (!u.active) acct.shifts = acct.shifts.filter((x) => x.user_id !== u.id); // libera sus turnos
+        if (!u.active) { acct.shifts = acct.shifts.filter((x) => x.user_id !== u.id); acct.swaps.forEach((x) => { if (['pending', 'approved'].includes(x.status) && (x.requester_id === u.id || x.cover_id === u.id)) x.status = 'cancelled'; }); } // libera sus turnos
         saveAcct();
         return reply(trainerOut(u));
       },
@@ -1722,6 +1830,91 @@ html{scroll-padding-top:env(safe-area-inset-top,0px);}
         return reply({ count: items.length, items, by_hour });
       },
     },
+    shifts: {
+      swaps: () => {
+        const me = currentAcct();
+        const list = acct.swaps.filter((x) => me.role === 'owner' || x.requester_id === me.id || x.cover_id === me.id);
+        return reply([...list].sort((a, b) => b.class_date.localeCompare(a.class_date) || b.id - a.id).map(swapOut));
+      },
+      requestSwap: (data) => {
+        const me = currentAcct();
+        if (me.role !== 'trainer') return fail('Solo un entrenador pide cambios de sus propios turnos');
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(data.date || '')) return fail('Fecha no válida');
+        const d = dayOf(data.date); const t0 = new Date(); t0.setHours(0, 0, 0, 0);
+        const diff = Math.round((d - new Date(t0.getFullYear(), t0.getMonth(), t0.getDate(), 12)) / 864e5);
+        if (diff < 0 || diff > 30) return fail('Solo se piden cambios de hoy a 30 días');
+        if (diff === 0 && new Date().getHours() >= (BLOCK_END[data.block] || 0)) return fail('Ese turno ya terminó');
+        const wd = (d.getDay() + 6) % 7;
+        if (!acct.shifts.some((x) => x.user_id === me.id && x.weekday === wd && x.block === data.block && x.post === data.post)) return fail('Ese no es uno de tus turnos');
+        if (acct.swaps.some((x) => x.class_date === data.date && x.block === data.block && x.post === data.post && ['pending', 'approved'].includes(x.status))) return fail('Ese turno ya tiene un cambio pedido o aprobado');
+        if (data.cover_id) { const err = checkCover(data.cover_id, me.id, d, data.block); if (err) return fail(err); }
+        const sw = { id: nextId(acct.swaps), requester_id: me.id, class_date: data.date, block: data.block, post: data.post, cover_id: data.cover_id || null, reason: (data.reason || '').trim() || null, status: 'pending', created_at: todayLabel() };
+        acct.swaps.push(sw); saveAcct();
+        return reply(swapOut(sw));
+      },
+      decide: (id, data) => {
+        const me = currentAcct();
+        const sw = acct.swaps.find((x) => x.id === id);
+        if (!sw) return fail('Solicitud no encontrada');
+        if (!['approve', 'reject', 'cancel'].includes(data.action)) return fail('Acción no válida');
+        if (data.action === 'cancel') {
+          if (me.id !== sw.requester_id && me.role !== 'owner') return forbidden();
+          if (!['pending', 'approved'].includes(sw.status)) return fail('Esta solicitud ya está cerrada');
+          sw.status = 'cancelled';
+        } else {
+          if (me.role !== 'owner') return forbidden();
+          if (sw.status !== 'pending') return fail('Esta solicitud ya fue decidida');
+          if (data.action === 'reject') sw.status = 'rejected';
+          else {
+            const d = dayOf(sw.class_date); const wd = (d.getDay() + 6) % 7;
+            if (!acct.shifts.some((x) => x.user_id === sw.requester_id && x.weekday === wd && x.block === sw.block && x.post === sw.post)) return fail('Ese turno ya no es de quien lo pidió (cambió el horario)');
+            const cover = data.cover_id || sw.cover_id;
+            if (!cover) return fail('Elige quién cubre el turno');
+            const err = checkCover(cover, sw.requester_id, d, sw.block); if (err) return fail(err);
+            sw.cover_id = cover; sw.status = 'approved';
+          }
+        }
+        saveAcct();
+        return reply(swapOut(sw));
+      },
+      hours: () => {
+        const me = currentAcct();
+        const now = new Date(); const [mon, sat] = weekRange(now);
+        const first = new Date(now.getFullYear(), now.getMonth(), 1, 12);
+        const wk = effSlots(mon, sat);
+        const done = effSlots(first, now).filter((x) => x.date < isoDate(now) || now.getHours() >= BLOCK_END[x.block]);
+        const rows = acct.users.filter((u) => u.role === 'trainer' && u.active && (me.role === 'owner' || u.id === me.id)).sort((a, b) => a.name.localeCompare(b.name)).map((u) => {
+          const wb = wk.filter((x) => x.uid === u.id).length; const mb = done.filter((x) => x.uid === u.id).length;
+          return { user_id: u.id, name: u.name, week_blocks: wb, week_hours: wb * 6, month_blocks: mb, month_hours: mb * 6 };
+        });
+        return reply({ week_start: isoDate(mon), max_week_hours: 42, trainers: rows });
+      },
+    },
+    notes: {
+      list: (memberId) => {
+        const authors = (id) => nameOf(id) || '(eliminado)';
+        return reply(db.notes.filter((n) => n.member_id === memberId).sort((a, b) => b.id - a.id).map((n) => ({ ...n, author: authors(n.author_id) })));
+      },
+      add: (memberId, data) => {
+        if (!db.members.some((m) => m.id === memberId)) return fail('Miembro no encontrado');
+        if (!['nota', 'evolucion', 'lesion', 'medidas'].includes(data.kind || 'nota')) return fail('Tipo de nota no válido');
+        const text = String(data.text || '').trim(); if (!text) return fail('Escribe la nota');
+        const w = data.weight_kg === null || data.weight_kg === undefined || data.weight_kg === '' ? null : Number(data.weight_kg);
+        if (w !== null && (!(w >= 20) || w > 400)) return fail('Peso no válido');
+        const me = currentAcct(); const d = new Date();
+        const n = { id: nextId(db.notes), member_id: memberId, author_id: me.id, kind: data.kind || 'nota', text: text.slice(0, 1000), weight_kg: w, created_at: `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}` };
+        db.notes.push(n); save();
+        return reply({ ...n, author: me.name });
+      },
+      remove: (memberId, noteId) => {
+        const me = currentAcct();
+        const i = db.notes.findIndex((n) => n.id === noteId && n.member_id === memberId);
+        if (i < 0) return fail('Nota no encontrada');
+        if (me.role !== 'owner' && db.notes[i].author_id !== me.id) return fail('Solo el administrador o quien la escribió puede borrarla');
+        db.notes.splice(i, 1); save();
+        return reply(undefined);
+      },
+    },
     classes: {
       list: (days = 7) => {
         if (!db.resSeeded) {  // datos de ejemplo la primera vez: algunas reservas en las clases de los próximos días
@@ -1753,7 +1946,7 @@ html{scroll-padding-top:env(safe-area-inset-top,0px);}
             const res = db.reservations.filter((r) => r.class_date === iso && r.block === sh.block && r.area === sh.post).sort((a, b) => a.id - b.id);
             const conf = res.filter((r) => r.status === 'confirmed'); const wait = res.filter((r) => r.status === 'waitlist');
             const person = (r, pos) => { const m = db.members.find((x) => x.id === r.member_id); return { id: r.id, member_id: r.member_id, status: r.status, position: pos, name: m ? m.name : '(miembro eliminado)', initials: m ? m.initials : '?', color: m ? m.color : '#64748b' }; };
-            const ins = acct.users.find((u) => u.id === sh.user_id);
+            const ins = acct.users.find((u) => u.id === effUser(iso, sh));
             out.push({ date: iso, weekday: wd, block: sh.block, area: sh.post, instructor: ins ? ins.name : null, capacity: CAP[sh.post], confirmed: conf.length, waitlist: wait.length,
               people: [...conf.map((r) => person(r, null)), ...wait.map((r, i) => person(r, i + 1))], finished: iso === isoDate(now) && hour >= (sh.block === 'am' ? 12 : 18) });
           });
@@ -1861,6 +2054,8 @@ html{scroll-padding-top:env(safe-area-inset-top,0px);}
   ['create', 'update', 'remove'].forEach((k) => { window.api.programs[k] = guard(OWNER, window.api.programs[k]); });
   window.api.stats.get = guard(STAFF, window.api.stats.get);
   Object.keys(window.api.attendance).forEach((k) => { window.api.attendance[k] = guard(STAFF, window.api.attendance[k]); });
+  Object.keys(window.api.shifts).forEach((k) => { window.api.shifts[k] = guard(STAFF, window.api.shifts[k]); });
+  Object.keys(window.api.notes).forEach((k) => { window.api.notes[k] = guard(STAFF, window.api.notes[k]); });
   Object.keys(window.api.classes).forEach((k) => { window.api.classes[k] = guard(STAFF, window.api.classes[k]); });
   Object.keys(window.api.payments).forEach((k) => { window.api.payments[k] = guard(OWNER, window.api.payments[k]); });
   // El equipo puede consultar la lista y los turnos; administrar es solo del administrador.
@@ -2233,7 +2428,7 @@ function renderMembersTable(list = membersData) {
       <td><span class="chip ${m.active ? (m.plan[0]==='Premium'?'premium':'basic') : 'inactive'}">${m.active ? esc((m.plan[0] || '').toUpperCase()) : 'INACTIVO'}</span></td>
       <td>${membershipChip(m.paid_until)}<div class="job-dept">${esc(m.code || '')}</div></td>
       <td>${esc(m.date)}</td>
-      <td class="tbl-actions"><a href="#" data-member-id="${Number(m.id)}">Editar</a></td>
+      <td class="tbl-actions"><a href="#" data-notes-member="${Number(m.id)}">Notas</a><a href="#" data-member-id="${Number(m.id)}">Editar</a></td>
     </tr>`).join('');
 }
 
@@ -2568,13 +2763,13 @@ async function enterGuest(message) {
 
   // No dejar en pantalla nada de la sesión anterior.
   membersData = []; programsData = []; trainersData = { trainers: [], invitations: [] }; scheduleShifts = []; schedulePending = {};
-  attendanceToday = { count: 0, items: [], by_hour: {} }; paymentsData = { due: [], history: [], summary: null }; classesData = []; classDay = null;
+  attendanceToday = { count: 0, items: [], by_hour: {} }; paymentsData = { due: [], history: [], summary: null }; classesData = []; classDay = null; swapsData = []; hoursData = null;
   renderAttendance();
   refreshMembersView();
   renderProgramsTable('projects-table-body');
   renderProgramsTable('projects-table-body-2');
   renderTrainers();
-  ['editModal', 'authModal', 'profileModal', 'inviteModal', 'specModal', 'payModal', 'classModal'].forEach(closeModal);
+  ['editModal', 'authModal', 'profileModal', 'inviteModal', 'specModal', 'payModal', 'classModal', 'swapModal', 'notesModal'].forEach(closeModal);
   document.getElementById('configPanel').classList.remove('open');
   document.getElementById('searchInput').value = '';
   document.querySelectorAll('#page-auth form').forEach(f => f.reset());
@@ -2695,6 +2890,7 @@ async function loadTrainers() {
     trainersData = list;
     scheduleShifts = sched.shifts || [];
     renderTrainers();
+    loadShiftExtras();
   } catch (e) {
     console.error('Error cargando entrenadores:', e);
   }
@@ -3240,6 +3436,194 @@ function attachClasses() {
   });
 }
 
+// ── CAMBIOS DE TURNO, HORAS Y NOTAS ───────────────────────────
+let swapsData = [];
+let hoursData = null;
+const todayIso = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+const SWAP_STATUS = { pending: ['warn', 'PENDIENTE'], approved: ['ok', 'APROBADO'], rejected: ['bad', 'RECHAZADO'], cancelled: ['inactive', 'CANCELADO'] };
+function isoLabel(iso) {
+  const l = dayLabel(iso);
+  return `${WD_SHORT[l.wd]} ${l.num}`;
+}
+async function loadShiftExtras() {
+  if (!currentUser) return;
+  try {
+    [swapsData, hoursData] = await Promise.all([api.shifts.swaps(), api.shifts.hours()]);
+    renderSwaps();
+    renderHours();
+  } catch (e) { console.error('Error cargando cambios de turno:', e); }
+}
+function coverCandidates(exceptId) {
+  return (trainersData.trainers || []).filter(t => t.active && t.id !== exceptId);
+}
+function renderSwaps() {
+  const body = document.getElementById('swaps-table-body');
+  if (!body) return;
+  const isOwner = currentUser && currentUser.role === 'owner';
+  const today = todayIso();
+  body.innerHTML = swapsData.length ? swapsData.map(s => {
+    const [cls, label] = SWAP_STATUS[s.status] || SWAP_STATUS.pending;
+    const open = s.date >= today;
+    let coverCell = s.cover ? esc(s.cover) : '<span class="job-dept">Sin elegir</span>';
+    const actions = [];
+    if (isOwner && s.status === 'pending') {
+      coverCell = `<select class="sch-select swap-cover-sel" data-swap-id="${Number(s.id)}" aria-label="Quién cubre">
+        <option value="">Elegir…</option>${coverCandidates(s.requester_id).map(t => `<option value="${Number(t.id)}"${t.id === s.cover_id ? ' selected' : ''}>${esc(t.name)}</option>`).join('')}</select>`;
+      actions.push(`<a href="#" data-swap-act="approve" data-swap-id="${Number(s.id)}">Aprobar</a>`, `<a href="#" data-swap-act="reject" data-swap-id="${Number(s.id)}">Rechazar</a>`);
+    } else if (open && ['pending', 'approved'].includes(s.status) && (isOwner || (currentUser && currentUser.id === s.requester_id))) {
+      actions.push(`<a href="#" data-swap-act="cancel" data-swap-id="${Number(s.id)}">Cancelar</a>`);
+    }
+    return `<tr>
+      <td><strong>${esc(isoLabel(s.date))}</strong><div class="job-dept">${esc(fmtIso(s.date))}</div></td>
+      <td><div class="job-title">${esc(SPECIALTY_LABEL[s.post] || s.post)}</div><div class="job-dept">${esc(BLOCK_INFO[s.block].label)} ${esc(BLOCK_INFO[s.block].hours)}</div></td>
+      <td>${esc(s.requester)}${s.reason ? `<div class="job-dept">${esc(s.reason)}</div>` : ''}</td>
+      <td>${coverCell}</td>
+      <td><span class="chip ${cls}">${label}</span></td>
+      <td class="tbl-actions">${actions.join('')}</td>
+    </tr>`;
+  }).join('') : '<tr><td colspan="6" class="empty-cell">No hay cambios de turno pedidos</td></tr>';
+}
+function renderHours() {
+  const body = document.getElementById('hours-table-body');
+  if (!body || !hoursData) return;
+  const max = hoursData.max_week_hours;
+  body.innerHTML = hoursData.trainers.length ? hoursData.trainers.map(t => {
+    const pct = Math.min(100, Math.round(t.week_hours / max * 100));
+    return `<tr>
+      <td><strong>${esc(t.name)}</strong></td>
+      <td><div class="hrs-cell"><div class="cl-bar hrs-bar"><div class="cl-fill${t.week_hours >= max ? ' full' : ''}" style="width:${pct}%"></div></div>
+        <span><strong>${Number(t.week_hours)} h</strong> · ${Number(t.week_blocks)} ${t.week_blocks === 1 ? 'turno' : 'turnos'} <span class="job-dept" style="display:inline">de ${max} h</span></span></div></td>
+      <td><strong>${Number(t.month_hours)} h</strong> <span class="job-dept" style="display:inline">· ${Number(t.month_blocks)} ${t.month_blocks === 1 ? 'turno' : 'turnos'}</span></td>
+    </tr>`;
+  }).join('') : '<tr><td colspan="3" class="empty-cell">Sin entrenadores activos</td></tr>';
+}
+function openSwapModal() {
+  const me = currentUser;
+  const now = new Date();
+  const opts = [];
+  const openKeys = new Set(swapsData.filter(s => ['pending', 'approved'].includes(s.status)).map(s => `${s.date}|${s.block}|${s.post}`));
+  for (let i = 0; i <= 14; i++) {
+    const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + i, 12);
+    if (d.getDay() === 0) continue;
+    const wd = (d.getDay() + 6) % 7;
+    const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    scheduleShifts.filter(x => x.user_id === me.id && x.weekday === wd).sort((x, y) => x.block.localeCompare(y.block)).forEach(x => {
+      if (i === 0 && now.getHours() >= (x.block === 'am' ? 12 : 18)) return;
+      if (openKeys.has(`${iso}|${x.block}|${x.post}`)) return;
+      opts.push(`<option value="${iso}|${x.block}|${esc(x.post)}">${esc(WD_SHORT[wd])} ${d.getDate()} · ${esc(BLOCK_INFO[x.block].label)} ${esc(BLOCK_INFO[x.block].hours)} · ${esc(SPECIALTY_LABEL[x.post] || x.post)}</option>`);
+    });
+  }
+  const fb = document.getElementById('swapFeedback');
+  document.getElementById('swapSlot').innerHTML = opts.join('');
+  document.getElementById('swapCover').innerHTML = '<option value="">Que el administrador elija</option>' +
+    coverCandidates(me.id).map(t => `<option value="${Number(t.id)}">${esc(t.name)}${t.specialties && t.specialties.length ? ' · ' + esc(t.specialties.map(k => SPECIALTY_LABEL[k] || k).join(', ')) : ''}</option>`).join('');
+  document.getElementById('swapReason').value = '';
+  setFeedback(fb, opts.length ? '' : 'err', opts.length ? '' : 'No tienes turnos próximos disponibles para cambiar.');
+  document.getElementById('swapSubmit').disabled = !opts.length;
+  openModal('swapModal');
+}
+function attachSwaps() {
+  const body = document.getElementById('swaps-table-body');
+  if (!body) return;
+  document.getElementById('newSwapBtn').addEventListener('click', openSwapModal);
+  document.getElementById('swapCancel').addEventListener('click', () => closeModal('swapModal'));
+  document.getElementById('swapForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const [date, block, post] = document.getElementById('swapSlot').value.split('|');
+    const cover = document.getElementById('swapCover').value;
+    const btn = document.getElementById('swapSubmit');
+    setBusy(btn, true, 'Enviando…');
+    try {
+      await api.shifts.requestSwap({ date, block, post, cover_id: cover ? Number(cover) : null, reason: document.getElementById('swapReason').value.trim() || null });
+      closeModal('swapModal');
+      await loadShiftExtras();
+      setFeedback(document.getElementById('swapsFeedback'), 'ok', 'Solicitud enviada. El administrador la revisará.');
+    } catch (err) { setFeedback(document.getElementById('swapFeedback'), 'err', err.message); }
+    finally { setBusy(btn, false); }
+  });
+  body.addEventListener('click', async (e) => {
+    const a = e.target.closest('[data-swap-act]');
+    if (!a) return;
+    e.preventDefault();
+    const id = Number(a.dataset.swapId);
+    const action = a.dataset.swapAct;
+    const sel = body.querySelector(`.swap-cover-sel[data-swap-id="${id}"]`);
+    const fb = document.getElementById('swapsFeedback');
+    try {
+      const r = await api.shifts.decide(id, { action, cover_id: action === 'approve' && sel && sel.value ? Number(sel.value) : null });
+      await loadShiftExtras();
+      const msg = { approve: `Aprobado: ${r.cover} cubre ese turno.`, reject: 'Solicitud rechazada.', cancel: 'Solicitud cancelada.' }[action];
+      setFeedback(fb, 'ok', msg);
+    } catch (err) { setFeedback(fb, 'err', err.message); }
+  });
+}
+
+const NOTE_KIND = { evolucion: ['ok', 'EVOLUCIÓN'], medidas: ['basic', 'MEDIDAS'], lesion: ['bad', 'LESIÓN'], nota: ['inactive', 'NOTA'] };
+let notesMemberId = null;
+function renderNotes(list) {
+  const box = document.getElementById('notesList');
+  const isOwner = currentUser && currentUser.role === 'owner';
+  box.innerHTML = list.length ? list.map(n => {
+    const [cls, label] = NOTE_KIND[n.kind] || NOTE_KIND.nota;
+    const canDel = isOwner || (currentUser && currentUser.id === n.author_id);
+    return `<div class="note-item">
+      <div class="note-top"><span class="chip ${cls}">${label}</span>${n.weight_kg ? `<span class="note-w">${Number(n.weight_kg)} kg</span>` : ''}
+        <span class="note-meta">${esc(n.author)} · ${esc(n.created_at)}</span>
+        ${canDel ? `<button type="button" class="cl-x" data-del-note="${Number(n.id)}" title="Borrar nota" aria-label="Borrar nota">×</button>` : ''}</div>
+      <div class="note-text">${esc(n.text)}</div></div>`;
+  }).join('') : '<p class="empty-cell" style="padding:14px;">Aún no hay notas de este miembro.</p>';
+}
+async function openNotes(memberId) {
+  const m = membersData.find(x => x.id === memberId);
+  if (!m) return;
+  notesMemberId = memberId;
+  document.getElementById('notesModalTitle').textContent = `Notas · ${m.name}`;
+  document.getElementById('notesMemberInfo').textContent = `${m.code || ''} · Plan ${m.plan[0]} · ${m.plan[1] || ''}${m.plan[0] === 'Premium' ? ' · incluye evaluación mensual' : ''}`;
+  document.getElementById('noteText').value = '';
+  document.getElementById('noteWeight').value = '';
+  setFeedback(document.getElementById('notesFeedback'), '', '');
+  document.getElementById('notesList').innerHTML = '<p class="empty-cell" style="padding:14px;">Cargando…</p>';
+  openModal('notesModal');
+  try { renderNotes(await api.notes.list(memberId)); }
+  catch (e) { setFeedback(document.getElementById('notesFeedback'), 'err', e.message); }
+}
+function attachNotes() {
+  const tbody = document.getElementById('authors-table-body');
+  if (!tbody) return;
+  tbody.addEventListener('click', (e) => {
+    const a = e.target.closest('a[data-notes-member]');
+    if (!a) return;
+    e.preventDefault();
+    openNotes(Number(a.dataset.notesMember));
+  });
+  document.getElementById('notesClose').addEventListener('click', () => closeModal('notesModal'));
+  document.getElementById('notesList').addEventListener('click', async (e) => {
+    const x = e.target.closest('[data-del-note]');
+    if (!x) return;
+    try {
+      await api.notes.remove(notesMemberId, Number(x.dataset.delNote));
+      renderNotes(await api.notes.list(notesMemberId));
+    } catch (err) { setFeedback(document.getElementById('notesFeedback'), 'err', err.message); }
+  });
+  document.getElementById('notesForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const fb = document.getElementById('notesFeedback');
+    const text = document.getElementById('noteText').value.trim();
+    if (!text) { setFeedback(fb, 'err', 'Escribe la nota.'); return; }
+    const w = document.getElementById('noteWeight').value;
+    const btn = document.getElementById('notesSubmit');
+    setBusy(btn, true, 'Guardando…');
+    try {
+      await api.notes.add(notesMemberId, { kind: document.getElementById('noteKind').value, text, weight_kg: w === '' ? null : Number(w) });
+      document.getElementById('noteText').value = '';
+      document.getElementById('noteWeight').value = '';
+      setFeedback(fb, 'ok', 'Nota guardada.');
+      renderNotes(await api.notes.list(notesMemberId));
+    } catch (err) { setFeedback(fb, 'err', err.message); }
+    finally { setBusy(btn, false); }
+  });
+}
+
 function attachTrainers() {
   const page = document.getElementById('page-trainers');
   if (!page) return;
@@ -3712,6 +4096,8 @@ document.addEventListener('DOMContentLoaded', async () => {
   attachTrainers();
   attachAccess();
   attachClasses();
+  attachSwaps();
+  attachNotes();
   attachPayments();
   attachSchedule();
   attachSpecialties();

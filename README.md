@@ -148,3 +148,9 @@ Las reglas (horas, máximo semanal, quién cubre a quién) están en `backend/ro
 
 - **Clases** (administrador y entrenadores): cada turno del horario en un área con cupo es una clase (fecha + mañana/tarde + área); el instructor sale de "Turnos de la semana". Pesas es de uso libre y no se reserva. Cupos en `backend/app/routes/classes.py` (`CAPACITY`).
 - Reglas: hasta 14 días antes, solo con la membresía vigente en la fecha de la clase, un miembro no puede tener dos clases en el mismo turno. Si la clase está llena queda en **lista de espera** y el primero sube solo cuando alguien cancela.
+
+## Equipo: cambios de turno, horas y notas
+
+- **Cambios de turno** (pestaña Entrenadores/Equipo): un entrenador pide que lo cubran en uno de sus turnos de los próximos 30 días (puede proponer a quien lo cubra). El administrador aprueba (elige o confirma el reemplazo) o rechaza. Al aprobar, ese día el instructor de la clase y las horas pasan al reemplazo (`backend/app/schedule.py`); si se cancela, el turno vuelve a su titular. Se rechaza si el reemplazo ya tiene turno en ese horario o pasaría de 42 h esa semana. Si el administrador reasigna el horario fijo, los reemplazos que ya no aplican se ignoran. Al desactivar a un entrenador se cancelan sus cambios abiertos.
+- **Horas trabajadas**: turnos y horas de la semana (con tope de 42 h) y del mes hasta hoy; el administrador ve a todos y cada entrenador solo las suyas.
+- **Notas por miembro** (botón "Notas" en Miembros): evolución, medidas, lesión u otra nota, con peso opcional. Las escribe cualquiera del equipo; las borra su autor o el administrador.

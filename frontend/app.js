@@ -359,7 +359,7 @@ function renderMembersTable(list = membersData) {
       <td><span class="chip ${m.active ? (m.plan[0]==='Premium'?'premium':'basic') : 'inactive'}">${m.active ? esc((m.plan[0] || '').toUpperCase()) : 'INACTIVO'}</span></td>
       <td>${membershipChip(m.paid_until)}<div class="job-dept">${esc(m.code || '')}</div></td>
       <td>${esc(m.date)}</td>
-      <td class="tbl-actions"><a href="#" data-member-id="${Number(m.id)}">Editar</a></td>
+      <td class="tbl-actions"><a href="#" data-notes-member="${Number(m.id)}">Notas</a><a href="#" data-member-id="${Number(m.id)}">Editar</a></td>
     </tr>`).join('');
 }
 
@@ -694,13 +694,13 @@ async function enterGuest(message) {
 
   // No dejar en pantalla nada de la sesión anterior.
   membersData = []; programsData = []; trainersData = { trainers: [], invitations: [] }; scheduleShifts = []; schedulePending = {};
-  attendanceToday = { count: 0, items: [], by_hour: {} }; paymentsData = { due: [], history: [], summary: null }; classesData = []; classDay = null;
+  attendanceToday = { count: 0, items: [], by_hour: {} }; paymentsData = { due: [], history: [], summary: null }; classesData = []; classDay = null; swapsData = []; hoursData = null;
   renderAttendance();
   refreshMembersView();
   renderProgramsTable('projects-table-body');
   renderProgramsTable('projects-table-body-2');
   renderTrainers();
-  ['editModal', 'authModal', 'profileModal', 'inviteModal', 'specModal', 'payModal', 'classModal'].forEach(closeModal);
+  ['editModal', 'authModal', 'profileModal', 'inviteModal', 'specModal', 'payModal', 'classModal', 'swapModal', 'notesModal'].forEach(closeModal);
   document.getElementById('configPanel').classList.remove('open');
   document.getElementById('searchInput').value = '';
   document.querySelectorAll('#page-auth form').forEach(f => f.reset());
@@ -821,6 +821,7 @@ async function loadTrainers() {
     trainersData = list;
     scheduleShifts = sched.shifts || [];
     renderTrainers();
+    loadShiftExtras();
   } catch (e) {
     console.error('Error cargando entrenadores:', e);
   }
@@ -1366,6 +1367,194 @@ function attachClasses() {
   });
 }
 
+// ── CAMBIOS DE TURNO, HORAS Y NOTAS ───────────────────────────
+let swapsData = [];
+let hoursData = null;
+const todayIso = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+const SWAP_STATUS = { pending: ['warn', 'PENDIENTE'], approved: ['ok', 'APROBADO'], rejected: ['bad', 'RECHAZADO'], cancelled: ['inactive', 'CANCELADO'] };
+function isoLabel(iso) {
+  const l = dayLabel(iso);
+  return `${WD_SHORT[l.wd]} ${l.num}`;
+}
+async function loadShiftExtras() {
+  if (!currentUser) return;
+  try {
+    [swapsData, hoursData] = await Promise.all([api.shifts.swaps(), api.shifts.hours()]);
+    renderSwaps();
+    renderHours();
+  } catch (e) { console.error('Error cargando cambios de turno:', e); }
+}
+function coverCandidates(exceptId) {
+  return (trainersData.trainers || []).filter(t => t.active && t.id !== exceptId);
+}
+function renderSwaps() {
+  const body = document.getElementById('swaps-table-body');
+  if (!body) return;
+  const isOwner = currentUser && currentUser.role === 'owner';
+  const today = todayIso();
+  body.innerHTML = swapsData.length ? swapsData.map(s => {
+    const [cls, label] = SWAP_STATUS[s.status] || SWAP_STATUS.pending;
+    const open = s.date >= today;
+    let coverCell = s.cover ? esc(s.cover) : '<span class="job-dept">Sin elegir</span>';
+    const actions = [];
+    if (isOwner && s.status === 'pending') {
+      coverCell = `<select class="sch-select swap-cover-sel" data-swap-id="${Number(s.id)}" aria-label="Quién cubre">
+        <option value="">Elegir…</option>${coverCandidates(s.requester_id).map(t => `<option value="${Number(t.id)}"${t.id === s.cover_id ? ' selected' : ''}>${esc(t.name)}</option>`).join('')}</select>`;
+      actions.push(`<a href="#" data-swap-act="approve" data-swap-id="${Number(s.id)}">Aprobar</a>`, `<a href="#" data-swap-act="reject" data-swap-id="${Number(s.id)}">Rechazar</a>`);
+    } else if (open && ['pending', 'approved'].includes(s.status) && (isOwner || (currentUser && currentUser.id === s.requester_id))) {
+      actions.push(`<a href="#" data-swap-act="cancel" data-swap-id="${Number(s.id)}">Cancelar</a>`);
+    }
+    return `<tr>
+      <td><strong>${esc(isoLabel(s.date))}</strong><div class="job-dept">${esc(fmtIso(s.date))}</div></td>
+      <td><div class="job-title">${esc(SPECIALTY_LABEL[s.post] || s.post)}</div><div class="job-dept">${esc(BLOCK_INFO[s.block].label)} ${esc(BLOCK_INFO[s.block].hours)}</div></td>
+      <td>${esc(s.requester)}${s.reason ? `<div class="job-dept">${esc(s.reason)}</div>` : ''}</td>
+      <td>${coverCell}</td>
+      <td><span class="chip ${cls}">${label}</span></td>
+      <td class="tbl-actions">${actions.join('')}</td>
+    </tr>`;
+  }).join('') : '<tr><td colspan="6" class="empty-cell">No hay cambios de turno pedidos</td></tr>';
+}
+function renderHours() {
+  const body = document.getElementById('hours-table-body');
+  if (!body || !hoursData) return;
+  const max = hoursData.max_week_hours;
+  body.innerHTML = hoursData.trainers.length ? hoursData.trainers.map(t => {
+    const pct = Math.min(100, Math.round(t.week_hours / max * 100));
+    return `<tr>
+      <td><strong>${esc(t.name)}</strong></td>
+      <td><div class="hrs-cell"><div class="cl-bar hrs-bar"><div class="cl-fill${t.week_hours >= max ? ' full' : ''}" style="width:${pct}%"></div></div>
+        <span><strong>${Number(t.week_hours)} h</strong> · ${Number(t.week_blocks)} ${t.week_blocks === 1 ? 'turno' : 'turnos'} <span class="job-dept" style="display:inline">de ${max} h</span></span></div></td>
+      <td><strong>${Number(t.month_hours)} h</strong> <span class="job-dept" style="display:inline">· ${Number(t.month_blocks)} ${t.month_blocks === 1 ? 'turno' : 'turnos'}</span></td>
+    </tr>`;
+  }).join('') : '<tr><td colspan="3" class="empty-cell">Sin entrenadores activos</td></tr>';
+}
+function openSwapModal() {
+  const me = currentUser;
+  const now = new Date();
+  const opts = [];
+  const openKeys = new Set(swapsData.filter(s => ['pending', 'approved'].includes(s.status)).map(s => `${s.date}|${s.block}|${s.post}`));
+  for (let i = 0; i <= 14; i++) {
+    const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + i, 12);
+    if (d.getDay() === 0) continue;
+    const wd = (d.getDay() + 6) % 7;
+    const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    scheduleShifts.filter(x => x.user_id === me.id && x.weekday === wd).sort((x, y) => x.block.localeCompare(y.block)).forEach(x => {
+      if (i === 0 && now.getHours() >= (x.block === 'am' ? 12 : 18)) return;
+      if (openKeys.has(`${iso}|${x.block}|${x.post}`)) return;
+      opts.push(`<option value="${iso}|${x.block}|${esc(x.post)}">${esc(WD_SHORT[wd])} ${d.getDate()} · ${esc(BLOCK_INFO[x.block].label)} ${esc(BLOCK_INFO[x.block].hours)} · ${esc(SPECIALTY_LABEL[x.post] || x.post)}</option>`);
+    });
+  }
+  const fb = document.getElementById('swapFeedback');
+  document.getElementById('swapSlot').innerHTML = opts.join('');
+  document.getElementById('swapCover').innerHTML = '<option value="">Que el administrador elija</option>' +
+    coverCandidates(me.id).map(t => `<option value="${Number(t.id)}">${esc(t.name)}${t.specialties && t.specialties.length ? ' · ' + esc(t.specialties.map(k => SPECIALTY_LABEL[k] || k).join(', ')) : ''}</option>`).join('');
+  document.getElementById('swapReason').value = '';
+  setFeedback(fb, opts.length ? '' : 'err', opts.length ? '' : 'No tienes turnos próximos disponibles para cambiar.');
+  document.getElementById('swapSubmit').disabled = !opts.length;
+  openModal('swapModal');
+}
+function attachSwaps() {
+  const body = document.getElementById('swaps-table-body');
+  if (!body) return;
+  document.getElementById('newSwapBtn').addEventListener('click', openSwapModal);
+  document.getElementById('swapCancel').addEventListener('click', () => closeModal('swapModal'));
+  document.getElementById('swapForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const [date, block, post] = document.getElementById('swapSlot').value.split('|');
+    const cover = document.getElementById('swapCover').value;
+    const btn = document.getElementById('swapSubmit');
+    setBusy(btn, true, 'Enviando…');
+    try {
+      await api.shifts.requestSwap({ date, block, post, cover_id: cover ? Number(cover) : null, reason: document.getElementById('swapReason').value.trim() || null });
+      closeModal('swapModal');
+      await loadShiftExtras();
+      setFeedback(document.getElementById('swapsFeedback'), 'ok', 'Solicitud enviada. El administrador la revisará.');
+    } catch (err) { setFeedback(document.getElementById('swapFeedback'), 'err', err.message); }
+    finally { setBusy(btn, false); }
+  });
+  body.addEventListener('click', async (e) => {
+    const a = e.target.closest('[data-swap-act]');
+    if (!a) return;
+    e.preventDefault();
+    const id = Number(a.dataset.swapId);
+    const action = a.dataset.swapAct;
+    const sel = body.querySelector(`.swap-cover-sel[data-swap-id="${id}"]`);
+    const fb = document.getElementById('swapsFeedback');
+    try {
+      const r = await api.shifts.decide(id, { action, cover_id: action === 'approve' && sel && sel.value ? Number(sel.value) : null });
+      await loadShiftExtras();
+      const msg = { approve: `Aprobado: ${r.cover} cubre ese turno.`, reject: 'Solicitud rechazada.', cancel: 'Solicitud cancelada.' }[action];
+      setFeedback(fb, 'ok', msg);
+    } catch (err) { setFeedback(fb, 'err', err.message); }
+  });
+}
+
+const NOTE_KIND = { evolucion: ['ok', 'EVOLUCIÓN'], medidas: ['basic', 'MEDIDAS'], lesion: ['bad', 'LESIÓN'], nota: ['inactive', 'NOTA'] };
+let notesMemberId = null;
+function renderNotes(list) {
+  const box = document.getElementById('notesList');
+  const isOwner = currentUser && currentUser.role === 'owner';
+  box.innerHTML = list.length ? list.map(n => {
+    const [cls, label] = NOTE_KIND[n.kind] || NOTE_KIND.nota;
+    const canDel = isOwner || (currentUser && currentUser.id === n.author_id);
+    return `<div class="note-item">
+      <div class="note-top"><span class="chip ${cls}">${label}</span>${n.weight_kg ? `<span class="note-w">${Number(n.weight_kg)} kg</span>` : ''}
+        <span class="note-meta">${esc(n.author)} · ${esc(n.created_at)}</span>
+        ${canDel ? `<button type="button" class="cl-x" data-del-note="${Number(n.id)}" title="Borrar nota" aria-label="Borrar nota">×</button>` : ''}</div>
+      <div class="note-text">${esc(n.text)}</div></div>`;
+  }).join('') : '<p class="empty-cell" style="padding:14px;">Aún no hay notas de este miembro.</p>';
+}
+async function openNotes(memberId) {
+  const m = membersData.find(x => x.id === memberId);
+  if (!m) return;
+  notesMemberId = memberId;
+  document.getElementById('notesModalTitle').textContent = `Notas · ${m.name}`;
+  document.getElementById('notesMemberInfo').textContent = `${m.code || ''} · Plan ${m.plan[0]} · ${m.plan[1] || ''}${m.plan[0] === 'Premium' ? ' · incluye evaluación mensual' : ''}`;
+  document.getElementById('noteText').value = '';
+  document.getElementById('noteWeight').value = '';
+  setFeedback(document.getElementById('notesFeedback'), '', '');
+  document.getElementById('notesList').innerHTML = '<p class="empty-cell" style="padding:14px;">Cargando…</p>';
+  openModal('notesModal');
+  try { renderNotes(await api.notes.list(memberId)); }
+  catch (e) { setFeedback(document.getElementById('notesFeedback'), 'err', e.message); }
+}
+function attachNotes() {
+  const tbody = document.getElementById('authors-table-body');
+  if (!tbody) return;
+  tbody.addEventListener('click', (e) => {
+    const a = e.target.closest('a[data-notes-member]');
+    if (!a) return;
+    e.preventDefault();
+    openNotes(Number(a.dataset.notesMember));
+  });
+  document.getElementById('notesClose').addEventListener('click', () => closeModal('notesModal'));
+  document.getElementById('notesList').addEventListener('click', async (e) => {
+    const x = e.target.closest('[data-del-note]');
+    if (!x) return;
+    try {
+      await api.notes.remove(notesMemberId, Number(x.dataset.delNote));
+      renderNotes(await api.notes.list(notesMemberId));
+    } catch (err) { setFeedback(document.getElementById('notesFeedback'), 'err', err.message); }
+  });
+  document.getElementById('notesForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const fb = document.getElementById('notesFeedback');
+    const text = document.getElementById('noteText').value.trim();
+    if (!text) { setFeedback(fb, 'err', 'Escribe la nota.'); return; }
+    const w = document.getElementById('noteWeight').value;
+    const btn = document.getElementById('notesSubmit');
+    setBusy(btn, true, 'Guardando…');
+    try {
+      await api.notes.add(notesMemberId, { kind: document.getElementById('noteKind').value, text, weight_kg: w === '' ? null : Number(w) });
+      document.getElementById('noteText').value = '';
+      document.getElementById('noteWeight').value = '';
+      setFeedback(fb, 'ok', 'Nota guardada.');
+      renderNotes(await api.notes.list(notesMemberId));
+    } catch (err) { setFeedback(fb, 'err', err.message); }
+    finally { setBusy(btn, false); }
+  });
+}
+
 function attachTrainers() {
   const page = document.getElementById('page-trainers');
   if (!page) return;
@@ -1838,6 +2027,8 @@ document.addEventListener('DOMContentLoaded', async () => {
   attachTrainers();
   attachAccess();
   attachClasses();
+  attachSwaps();
+  attachNotes();
   attachPayments();
   attachSchedule();
   attachSpecialties();

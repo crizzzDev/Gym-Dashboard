@@ -88,6 +88,15 @@ def test_flow(client):
     assert client.post("/api/attendance/checkin", json={"code": code.lower()}).json()["already"] is True
     assert client.post("/api/attendance/checkin", json={"code": "GP-9999"}).status_code == 404
     assert client.get("/api/attendance/today").json()["count"] == 1
+    # Notas del miembro: el equipo las escribe; solo el autor o el administrador las borra
+    assert client.post(f"/api/members/{member_id}/notes", json={"kind": "xx", "text": "a"}).status_code == 422
+    n1 = client.post(f"/api/members/{member_id}/notes", json={"kind": "lesion", "text": "Molestia en rodilla izquierda", "weight_kg": 71.5})
+    assert n1.status_code == 201 and n1.json()["author"] == "Entrenador Prueba"
+    n2 = client.post(f"/api/members/{member_id}/notes", json={"kind": "medidas", "text": "Cintura 82 cm"}).json()
+    assert len(client.get(f"/api/members/{member_id}/notes").json()) == 2
+    assert client.delete(f"/api/members/{member_id}/notes/{n2['id']}").status_code == 204
+    # Reemplazos de turno: un entrenador no pide cambios de turnos ajenos
+    assert client.post("/api/shifts/swaps", json={"date": "2030-01-01", "block": "am", "post": "yoga"}).status_code == 422
     # Los pagos son solo del administrador
     assert client.get("/api/payments/due").status_code == 403
     assert client.post("/api/payments", json={"member_id": member_id}).status_code == 403
@@ -143,6 +152,31 @@ def test_flow(client):
     assert client.delete(f"/api/classes/reservations/{first_id}").json()["promoted"] == "Socio Dos"
     assert client.get("/api/classes").json()[0]["confirmed"] == 1
     client.delete(f"/api/members/{second}")
+    # Reemplazo de turno: el entrenador pide, el administrador aprueba y el instructor de la clase cambia
+    client.post("/api/auth/logout")
+    inv2 = client.post("/api/auth/login", json={"identifier": OWNER["email"], "password": OWNER["password"]})
+    inv2 = client.post("/api/trainers/invitations", json={"email": "t2@gym.co", "name": "Zeta Cobertura", "cedula": "777"}).json()
+    client.post("/api/auth/logout")
+    t2 = client.post("/api/auth/accept-invite", json={"name": "Zeta Cobertura", "password": "ClaveCobertura1", "token": inv2["token"]}).json()
+    client.post("/api/auth/logout")
+    client.post("/api/auth/login", json={"identifier": "Trainer646", "password": TRAINER["password"]})
+    swap_body = {"date": day.isoformat(), "block": "am", "post": "crossfit", "cover_id": t2["id"], "reason": "Cita médica"}
+    assert client.post("/api/shifts/swaps", json={**swap_body, "post": "yoga"}).status_code == 404  # no es su turno
+    sw = client.post("/api/shifts/swaps", json=swap_body)
+    assert sw.status_code == 201 and sw.json()["status"] == "pending"
+    assert client.post("/api/shifts/swaps", json=swap_body).status_code == 409  # ya hay uno abierto
+    assert client.patch(f"/api/shifts/swaps/{sw.json()['id']}", json={"action": "approve"}).status_code == 403
+    assert len(client.get("/api/shifts/hours").json()["trainers"]) == 1  # el entrenador solo ve sus horas
+    client.post("/api/auth/logout")
+    client.post("/api/auth/login", json={"identifier": OWNER["email"], "password": OWNER["password"]})
+    assert client.patch(f"/api/shifts/swaps/{sw.json()['id']}", json={"action": "approve"}).json()["status"] == "approved"
+    crossfit = next(c for c in client.get("/api/classes").json() if c["date"] == day.isoformat() and c["area"] == "crossfit")
+    assert crossfit["instructor"] == "Zeta Cobertura"
+    assert len(client.get("/api/shifts/hours").json()["trainers"]) == 2
+    # (el entrenador de prueba vuelve a ser el titular si se cancela)
+    assert client.patch(f"/api/shifts/swaps/{sw.json()['id']}", json={"action": "cancel"}).json()["status"] == "cancelled"
+    crossfit = next(c for c in client.get("/api/classes").json() if c["date"] == day.isoformat() and c["area"] == "crossfit")
+    assert crossfit["instructor"] == "Entrenador Prueba"
     assert client.delete(f"/api/members/{member_id}").status_code == 204
     trainer_id = client.get("/api/trainers").json()["trainers"][0]["id"]
     assert client.patch(f"/api/trainers/{trainer_id}", json={"active": False}).status_code == 200

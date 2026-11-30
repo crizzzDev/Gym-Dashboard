@@ -420,6 +420,26 @@
         </table>
       </div>
     </div>
+    <div class="card">
+      <div class="card-header-gradient card-header-actions"><h3>Cambios de turno</h3><button type="button" class="btn-header" id="newSwapBtn" data-roles="trainer" hidden>+ Pedir cambio</button></div>
+      <p class="modal-hint swap-hint" id="swapHint">Si no puedes ir a un turno, pide que te cubran. El administrador aprueba y el horario (y el instructor de la clase) cambia solo ese día.</p>
+      <div class="form-feedback" id="swapsFeedback" role="alert"></div>
+      <div style="overflow-x:auto;">
+        <table class="data-table">
+          <thead><tr><th>Fecha</th><th>Turno</th><th>Pide</th><th>Cubre</th><th>Estado</th><th></th></tr></thead>
+          <tbody id="swaps-table-body"></tbody>
+        </table>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header-gradient"><h3>Horas trabajadas</h3></div>
+      <div style="overflow-x:auto;">
+        <table class="data-table">
+          <thead><tr><th>Entrenador</th><th>Esta semana</th><th>Este mes (hasta hoy)</th></tr></thead>
+          <tbody id="hours-table-body"></tbody>
+        </table>
+      </div>
+    </div>
     <div class="card" id="scheduleCard" data-roles="owner" hidden>
       <div class="card-header-gradient"><h3>Turnos de la semana</h3></div>
       <div class="schedule-top">
@@ -622,6 +642,45 @@
 </div>
 
 <!-- Modal: invitar entrenador -->
+<div class="modal-backdrop" id="swapModal" role="dialog" aria-modal="true" aria-labelledby="swapModalTitle">
+  <div class="modal-box">
+    <h3 id="swapModalTitle">Pedir cambio de turno</h3>
+    <form id="swapForm" novalidate>
+      <div class="form-group"><label class="form-label" for="swapSlot">Mi turno</label><select class="form-input" id="swapSlot"></select></div>
+      <div class="form-group"><label class="form-label" for="swapCover">Quién me cubre</label><select class="form-input" id="swapCover"></select></div>
+      <div class="form-group"><label class="form-label" for="swapReason">Motivo (opcional)</label><input class="form-input" type="text" id="swapReason" maxlength="200" placeholder="Cita médica, viaje…"/></div>
+      <div class="form-feedback" id="swapFeedback"></div>
+      <div class="modal-actions">
+        <span style="flex:1"></span>
+        <button type="button" class="btn-border" id="swapCancel">Cancelar</button>
+        <button type="submit" class="btn-dark" id="swapSubmit">Enviar</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="notesModal" role="dialog" aria-modal="true" aria-labelledby="notesModalTitle">
+  <div class="modal-box notes-box">
+    <h3 id="notesModalTitle">Notas del miembro</h3>
+    <p class="modal-hint" id="notesMemberInfo"></p>
+    <div class="notes-list" id="notesList"></div>
+    <form id="notesForm" novalidate>
+      <div class="form-group" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+        <div><label class="form-label" for="noteKind">Tipo</label>
+          <select class="form-input" id="noteKind"><option value="evolucion">Evolución</option><option value="medidas">Medidas</option><option value="lesion">Lesión</option><option value="nota">Nota</option></select></div>
+        <div><label class="form-label" for="noteWeight">Peso (kg, opcional)</label><input class="form-input" type="number" id="noteWeight" min="20" max="400" step="0.1"/></div>
+      </div>
+      <div class="form-group"><label class="form-label" for="noteText">Nota</label><textarea class="form-input" id="noteText" rows="3" maxlength="1000" placeholder="Ej.: Mejoró su sentadilla a 60 kg; evitar impacto en la rodilla izquierda."></textarea></div>
+      <div class="form-feedback" id="notesFeedback"></div>
+      <div class="modal-actions">
+        <span style="flex:1"></span>
+        <button type="button" class="btn-border" id="notesClose">Cerrar</button>
+        <button type="submit" class="btn-dark" id="notesSubmit">Guardar nota</button>
+      </div>
+    </form>
+  </div>
+</div>
+
 <div class="modal-backdrop" id="classModal" role="dialog" aria-modal="true" aria-labelledby="classModalTitle">
   <div class="modal-box">
     <h3 id="classModalTitle">Reservar clase</h3>

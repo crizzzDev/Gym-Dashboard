@@ -14,6 +14,7 @@ from ..billing import membership_state, today_local, GYM_TZ
 from ..database import get_db
 from ..deps import require_staff
 from ..models import Member, Reservation, Shift, User
+from ..schedule import effective_slots
 
 router = APIRouter(prefix="/classes", tags=["classes"])
 
@@ -55,8 +56,9 @@ def list_classes(days: int = Query(7, ge=1, le=MAX_DAYS_AHEAD), db: Session = De
     today = today_local()
     dates = [today + timedelta(days=i) for i in range(days)]
     dates = [d for d in dates if d.weekday() < 6]  # el gimnasio no abre los domingos
-    shifts = db.query(Shift).filter(Shift.post.in_(list(CAPACITY))).all()
-    names = {u.id: u.name for u in db.query(User).filter(User.id.in_({s.user_id for s in shifts})).all()} if shifts else {}
+    # Horario efectivo: incluye los reemplazos aprobados (quien da la clase ese día).
+    slots = [s for s in effective_slots(db, dates[0], dates[-1]) if s[2] in CAPACITY] if dates else []
+    names = {u.id: u.name for u in db.query(User).filter(User.id.in_({s[3] for s in slots})).all()} if slots else {}
     iso = [d.isoformat() for d in dates]
     rows = db.query(Reservation).filter(Reservation.class_date.in_(iso)).order_by(Reservation.id).all() if iso else []
     members = {m.id: m for m in db.query(Member).filter(Member.id.in_({r.member_id for r in rows})).all()} if rows else {}
@@ -65,21 +67,18 @@ def list_classes(days: int = Query(7, ge=1, le=MAX_DAYS_AHEAD), db: Session = De
         grouped.setdefault((r.class_date, r.block, r.area), []).append(r)
     now_h = datetime.now(GYM_TZ).hour
     out = []
-    for d in dates:
-        for sh in shifts:
-            if sh.weekday != d.weekday():
-                continue
-            res = grouped.get((d.isoformat(), sh.block, sh.post), [])
-            confirmed = [r for r in res if r.status == "confirmed"]
-            wait = [r for r in res if r.status == "waitlist"]
-            people = [_brief(r, members.get(r.member_id)) for r in confirmed]
-            people += [_brief(r, members.get(r.member_id), i + 1) for i, r in enumerate(wait)]
-            out.append({
-                "date": d.isoformat(), "weekday": d.weekday(), "block": sh.block, "area": sh.post,
-                "instructor": names.get(sh.user_id), "capacity": CAPACITY[sh.post],
-                "confirmed": len(confirmed), "waitlist": len(wait), "people": people,
-                "finished": d == today and now_h >= BLOCK_END_HOUR[sh.block],
-            })
+    for d, sh_block, sh_post, sh_user in slots:
+        res = grouped.get((d.isoformat(), sh_block, sh_post), [])
+        confirmed = [r for r in res if r.status == "confirmed"]
+        wait = [r for r in res if r.status == "waitlist"]
+        people = [_brief(r, members.get(r.member_id)) for r in confirmed]
+        people += [_brief(r, members.get(r.member_id), i + 1) for i, r in enumerate(wait)]
+        out.append({
+            "date": d.isoformat(), "weekday": d.weekday(), "block": sh_block, "area": sh_post,
+            "instructor": names.get(sh_user), "capacity": CAPACITY[sh_post],
+            "confirmed": len(confirmed), "waitlist": len(wait), "people": people,
+            "finished": d == today and now_h >= BLOCK_END_HOUR[sh_block],
+        })
     out.sort(key=lambda c: (c["date"], BLOCKS.index(c["block"]), c["area"]))
     return out
 
