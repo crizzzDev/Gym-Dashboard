@@ -4026,13 +4026,24 @@ async function loadReports() {
       : '<tr><td colspan="4" class="empty-cell">Aún no hay cambios registrados</td></tr>';
   } catch (e) { setFeedback(document.getElementById('reportsFeedback'), 'err', e.message); }
 }
-function downloadCsv(filename, text) {
-  const blob = new Blob(['\ufeff' + text.replace(/^\ufeff/, '')], { type: 'text/csv;charset=utf-8' });
+// Guarda un CSV. En la vista previa publicada (claude.ai) el visor no deja descargar directo,
+// así que se usa la capacidad "downloads"; en la app normal se usa un enlace de descarga.
+async function downloadCsv(filename, text) {
+  const body = '\ufeff' + text.replace(/^\ufeff/, ''); // BOM: Excel respeta las tildes
+  try {
+    const dl = window.claude && typeof window.claude.use === 'function' ? await window.claude.use('downloads') : null;
+    if (dl) {
+      try { await dl.save({ filename, data: body }); return true; }
+      catch (err) { if (err && err.code === 'declined') return false; throw err; }
+    }
+  } catch (err) { console.error('Descarga por capacidad no disponible:', err); }
+  const blob = new Blob([body], { type: 'text/csv;charset=utf-8' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url; a.download = filename;
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
+  return true;
 }
 function attachReports() {
   const page = document.getElementById('page-reports');
@@ -4047,8 +4058,8 @@ function attachReports() {
     b.disabled = true;
     try {
       const { filename, text } = await api.reports.exportCsv(b.dataset.export, reportsMonth);
-      downloadCsv(filename, text);
-      setFeedback(fb, 'ok', `Descargado: ${filename}. Ábrelo con Excel.`);
+      const saved = await downloadCsv(filename, text);
+      setFeedback(fb, saved ? 'ok' : '', saved ? `Descargado: ${filename}. Ábrelo con Excel.` : '');
     } catch (err) { setFeedback(fb, 'err', err.message); }
     finally { b.disabled = false; }
   });
