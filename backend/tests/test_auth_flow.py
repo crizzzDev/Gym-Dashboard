@@ -95,6 +95,16 @@ def test_flow(client):
     n2 = client.post(f"/api/members/{member_id}/notes", json={"kind": "medidas", "text": "Cintura 82 cm"}).json()
     assert len(client.get(f"/api/members/{member_id}/notes").json()) == 2
     assert client.delete(f"/api/members/{member_id}/notes/{n2['id']}").status_code == 204
+    # Inventario y alertas: el equipo los ve y edita; borrar es del administrador
+    it = client.post("/api/inventory", json={"name": "Colchonetas", "category": "accesorio", "qty": 2, "min_qty": 5})
+    assert it.status_code == 201 and it.json()["low"] is True
+    assert client.post("/api/inventory", json={"name": "X", "category": "otra"}).status_code == 422
+    item_id = it.json()["id"]
+    assert client.patch(f"/api/inventory/{item_id}", json={"qty": 20}).json()["low"] is False
+    assert client.delete(f"/api/inventory/{item_id}").status_code == 403
+    al = client.get("/api/alerts")
+    assert al.status_code == 200 and {"inactive", "gaps", "equipment"} <= set(al.json())
+    assert client.get("/api/reports/summary").status_code == 403 and client.get("/api/reports/audit").status_code == 403
     # Reemplazos de turno: un entrenador no pide cambios de turnos ajenos
     assert client.post("/api/shifts/swaps", json={"date": "2030-01-01", "block": "am", "post": "yoga"}).status_code == 422
     # Los pagos son solo del administrador
@@ -177,6 +187,17 @@ def test_flow(client):
     assert client.patch(f"/api/shifts/swaps/{sw.json()['id']}", json={"action": "cancel"}).json()["status"] == "cancelled"
     crossfit = next(c for c in client.get("/api/classes").json() if c["date"] == day.isoformat() and c["area"] == "crossfit")
     assert crossfit["instructor"] == "Entrenador Prueba"
+    # Reportes: resumen, CSV (con BOM y sin inyección de fórmulas) y registro de cambios
+    assert client.get("/api/reports/summary").json()["payments"] >= 1
+    csv_r = client.get("/api/reports/export/pagos")
+    assert csv_r.status_code == 200 and csv_r.headers["content-type"].startswith("text/csv") and csv_r.text.startswith("\ufeff")
+    assert "Fecha,Miembro" in csv_r.text and "300000" in csv_r.text
+    assert client.get("/api/reports/export/secretos").status_code == 404
+    assert client.get("/api/reports/export/miembros?month=2026-13").status_code == 422
+    from app.routes.reports import _safe
+    assert _safe("=1+1") == "'=1+1" and _safe("Laura") == "Laura"
+    assert any(a["action"] == "pago.registrar" for a in client.get("/api/reports/audit").json())
+    assert client.delete(f"/api/inventory/{item_id}").status_code == 204
     assert client.delete(f"/api/members/{member_id}").status_code == 204
     trainer_id = client.get("/api/trainers").json()["trainers"][0]["id"]
     assert client.patch(f"/api/trainers/{trainer_id}", json={"active": False}).status_code == 200

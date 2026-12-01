@@ -52,6 +52,14 @@
       <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"/></svg>
       Pagos
     </button>
+    <button class="nav-item" data-roles="owner,trainer" onclick="navigate('inventory',this)" hidden>
+      <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/></svg>
+      Inventario
+    </button>
+    <button class="nav-item" data-roles="owner" onclick="navigate('reports',this)" hidden>
+      <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 17v-6m4 6V7m4 10v-3M5 21h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v14a2 2 0 002 2z"/></svg>
+      Reportes
+    </button>
     <button class="nav-item" data-roles="owner,trainer" onclick="navigate('trainers',this)" hidden>
       <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a4 4 0 00-3-3.87M9 20H4v-2a4 4 0 013-3.87m6-2.13a4 4 0 100-8 4 4 0 000 8zm6 0a3 3 0 100-6M3 8a3 3 0 106 0"/></svg>
       <span id="navTrainersLabel">Entrenadores</span>
@@ -335,16 +343,29 @@
   </div>
 
   <!-- ══ NOTIFICATIONS ══ -->
-  <div class="content page" id="page-notifications">
-    <div class="notif-page">
-      <div class="card" style="margin-bottom:20px;">
-        <div class="card-header"><div style="font-size:15px;font-weight:700;">Alertas del Sistema</div></div>
-        <div class="card-body" id="alerts-container"></div>
-      </div>
-      <div class="card">
-        <div class="card-header"><div style="font-size:15px;font-weight:700;">Alertas con Ícono</div></div>
-        <div class="card-body" id="alerts-icon-container"></div>
-      </div>
+  <div class="content page tables-page" id="page-notifications">
+    <div class="card">
+      <div class="card-header-gradient"><h3>Equipos y stock</h3></div>
+      <div style="overflow-x:auto;"><table class="data-table">
+        <thead><tr><th>Artículo</th><th>Motivo</th><th>Cantidad</th></tr></thead>
+        <tbody id="alert-equipment-body"></tbody>
+      </table></div>
+    </div>
+    <div class="card">
+      <div class="card-header-gradient card-header-actions"><h3>Turnos sin cubrir · próximos 7 días</h3></div>
+      <div style="overflow-x:auto;"><table class="data-table">
+        <thead><tr><th>Día</th><th>Turno</th><th>Falta</th></tr></thead>
+        <tbody id="alert-gaps-body"></tbody>
+      </table></div>
+    </div>
+    <div class="card">
+      <div class="card-header-gradient card-header-actions"><h3>Miembros que dejaron de venir</h3>
+        <select class="form-input alert-days" id="alertDays" aria-label="Días sin venir"><option value="7">7+ días</option><option value="14" selected>14+ días</option><option value="30">30+ días</option></select></div>
+      <p class="modal-hint swap-hint">Solo miembros con la membresía al día. Escríbeles antes de que cancelen.</p>
+      <div style="overflow-x:auto;"><table class="data-table">
+        <thead><tr><th>Miembro</th><th>Plan</th><th>Última visita</th><th></th></tr></thead>
+        <tbody id="alert-inactive-body"></tbody>
+      </table></div>
     </div>
   </div>
 
@@ -368,6 +389,44 @@
           <tbody id="access-table-body"></tbody>
         </table>
       </div>
+    </div>
+  </div>
+
+  <!-- ══ INVENTARIO ══ -->
+  <div class="content page tables-page" id="page-inventory">
+    <div class="form-feedback" id="inventoryFeedback" role="alert"></div>
+    <div class="card">
+      <div class="card-header-gradient card-header-actions"><h3>Inventario</h3><button type="button" class="btn-header" id="newItemBtn">+ Agregar artículo</button></div>
+      <div class="classes-top"><div class="day-filter" id="invFilter" role="tablist" aria-label="Categoría"></div></div>
+      <div style="overflow-x:auto;"><table class="data-table">
+        <thead><tr><th>Artículo</th><th>Categoría</th><th>Cantidad</th><th>Estado</th><th></th></tr></thead>
+        <tbody id="inventory-table-body"></tbody>
+      </table></div>
+    </div>
+  </div>
+
+  <!-- ══ REPORTES (solo administrador) ══ -->
+  <div class="content page tables-page" id="page-reports">
+    <div class="form-feedback" id="reportsFeedback" role="alert"></div>
+    <div class="card">
+      <div class="card-header-gradient card-header-actions"><h3>Resumen del mes</h3><input class="form-input month-input" type="month" id="reportMonth" aria-label="Mes"/></div>
+      <div class="pay-summary rep-summary" id="repSummary"></div>
+    </div>
+    <div class="card">
+      <div class="card-header-gradient"><h3>Exportar a Excel (CSV)</h3></div>
+      <div class="export-grid" id="exportGrid">
+        <button type="button" class="export-btn" data-export="miembros"><strong>Miembros</strong><span>Todos, con su membresía</span></button>
+        <button type="button" class="export-btn" data-export="pagos"><strong>Pagos</strong><span>Los del mes elegido</span></button>
+        <button type="button" class="export-btn" data-export="asistencias"><strong>Asistencias</strong><span>Entradas del mes elegido</span></button>
+        <button type="button" class="export-btn" data-export="horas"><strong>Horas del equipo</strong><span>Turnos y horas del mes</span></button>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header-gradient"><h3>Registro de cambios</h3></div>
+      <div style="overflow-x:auto;"><table class="data-table">
+        <thead><tr><th>Fecha</th><th>Usuario</th><th>Acción</th><th>Detalle</th></tr></thead>
+        <tbody id="audit-table-body"></tbody>
+      </table></div>
     </div>
   </div>
 
@@ -642,6 +701,27 @@
 </div>
 
 <!-- Modal: invitar entrenador -->
+<div class="modal-backdrop" id="itemModal" role="dialog" aria-modal="true" aria-labelledby="itemModalTitle">
+  <div class="modal-box">
+    <h3 id="itemModalTitle">Agregar artículo</h3>
+    <form id="itemForm" novalidate>
+      <div class="form-group"><label class="form-label" for="itemName">Nombre</label><input class="form-input" type="text" id="itemName" maxlength="80"/></div>
+      <div class="form-group" style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;">
+        <div><label class="form-label" for="itemCategory">Categoría</label><select class="form-input" id="itemCategory"><option value="maquina">Máquina</option><option value="accesorio">Accesorio</option><option value="suplemento">Suplemento</option></select></div>
+        <div><label class="form-label" for="itemQty">Cantidad</label><input class="form-input" type="number" id="itemQty" min="0" max="9999" value="1"/></div>
+        <div><label class="form-label" for="itemMin">Avisar si hay</label><input class="form-input" type="number" id="itemMin" min="0" max="9999" value="0"/></div>
+      </div>
+      <div class="form-group"><label class="form-label" for="itemNotes">Nota (opcional)</label><input class="form-input" type="text" id="itemNotes" maxlength="200"/></div>
+      <div class="form-feedback" id="itemFeedback"></div>
+      <div class="modal-actions">
+        <span style="flex:1"></span>
+        <button type="button" class="btn-border" id="itemCancel">Cancelar</button>
+        <button type="submit" class="btn-dark" id="itemSubmit">Agregar</button>
+      </div>
+    </form>
+  </div>
+</div>
+
 <div class="modal-backdrop" id="swapModal" role="dialog" aria-modal="true" aria-labelledby="swapModalTitle">
   <div class="modal-box">
     <h3 id="swapModalTitle">Pedir cambio de turno</h3>

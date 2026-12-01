@@ -154,3 +154,10 @@ Las reglas (horas, máximo semanal, quién cubre a quién) están en `backend/ro
 - **Cambios de turno** (pestaña Entrenadores/Equipo): un entrenador pide que lo cubran en uno de sus turnos de los próximos 30 días (puede proponer a quien lo cubra). El administrador aprueba (elige o confirma el reemplazo) o rechaza. Al aprobar, ese día el instructor de la clase y las horas pasan al reemplazo (`backend/app/schedule.py`); si se cancela, el turno vuelve a su titular. Se rechaza si el reemplazo ya tiene turno en ese horario o pasaría de 42 h esa semana. Si el administrador reasigna el horario fijo, los reemplazos que ya no aplican se ignoran. Al desactivar a un entrenador se cancelan sus cambios abiertos.
 - **Horas trabajadas**: turnos y horas de la semana (con tope de 42 h) y del mes hasta hoy; el administrador ve a todos y cada entrenador solo las suyas.
 - **Notas por miembro** (botón "Notas" en Miembros): evolución, medidas, lesión u otra nota, con peso opcional. Las escribe cualquiera del equipo; las borra su autor o el administrador.
+
+## Alertas, inventario, reportes y registro
+
+- **Alertas** (administrador y entrenadores): equipos dañados, en mantenimiento o con stock bajo; turnos de los próximos 7 días sin cubrir (falta pesas, CrossFit o una clase); y miembros con la membresía al día que llevan 7, 14 o 30+ días sin venir, con un botón que abre un correo prellenado. Reemplazan las alertas de ejemplo de la plantilla.
+- **Inventario** (administrador y entrenadores): máquinas, accesorios y suplementos con cantidad (botones + y −), mínimo para avisar y estado (funciona / en mantenimiento / dañado). Borrar es solo del administrador.
+- **Reportes** (solo administrador): resumen del mes (ingresos, visitas, miembros nuevos, por cobrar) y exportación a CSV de miembros, pagos, asistencias y horas del equipo. Los CSV llevan BOM para que Excel respete las tildes y escapan celdas que empiezan con `=`, `+`, `-` o `@` (inyección de fórmulas).
+- **Registro de cambios** (solo administrador): quién creó, editó o borró miembros, pagos, programas, turnos, entrenadores e inventario (`backend/app/audit.py`). Se guarda junto con cada operación.

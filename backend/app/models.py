@@ -166,3 +166,29 @@ class Payment(Base):
     paid_on = Column(DateTime, nullable=False, default=utcnow, index=True)
     covers_until = Column(String(10), nullable=False)
     by_user_id = Column(Integer, ForeignKey("users.id"), nullable=True)
+
+
+class InventoryItem(Base):
+    """Máquinas, suplementos y accesorios del gimnasio."""
+    __tablename__ = "inventory_items"
+
+    id = Column(Integer, primary_key=True)
+    name = Column(String(80), nullable=False)
+    category = Column(String(12), nullable=False)  # maquina | suplemento | accesorio
+    qty = Column(Integer, nullable=False, default=1)
+    min_qty = Column(Integer, nullable=False, default=0)  # por debajo (o igual) se avisa de stock bajo
+    status = Column(String(14), nullable=False, default="ok")  # ok | mantenimiento | danado
+    notes = Column(String(200), nullable=True)
+    updated_at = Column(DateTime, nullable=False, default=utcnow)
+
+
+class AuditLog(Base):
+    """Registro de quién hizo qué (solo lo ve el administrador)."""
+    __tablename__ = "audit_log"
+
+    id = Column(Integer, primary_key=True)
+    user_id = Column(Integer, ForeignKey("users.id"), nullable=True)
+    user_name = Column(String(120), nullable=False)  # copia del nombre: el registro sobrevive si borran la cuenta
+    action = Column(String(40), nullable=False)
+    detail = Column(String(300), nullable=True)
+    created_at = Column(DateTime, nullable=False, default=utcnow, index=True)

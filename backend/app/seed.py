@@ -3,7 +3,7 @@ from sqlalchemy.orm import Session
 from datetime import datetime, timedelta
 
 from .billing import add_months, price_for, today_local
-from .models import Member, Payment, Program
+from .models import InventoryItem, Member, Payment, Program
 
 
 SEED_MEMBERS = [
@@ -40,6 +40,22 @@ SEED_PROGRAMS = [
 ]
 
 
+# (nombre, categoría, cantidad, mínimo, estado, nota)
+SEED_INVENTORY = [
+    ("Caminadora", "maquina", 6, 0, "ok", None),
+    ("Bicicleta de spinning", "maquina", 15, 0, "ok", None),
+    ("Elíptica", "maquina", 4, 0, "mantenimiento", "Revisión de la banda, vuelve el jueves"),
+    ("Prensa de piernas", "maquina", 2, 0, "danado", "Cable de tensión roto, esperando repuesto"),
+    ("Rack de sentadillas", "maquina", 3, 0, "ok", None),
+    ("Mancuernas (par)", "accesorio", 24, 10, "ok", None),
+    ("Colchonetas de yoga", "accesorio", 18, 20, "ok", "Faltan para la clase de 15 personas"),
+    ("Bandas elásticas", "accesorio", 30, 10, "ok", None),
+    ("Proteína en polvo (bolsa)", "suplemento", 5, 6, "ok", "Pedir al proveedor"),
+    ("Creatina (frasco)", "suplemento", 12, 4, "ok", None),
+    ("Agua (botella)", "suplemento", 80, 40, "ok", None),
+    ("Toallas", "accesorio", 40, 25, "ok", None),
+]
+
 # Días que le quedan de membresía a cada miembro de ejemplo (negativo = vencida).
 SEED_DAYS_LEFT = [20, 4, -12, 18, -35, 9, 2, 26, 15, 22, -3, 11, 6, 28, 13, -8, 17, 24, 1, 30]
 
@@ -58,4 +74,6 @@ def seed_if_empty(db: Session) -> None:
                            covers_until=m.paid_until, paid_on=datetime.utcnow() - timedelta(days=max(0, 30 - left))))
     if db.query(Program).count() == 0:
         db.add_all([Program(**p) for p in SEED_PROGRAMS])
+    if db.query(InventoryItem).count() == 0:
+        db.add_all([InventoryItem(name=n, category=c, qty=q, min_qty=m, status=st, notes=nt) for n, c, q, m, st, nt in SEED_INVENTORY])
     db.commit()

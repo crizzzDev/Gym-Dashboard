@@ -31,6 +31,19 @@ async function _request(path, opts = {}) {
   return res.json();
 }
 
+// Descarga un archivo de texto (CSV) con la sesión actual. Devuelve { filename, text }.
+async function _download(path) {
+  const res = await fetch(`${API_BASE}${path}`, { credentials: "same-origin" });
+  if (!res.ok) {
+    let detail = `HTTP ${res.status}`;
+    try { const b = await res.json(); if (b && typeof b.detail === "string") detail = b.detail; } catch (_) { /* ignore */ }
+    if (res.status === 401) window.dispatchEvent(new Event("gympro:unauthorized"));
+    throw new Error(detail);
+  }
+  const m = /filename="([^"]+)"/.exec(res.headers.get("Content-Disposition") || "");
+  return { filename: m ? m[1] : "reporte.csv", text: await res.text() };
+}
+
 const _json = (method, body) => ({ method, body: JSON.stringify(body) });
 
 window.api = {
@@ -49,6 +62,20 @@ window.api = {
   attendance: {
     checkin: (code) => _request(`/attendance/checkin`, _json("POST", { code })),
     today:   ()     => _request(`/attendance/today`),
+  },
+  inventory: {
+    list:   ()         => _request(`/inventory`),
+    create: (data)     => _request(`/inventory`, _json("POST", data)),
+    update: (id, data) => _request(`/inventory/${id}`, _json("PATCH", data)),
+    remove: (id)       => _request(`/inventory/${id}`, { method: "DELETE" }),
+  },
+  alerts: {
+    get: (days = 14) => _request(`/alerts?days=${days}`),
+  },
+  reports: {
+    summary:   (month = "") => _request(`/reports/summary?month=${encodeURIComponent(month)}`),
+    exportCsv: (kind, month = "") => _download(`/reports/export/${kind}?month=${encodeURIComponent(month)}`),
+    audit:     ()           => _request(`/reports/audit`),
   },
   shifts: {
     swaps:       ()         => _request(`/shifts/swaps`),

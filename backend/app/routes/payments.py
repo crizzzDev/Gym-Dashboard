@@ -6,6 +6,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
+from .. import audit
 from ..billing import (
     DUE_SOON_DAYS, add_months, member_code, membership_state, price_for, to_local, today_local,
 )
@@ -55,6 +56,7 @@ def register_payment(payload: PaymentIn, db: Session = Depends(get_db), user: Us
                   covers_until=covers, by_user_id=user.id)
     member.paid_until = covers
     db.add(pay)
+    audit.record(db, user, "pago.registrar", f"{member.name}: {amount} COP, {payload.months} mes(es), {payload.method}")
     db.commit()
     db.refresh(pay)
     return {"payment": _payment_out(pay, member), "paid_until": covers}

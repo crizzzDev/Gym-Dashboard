@@ -78,7 +78,30 @@
   }
   if (!db.attendance) db.attendance = [];
   if (!db.reservations) db.reservations = [];
+  if (!db.attSeeded) {  // historial de visitas de ejemplo: hace cuántos días vino cada uno por última vez (null = nunca)
+    db.attSeeded = true;
+    const LAST_AGO = [0, 1, 1, 2, 3, 4, 16, 2, 5, 20, 1, 3, 40, 6, 2, null, 9, 3, 22, 1];
+    db.members.forEach((m, i) => {
+      const ago = LAST_AGO[i % LAST_AGO.length];
+      if (ago === null) return;
+      for (let k = 0, d = ago; k < 8 && d < 28; k++, d += 2 + ((i + k) % 3)) {
+        db.attendance.push({ id: db.attendance.length + 1, member_id: m.id, at: new Date(Date.now() - d * 864e5 - (i % 5) * 36e5).toISOString() });
+      }
+    });
+  }
   if (!db.notes) db.notes = [];
+  if (!db.audit) db.audit = [];
+  if (!db.inventory) {
+    db.inventory = [
+      ['Caminadora', 'maquina', 6, 0, 'ok', null], ['Bicicleta de spinning', 'maquina', 15, 0, 'ok', null],
+      ['Elíptica', 'maquina', 4, 0, 'mantenimiento', 'Revisión de la banda, vuelve el jueves'],
+      ['Prensa de piernas', 'maquina', 2, 0, 'danado', 'Cable de tensión roto, esperando repuesto'],
+      ['Rack de sentadillas', 'maquina', 3, 0, 'ok', null], ['Mancuernas (par)', 'accesorio', 24, 10, 'ok', null],
+      ['Colchonetas de yoga', 'accesorio', 18, 20, 'ok', 'Faltan para la clase de 15 personas'],
+      ['Bandas elásticas', 'accesorio', 30, 10, 'ok', null], ['Proteína en polvo (bolsa)', 'suplemento', 5, 6, 'ok', 'Pedir al proveedor'],
+      ['Creatina (frasco)', 'suplemento', 12, 4, 'ok', null], ['Agua (botella)', 'suplemento', 80, 40, 'ok', null], ['Toallas', 'accesorio', 40, 25, 'ok', null],
+    ].map(([name, category, qty, min_qty, status, notes], i) => ({ id: i + 1, name, category, qty, min_qty, status, notes }));
+  }
   if (!db.payments) {
     db.payments = [];
     db.members.forEach((m, i) => {
@@ -117,6 +140,7 @@
   }
   const BLOCK_END = { am: 12, pm: 18 };
   const todayLabel = () => { const d = new Date(); return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()}`; };
+  const invOut = (i) => ({ ...i, low: i.qty <= i.min_qty && i.category !== 'maquina' });
   const memberOut = (m) => ({ ...m, code: codeOf(m.id), paid_until: m.paid_until || null });
   const brief = (m) => { const [st, days] = membershipState(m.paid_until); return { id: m.id, name: m.name, initials: m.initials, color: m.color, code: codeOf(m.id), plan: m.plan, paid_until: m.paid_until || null, membership: st, days_left: days }; };
   const today = () => { const d = new Date(); return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${pad(d.getFullYear() % 100)}`; };
@@ -426,6 +450,103 @@
         return reply({ count: items.length, items, by_hour });
       },
     },
+    inventory: {
+      list: () => reply([...db.inventory].sort((a, b) => a.category.localeCompare(b.category) || a.name.localeCompare(b.name)).map(invOut)),
+      create: (data) => {
+        if (!['maquina', 'suplemento', 'accesorio'].includes(data.category) || !['ok', 'mantenimiento', 'danado'].includes(data.status || 'ok')) return fail('Categoría o estado no válido');
+        const name = String(data.name || '').trim(); if (!name) return fail('Escribe el nombre');
+        const qty = Math.max(0, Math.min(9999, Math.round(Number(data.qty ?? 1)) || 0)); const min_qty = Math.max(0, Math.min(9999, Math.round(Number(data.min_qty ?? 0)) || 0));
+        const it = { id: nextId(db.inventory), name: name.slice(0, 80), category: data.category, qty, min_qty, status: data.status || 'ok', notes: String(data.notes || '').trim().slice(0, 200) || null };
+        db.inventory.push(it); save();
+        return reply(invOut(it));
+      },
+      update: (id, data) => {
+        const it = db.inventory.find((x) => x.id === id); if (!it) return fail('Artículo no encontrado');
+        if (data.status !== undefined && !['ok', 'mantenimiento', 'danado'].includes(data.status)) return fail('Estado no válido');
+        if (data.name !== undefined && String(data.name).trim()) it.name = String(data.name).trim().slice(0, 80);
+        if (data.qty !== undefined) it.qty = Math.max(0, Math.min(9999, Math.round(Number(data.qty)) || 0));
+        if (data.min_qty !== undefined) it.min_qty = Math.max(0, Math.min(9999, Math.round(Number(data.min_qty)) || 0));
+        if (data.status !== undefined) it.status = data.status;
+        if (data.notes !== undefined) it.notes = String(data.notes).trim().slice(0, 200) || null;
+        save();
+        return reply(invOut(it));
+      },
+      remove: (id) => {
+        if (currentAcct().role !== 'owner') return forbidden();
+        const i = db.inventory.findIndex((x) => x.id === id); if (i < 0) return fail('Artículo no encontrado');
+        db.inventory.splice(i, 1); save();
+        return reply(undefined);
+      },
+    },
+    alerts: {
+      get: (days = 14) => {
+        const todayD = new Date(); todayD.setHours(12, 0, 0, 0);
+        const inactive = [];
+        db.members.filter((m) => m.active).forEach((m) => {
+          const [st] = membershipState(m.paid_until);
+          if (st !== 'vigente' && st !== 'por_vencer') return;
+          const parts = String(m.date).split('/').map(Number);
+          if (parts.length === 3) { const enr = new Date(2000 + parts[2], parts[1] - 1, parts[0], 12); if ((todayD - enr) / 864e5 < days) return; }
+          const last = db.attendance.filter((a) => a.member_id === m.id).map((a) => a.at).sort().pop();
+          const away = last ? Math.floor((todayD - new Date(last)) / 864e5) : null;
+          if (!last || away >= days) inactive.push({ id: m.id, name: m.name, initials: m.initials, color: m.color, code: codeOf(m.id), plan: m.plan, email: m.email, last_visit: last ? isoDate(new Date(last)) : null, days_away: away });
+        });
+        inactive.sort((a, b) => ((a.days_away === null) - (b.days_away === null)) || ((b.days_away || 0) - (a.days_away || 0)) || a.id - b.id);
+        const gaps = []; const nowH = new Date().getHours();
+        for (let i = 0; i < 7; i++) {
+          const d = addDays(i); if (d.getDay() === 0) continue;
+          ['am', 'pm'].forEach((block) => {
+            if (i === 0 && nowH >= (block === 'am' ? 12 : 18)) return;
+            const posts = new Set(effSlots(d, d).filter((x) => x.block === block).map((x) => x.post));
+            const missing = ['pesas', 'crossfit'].filter((p) => !posts.has(p));
+            if (![...posts].some((p) => p !== 'pesas' && p !== 'crossfit')) missing.push('clase');
+            if (missing.length) gaps.push({ date: isoDate(d), block, missing });
+          });
+        }
+        const equipment = db.inventory.filter((x) => x.status !== 'ok' || (x.category !== 'maquina' && x.qty <= x.min_qty)).sort((a, b) => a.name.localeCompare(b.name))
+          .map((x) => ({ id: x.id, name: x.name, category: x.category, qty: x.qty, min_qty: x.min_qty, status: x.status, reason: x.status === 'danado' ? 'danado' : x.status === 'mantenimiento' ? 'mantenimiento' : 'stock' }));
+        return reply({ inactive_days: days, inactive: inactive.slice(0, 50), gaps, equipment });
+      },
+    },
+    reports: {
+      summary: (month = '') => {
+        const ym = month || isoDate(new Date()).slice(0, 7);
+        const pays = db.payments.filter((p) => isoDate(new Date(p.paid_on)).slice(0, 7) === ym);
+        const atts = db.attendance.filter((a) => isoDate(new Date(a.at)).slice(0, 7) === ym);
+        const act = db.members.filter((m) => m.active);
+        const newM = db.members.filter((m) => { const q = String(m.date).split('/').map(Number); return q.length === 3 && `${2000 + q[2]}-${pad(q[1])}` === ym; }).length;
+        const overdue = act.filter((m) => ['vencida', 'sin_pago'].includes(membershipState(m.paid_until)[0])).length;
+        return reply({ month: ym, income: pays.reduce((s, p) => s + p.amount, 0), payments: pays.length, visits: atts.length, visitors: new Set(atts.map((a) => a.member_id)).size,
+          members_total: db.members.length, members_active: act.length, members_inactive: db.members.length - act.length, new_members: newM, overdue });
+      },
+      exportCsv: (kind, month = '') => {
+        const ym = month || isoDate(new Date()).slice(0, 7);
+        if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(ym)) return fail('Mes no válido (usa AAAA-MM)');
+        const safe = (v) => { const t = v === null || v === undefined ? '' : String(v); return /^[=+\-@\t\r]/.test(t) ? "'" + t : t; };
+        const cell = (v) => { const t = safe(v); return /[",\n]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t; };
+        const line = (arr) => arr.map(cell).join(',');
+        const rows = [];
+        const byId = (id) => db.members.find((m) => m.id === id);
+        if (kind === 'miembros') {
+          rows.push(line(['Código', 'Nombre', 'Correo', 'Plan', 'Disciplina', 'Estado', 'Inscrito', 'Membresía hasta', 'Membresía']));
+          const L = { vigente: 'Al día', por_vencer: 'Por vencer', vencida: 'Vencida', sin_pago: 'Sin pago' };
+          db.members.forEach((m) => rows.push(line([codeOf(m.id), m.name, m.email, m.plan[0], m.plan[1], m.active ? 'Activo' : 'Inactivo', m.date, m.paid_until || '', L[membershipState(m.paid_until)[0]]])));
+        } else if (kind === 'pagos') {
+          rows.push(line(['Fecha', 'Miembro', 'Código', 'Meses', 'Método', 'Monto (COP)', 'Cubre hasta']));
+          db.payments.filter((p) => isoDate(new Date(p.paid_on)).slice(0, 7) === ym).sort((a, b) => a.paid_on.localeCompare(b.paid_on)).forEach((p) => { const d = new Date(p.paid_on); const m = byId(p.member_id); rows.push(line([`${isoDate(d)} ${pad(d.getHours())}:${pad(d.getMinutes())}`, m ? m.name : '(eliminado)', codeOf(p.member_id), p.months, p.method, p.amount, p.covers_until])); });
+        } else if (kind === 'asistencias') {
+          rows.push(line(['Fecha', 'Hora', 'Miembro', 'Código']));
+          db.attendance.filter((a) => isoDate(new Date(a.at)).slice(0, 7) === ym).sort((a, b) => a.at.localeCompare(b.at)).forEach((a) => { const d = new Date(a.at); const m = byId(a.member_id); rows.push(line([isoDate(d), `${pad(d.getHours())}:${pad(d.getMinutes())}`, m ? m.name : '(eliminado)', codeOf(a.member_id)])); });
+        } else if (kind === 'horas') {
+          rows.push(line(['Entrenador', 'Turnos del mes', 'Horas del mes']));
+          const [y, mo] = ym.split('-').map(Number); const first = new Date(y, mo - 1, 1, 12); const last = new Date(y, mo, 0, 12); const upto = last < new Date() ? last : new Date();
+          const slots = upto >= first ? effSlots(first, upto) : [];
+          acct.users.filter((u) => u.role === 'trainer').sort((a, b) => a.name.localeCompare(b.name)).forEach((u) => { const n = slots.filter((x) => x.uid === u.id).length; if (n || u.active) rows.push(line([u.name, n, n * 6])); });
+        } else return fail('Reporte no encontrado');
+        return reply({ filename: `gympro-${kind}-${ym}.csv`, text: rows.join('\r\n') + '\r\n' });
+      },
+      audit: () => reply([...db.audit].sort((a, b) => b.id - a.id).slice(0, 100)),
+    },
     shifts: {
       swaps: () => {
         const me = currentAcct();
@@ -659,4 +780,29 @@
   Object.keys(window.api.trainers).forEach((k) => { window.api.trainers[k] = guard(OWNER, window.api.trainers[k]); });
   window.api.trainers.list = guard(STAFF, () => trainersList().then((r) => (currentAcct().role === 'owner' ? r : { ...r, invitations: [] })));
   window.api.trainers.schedule = guard(STAFF, () => reply({ shifts: acct.shifts }));
+  Object.keys(window.api.inventory).forEach((k) => { window.api.inventory[k] = guard(STAFF, window.api.inventory[k]); });
+  window.api.alerts.get = guard(STAFF, window.api.alerts.get);
+  Object.keys(window.api.reports).forEach((k) => { window.api.reports[k] = guard(OWNER, window.api.reports[k]); });
+  // Registro de cambios: se anota solo cuando la operación salió bien (igual que el servidor).
+  const logAudit = (action, detail) => {
+    const me = currentAcct(); const d = new Date();
+    db.audit.push({ id: nextId(db.audit), user: me ? me.name : '?', action, detail: String(detail || '').slice(0, 300), at: `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}` });
+    save();
+  };
+  const audited = (obj, key, action, detail) => {
+    const orig = obj[key];
+    obj[key] = (...args) => orig(...args).then((res) => { try { logAudit(action, detail(args, res)); } catch (_) { /* ignorar */ } return res; });
+  };
+  const memName = (id) => (db.members.find((m) => m.id === id) || {}).name || `#${id}`;
+  audited(window.api.members, 'create', 'miembro.crear', (a, r) => `${r.name} (${r.plan[0]})`);
+  audited(window.api.members, 'update', 'miembro.editar', (a, r) => `${r.name} (${r.plan[0]}, ${r.active ? 'activo' : 'inactivo'})`);
+  const membersRemove = window.api.members.remove;
+  window.api.members.remove = (id) => { const n = memName(id); return membersRemove(id).then((r) => { logAudit('miembro.borrar', n); return r; }); };
+  audited(window.api.payments, 'register', 'pago.registrar', (a, r) => `${r.payment.member}: ${r.payment.amount} COP, ${r.payment.months} mes(es), ${r.payment.method}`);
+  audited(window.api.shifts, 'decide', 'turno.' + 'decisión', (a, r) => `${r.requester} · ${r.date} ${r.block} ${r.post} → ${r.status}`);
+  audited(window.api.inventory, 'create', 'inventario.crear', (a, r) => `${r.name} (${r.category}, ${r.qty})`);
+  audited(window.api.inventory, 'update', 'inventario.editar', (a, r) => `${r.name}: cantidad ${r.qty}, estado ${r.status}`);
+  audited(window.api.trainers, 'saveSchedule', 'horario.guardar', (a) => `${(a[0] || []).length} turnos`);
+  audited(window.api.trainers, 'invite', 'entrenador.invitar', (a, r) => `${r.email} → ${r.username}`);
+  audited(window.api.trainers, 'setActive', 'entrenador.cambiar-estado', (a) => `entrenador #${a[0]} → ${a[1] ? 'activo' : 'inactivo'}`);
 })();

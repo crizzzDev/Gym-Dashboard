@@ -635,6 +635,28 @@ body.theme-dark .note-item{border-color:rgba(255,255,255,.08);}
 .note-meta{font-size:11px;color:var(--gray-400);margin-left:auto;}
 .note-text{font-size:13px;margin-top:6px;white-space:pre-wrap;word-break:break-word;}
 textarea.form-input{resize:vertical;min-height:70px;font-family:inherit;}
+.tbl-actions a[data-swap-act="approve"]{color:var(--green-600);}
+body.theme-dark .tbl-actions a[data-swap-act="approve"]{color:#4ade80;}
+
+/* ── Alertas, inventario y reportes ── */
+.alert-days{width:auto;min-width:110px;padding:6px 10px;font-size:13px;}
+.month-input{width:auto;padding:6px 10px;font-size:13px;}
+.qty-step{display:inline-flex;align-items:center;gap:10px;}
+.qty-step button{width:26px;height:26px;border-radius:7px;border:1px solid var(--gray-200);background:transparent;color:inherit;font-size:16px;line-height:1;cursor:pointer;}
+.qty-step button:hover{border-color:var(--blue-500);color:var(--blue-500);}
+body.theme-dark .qty-step button{border-color:rgba(255,255,255,.16);}
+.inv-status{min-width:150px;}
+.rep-summary{grid-template-columns:repeat(4,1fr);margin:0;padding:18px 20px;}
+.export-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px;padding:18px 20px;}
+.export-btn{display:flex;flex-direction:column;gap:4px;text-align:left;padding:14px 16px;border-radius:12px;border:1px solid var(--gray-200);background:transparent;color:inherit;cursor:pointer;font-family:inherit;transition:border-color .15s,transform .15s;}
+.export-btn span{font-size:12px;color:var(--gray-500);}
+.export-btn:hover{border-color:var(--blue-500);transform:translateY(-1px);}
+.export-btn:disabled{opacity:.6;cursor:wait;}
+body.theme-dark .export-btn{border-color:rgba(255,255,255,.14);}
+#inventoryFeedback:empty,#reportsFeedback:empty{display:none;}
+@media (max-width:900px){.rep-summary{grid-template-columns:repeat(2,1fr);}}
+@media (max-width:560px){.rep-summary{grid-template-columns:1fr;}}
+.tables-page > .form-feedback{margin:0 0 12px;}
 
 /* ── Solo vista previa ── */
 :root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);}
@@ -689,6 +711,14 @@ html{scroll-padding-top:env(safe-area-inset-top,0px);}
     <button class="nav-item" data-roles="owner" onclick="navigate('payments',this)" hidden>
       <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"/></svg>
       Pagos
+    </button>
+    <button class="nav-item" data-roles="owner,trainer" onclick="navigate('inventory',this)" hidden>
+      <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/></svg>
+      Inventario
+    </button>
+    <button class="nav-item" data-roles="owner" onclick="navigate('reports',this)" hidden>
+      <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 17v-6m4 6V7m4 10v-3M5 21h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v14a2 2 0 002 2z"/></svg>
+      Reportes
     </button>
     <button class="nav-item" data-roles="owner,trainer" onclick="navigate('trainers',this)" hidden>
       <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a4 4 0 00-3-3.87M9 20H4v-2a4 4 0 013-3.87m6-2.13a4 4 0 100-8 4 4 0 000 8zm6 0a3 3 0 100-6M3 8a3 3 0 106 0"/></svg>
@@ -973,16 +1003,29 @@ html{scroll-padding-top:env(safe-area-inset-top,0px);}
   </div>
 
   <!-- ══ NOTIFICATIONS ══ -->
-  <div class="content page" id="page-notifications">
-    <div class="notif-page">
-      <div class="card" style="margin-bottom:20px;">
-        <div class="card-header"><div style="font-size:15px;font-weight:700;">Alertas del Sistema</div></div>
-        <div class="card-body" id="alerts-container"></div>
-      </div>
-      <div class="card">
-        <div class="card-header"><div style="font-size:15px;font-weight:700;">Alertas con Ícono</div></div>
-        <div class="card-body" id="alerts-icon-container"></div>
-      </div>
+  <div class="content page tables-page" id="page-notifications">
+    <div class="card">
+      <div class="card-header-gradient"><h3>Equipos y stock</h3></div>
+      <div style="overflow-x:auto;"><table class="data-table">
+        <thead><tr><th>Artículo</th><th>Motivo</th><th>Cantidad</th></tr></thead>
+        <tbody id="alert-equipment-body"></tbody>
+      </table></div>
+    </div>
+    <div class="card">
+      <div class="card-header-gradient card-header-actions"><h3>Turnos sin cubrir · próximos 7 días</h3></div>
+      <div style="overflow-x:auto;"><table class="data-table">
+        <thead><tr><th>Día</th><th>Turno</th><th>Falta</th></tr></thead>
+        <tbody id="alert-gaps-body"></tbody>
+      </table></div>
+    </div>
+    <div class="card">
+      <div class="card-header-gradient card-header-actions"><h3>Miembros que dejaron de venir</h3>
+        <select class="form-input alert-days" id="alertDays" aria-label="Días sin venir"><option value="7">7+ días</option><option value="14" selected>14+ días</option><option value="30">30+ días</option></select></div>
+      <p class="modal-hint swap-hint">Solo miembros con la membresía al día. Escríbeles antes de que cancelen.</p>
+      <div style="overflow-x:auto;"><table class="data-table">
+        <thead><tr><th>Miembro</th><th>Plan</th><th>Última visita</th><th></th></tr></thead>
+        <tbody id="alert-inactive-body"></tbody>
+      </table></div>
     </div>
   </div>
 
@@ -1006,6 +1049,44 @@ html{scroll-padding-top:env(safe-area-inset-top,0px);}
           <tbody id="access-table-body"></tbody>
         </table>
       </div>
+    </div>
+  </div>
+
+  <!-- ══ INVENTARIO ══ -->
+  <div class="content page tables-page" id="page-inventory">
+    <div class="form-feedback" id="inventoryFeedback" role="alert"></div>
+    <div class="card">
+      <div class="card-header-gradient card-header-actions"><h3>Inventario</h3><button type="button" class="btn-header" id="newItemBtn">+ Agregar artículo</button></div>
+      <div class="classes-top"><div class="day-filter" id="invFilter" role="tablist" aria-label="Categoría"></div></div>
+      <div style="overflow-x:auto;"><table class="data-table">
+        <thead><tr><th>Artículo</th><th>Categoría</th><th>Cantidad</th><th>Estado</th><th></th></tr></thead>
+        <tbody id="inventory-table-body"></tbody>
+      </table></div>
+    </div>
+  </div>
+
+  <!-- ══ REPORTES (solo administrador) ══ -->
+  <div class="content page tables-page" id="page-reports">
+    <div class="form-feedback" id="reportsFeedback" role="alert"></div>
+    <div class="card">
+      <div class="card-header-gradient card-header-actions"><h3>Resumen del mes</h3><input class="form-input month-input" type="month" id="reportMonth" aria-label="Mes"/></div>
+      <div class="pay-summary rep-summary" id="repSummary"></div>
+    </div>
+    <div class="card">
+      <div class="card-header-gradient"><h3>Exportar a Excel (CSV)</h3></div>
+      <div class="export-grid" id="exportGrid">
+        <button type="button" class="export-btn" data-export="miembros"><strong>Miembros</strong><span>Todos, con su membresía</span></button>
+        <button type="button" class="export-btn" data-export="pagos"><strong>Pagos</strong><span>Los del mes elegido</span></button>
+        <button type="button" class="export-btn" data-export="asistencias"><strong>Asistencias</strong><span>Entradas del mes elegido</span></button>
+        <button type="button" class="export-btn" data-export="horas"><strong>Horas del equipo</strong><span>Turnos y horas del mes</span></button>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-header-gradient"><h3>Registro de cambios</h3></div>
+      <div style="overflow-x:auto;"><table class="data-table">
+        <thead><tr><th>Fecha</th><th>Usuario</th><th>Acción</th><th>Detalle</th></tr></thead>
+        <tbody id="audit-table-body"></tbody>
+      </table></div>
     </div>
   </div>
 
@@ -1280,6 +1361,27 @@ html{scroll-padding-top:env(safe-area-inset-top,0px);}
 </div>
 
 <!-- Modal: invitar entrenador -->
+<div class="modal-backdrop" id="itemModal" role="dialog" aria-modal="true" aria-labelledby="itemModalTitle">
+  <div class="modal-box">
+    <h3 id="itemModalTitle">Agregar artículo</h3>
+    <form id="itemForm" novalidate>
+      <div class="form-group"><label class="form-label" for="itemName">Nombre</label><input class="form-input" type="text" id="itemName" maxlength="80"/></div>
+      <div class="form-group" style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;">
+        <div><label class="form-label" for="itemCategory">Categoría</label><select class="form-input" id="itemCategory"><option value="maquina">Máquina</option><option value="accesorio">Accesorio</option><option value="suplemento">Suplemento</option></select></div>
+        <div><label class="form-label" for="itemQty">Cantidad</label><input class="form-input" type="number" id="itemQty" min="0" max="9999" value="1"/></div>
+        <div><label class="form-label" for="itemMin">Avisar si hay</label><input class="form-input" type="number" id="itemMin" min="0" max="9999" value="0"/></div>
+      </div>
+      <div class="form-group"><label class="form-label" for="itemNotes">Nota (opcional)</label><input class="form-input" type="text" id="itemNotes" maxlength="200"/></div>
+      <div class="form-feedback" id="itemFeedback"></div>
+      <div class="modal-actions">
+        <span style="flex:1"></span>
+        <button type="button" class="btn-border" id="itemCancel">Cancelar</button>
+        <button type="submit" class="btn-dark" id="itemSubmit">Agregar</button>
+      </div>
+    </form>
+  </div>
+</div>
+
 <div class="modal-backdrop" id="swapModal" role="dialog" aria-modal="true" aria-labelledby="swapModalTitle">
   <div class="modal-box">
     <h3 id="swapModalTitle">Pedir cambio de turno</h3>
@@ -1482,7 +1584,30 @@ html{scroll-padding-top:env(safe-area-inset-top,0px);}
   }
   if (!db.attendance) db.attendance = [];
   if (!db.reservations) db.reservations = [];
+  if (!db.attSeeded) {  // historial de visitas de ejemplo: hace cuántos días vino cada uno por última vez (null = nunca)
+    db.attSeeded = true;
+    const LAST_AGO = [0, 1, 1, 2, 3, 4, 16, 2, 5, 20, 1, 3, 40, 6, 2, null, 9, 3, 22, 1];
+    db.members.forEach((m, i) => {
+      const ago = LAST_AGO[i % LAST_AGO.length];
+      if (ago === null) return;
+      for (let k = 0, d = ago; k < 8 && d < 28; k++, d += 2 + ((i + k) % 3)) {
+        db.attendance.push({ id: db.attendance.length + 1, member_id: m.id, at: new Date(Date.now() - d * 864e5 - (i % 5) * 36e5).toISOString() });
+      }
+    });
+  }
   if (!db.notes) db.notes = [];
+  if (!db.audit) db.audit = [];
+  if (!db.inventory) {
+    db.inventory = [
+      ['Caminadora', 'maquina', 6, 0, 'ok', null], ['Bicicleta de spinning', 'maquina', 15, 0, 'ok', null],
+      ['Elíptica', 'maquina', 4, 0, 'mantenimiento', 'Revisión de la banda, vuelve el jueves'],
+      ['Prensa de piernas', 'maquina', 2, 0, 'danado', 'Cable de tensión roto, esperando repuesto'],
+      ['Rack de sentadillas', 'maquina', 3, 0, 'ok', null], ['Mancuernas (par)', 'accesorio', 24, 10, 'ok', null],
+      ['Colchonetas de yoga', 'accesorio', 18, 20, 'ok', 'Faltan para la clase de 15 personas'],
+      ['Bandas elásticas', 'accesorio', 30, 10, 'ok', null], ['Proteína en polvo (bolsa)', 'suplemento', 5, 6, 'ok', 'Pedir al proveedor'],
+      ['Creatina (frasco)', 'suplemento', 12, 4, 'ok', null], ['Agua (botella)', 'suplemento', 80, 40, 'ok', null], ['Toallas', 'accesorio', 40, 25, 'ok', null],
+    ].map(([name, category, qty, min_qty, status, notes], i) => ({ id: i + 1, name, category, qty, min_qty, status, notes }));
+  }
   if (!db.payments) {
     db.payments = [];
     db.members.forEach((m, i) => {
@@ -1521,6 +1646,7 @@ html{scroll-padding-top:env(safe-area-inset-top,0px);}
   }
   const BLOCK_END = { am: 12, pm: 18 };
   const todayLabel = () => { const d = new Date(); return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()}`; };
+  const invOut = (i) => ({ ...i, low: i.qty <= i.min_qty && i.category !== 'maquina' });
   const memberOut = (m) => ({ ...m, code: codeOf(m.id), paid_until: m.paid_until || null });
   const brief = (m) => { const [st, days] = membershipState(m.paid_until); return { id: m.id, name: m.name, initials: m.initials, color: m.color, code: codeOf(m.id), plan: m.plan, paid_until: m.paid_until || null, membership: st, days_left: days }; };
   const today = () => { const d = new Date(); return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${pad(d.getFullYear() % 100)}`; };
@@ -1830,6 +1956,103 @@ html{scroll-padding-top:env(safe-area-inset-top,0px);}
         return reply({ count: items.length, items, by_hour });
       },
     },
+    inventory: {
+      list: () => reply([...db.inventory].sort((a, b) => a.category.localeCompare(b.category) || a.name.localeCompare(b.name)).map(invOut)),
+      create: (data) => {
+        if (!['maquina', 'suplemento', 'accesorio'].includes(data.category) || !['ok', 'mantenimiento', 'danado'].includes(data.status || 'ok')) return fail('Categoría o estado no válido');
+        const name = String(data.name || '').trim(); if (!name) return fail('Escribe el nombre');
+        const qty = Math.max(0, Math.min(9999, Math.round(Number(data.qty ?? 1)) || 0)); const min_qty = Math.max(0, Math.min(9999, Math.round(Number(data.min_qty ?? 0)) || 0));
+        const it = { id: nextId(db.inventory), name: name.slice(0, 80), category: data.category, qty, min_qty, status: data.status || 'ok', notes: String(data.notes || '').trim().slice(0, 200) || null };
+        db.inventory.push(it); save();
+        return reply(invOut(it));
+      },
+      update: (id, data) => {
+        const it = db.inventory.find((x) => x.id === id); if (!it) return fail('Artículo no encontrado');
+        if (data.status !== undefined && !['ok', 'mantenimiento', 'danado'].includes(data.status)) return fail('Estado no válido');
+        if (data.name !== undefined && String(data.name).trim()) it.name = String(data.name).trim().slice(0, 80);
+        if (data.qty !== undefined) it.qty = Math.max(0, Math.min(9999, Math.round(Number(data.qty)) || 0));
+        if (data.min_qty !== undefined) it.min_qty = Math.max(0, Math.min(9999, Math.round(Number(data.min_qty)) || 0));
+        if (data.status !== undefined) it.status = data.status;
+        if (data.notes !== undefined) it.notes = String(data.notes).trim().slice(0, 200) || null;
+        save();
+        return reply(invOut(it));
+      },
+      remove: (id) => {
+        if (currentAcct().role !== 'owner') return forbidden();
+        const i = db.inventory.findIndex((x) => x.id === id); if (i < 0) return fail('Artículo no encontrado');
+        db.inventory.splice(i, 1); save();
+        return reply(undefined);
+      },
+    },
+    alerts: {
+      get: (days = 14) => {
+        const todayD = new Date(); todayD.setHours(12, 0, 0, 0);
+        const inactive = [];
+        db.members.filter((m) => m.active).forEach((m) => {
+          const [st] = membershipState(m.paid_until);
+          if (st !== 'vigente' && st !== 'por_vencer') return;
+          const parts = String(m.date).split('/').map(Number);
+          if (parts.length === 3) { const enr = new Date(2000 + parts[2], parts[1] - 1, parts[0], 12); if ((todayD - enr) / 864e5 < days) return; }
+          const last = db.attendance.filter((a) => a.member_id === m.id).map((a) => a.at).sort().pop();
+          const away = last ? Math.floor((todayD - new Date(last)) / 864e5) : null;
+          if (!last || away >= days) inactive.push({ id: m.id, name: m.name, initials: m.initials, color: m.color, code: codeOf(m.id), plan: m.plan, email: m.email, last_visit: last ? isoDate(new Date(last)) : null, days_away: away });
+        });
+        inactive.sort((a, b) => ((a.days_away === null) - (b.days_away === null)) || ((b.days_away || 0) - (a.days_away || 0)) || a.id - b.id);
+        const gaps = []; const nowH = new Date().getHours();
+        for (let i = 0; i < 7; i++) {
+          const d = addDays(i); if (d.getDay() === 0) continue;
+          ['am', 'pm'].forEach((block) => {
+            if (i === 0 && nowH >= (block === 'am' ? 12 : 18)) return;
+            const posts = new Set(effSlots(d, d).filter((x) => x.block === block).map((x) => x.post));
+            const missing = ['pesas', 'crossfit'].filter((p) => !posts.has(p));
+            if (![...posts].some((p) => p !== 'pesas' && p !== 'crossfit')) missing.push('clase');
+            if (missing.length) gaps.push({ date: isoDate(d), block, missing });
+          });
+        }
+        const equipment = db.inventory.filter((x) => x.status !== 'ok' || (x.category !== 'maquina' && x.qty <= x.min_qty)).sort((a, b) => a.name.localeCompare(b.name))
+          .map((x) => ({ id: x.id, name: x.name, category: x.category, qty: x.qty, min_qty: x.min_qty, status: x.status, reason: x.status === 'danado' ? 'danado' : x.status === 'mantenimiento' ? 'mantenimiento' : 'stock' }));
+        return reply({ inactive_days: days, inactive: inactive.slice(0, 50), gaps, equipment });
+      },
+    },
+    reports: {
+      summary: (month = '') => {
+        const ym = month || isoDate(new Date()).slice(0, 7);
+        const pays = db.payments.filter((p) => isoDate(new Date(p.paid_on)).slice(0, 7) === ym);
+        const atts = db.attendance.filter((a) => isoDate(new Date(a.at)).slice(0, 7) === ym);
+        const act = db.members.filter((m) => m.active);
+        const newM = db.members.filter((m) => { const q = String(m.date).split('/').map(Number); return q.length === 3 && `${2000 + q[2]}-${pad(q[1])}` === ym; }).length;
+        const overdue = act.filter((m) => ['vencida', 'sin_pago'].includes(membershipState(m.paid_until)[0])).length;
+        return reply({ month: ym, income: pays.reduce((s, p) => s + p.amount, 0), payments: pays.length, visits: atts.length, visitors: new Set(atts.map((a) => a.member_id)).size,
+          members_total: db.members.length, members_active: act.length, members_inactive: db.members.length - act.length, new_members: newM, overdue });
+      },
+      exportCsv: (kind, month = '') => {
+        const ym = month || isoDate(new Date()).slice(0, 7);
+        if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(ym)) return fail('Mes no válido (usa AAAA-MM)');
+        const safe = (v) => { const t = v === null || v === undefined ? '' : String(v); return /^[=+\-@\t\r]/.test(t) ? "'" + t : t; };
+        const cell = (v) => { const t = safe(v); return /[",\n]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t; };
+        const line = (arr) => arr.map(cell).join(',');
+        const rows = [];
+        const byId = (id) => db.members.find((m) => m.id === id);
+        if (kind === 'miembros') {
+          rows.push(line(['Código', 'Nombre', 'Correo', 'Plan', 'Disciplina', 'Estado', 'Inscrito', 'Membresía hasta', 'Membresía']));
+          const L = { vigente: 'Al día', por_vencer: 'Por vencer', vencida: 'Vencida', sin_pago: 'Sin pago' };
+          db.members.forEach((m) => rows.push(line([codeOf(m.id), m.name, m.email, m.plan[0], m.plan[1], m.active ? 'Activo' : 'Inactivo', m.date, m.paid_until || '', L[membershipState(m.paid_until)[0]]])));
+        } else if (kind === 'pagos') {
+          rows.push(line(['Fecha', 'Miembro', 'Código', 'Meses', 'Método', 'Monto (COP)', 'Cubre hasta']));
+          db.payments.filter((p) => isoDate(new Date(p.paid_on)).slice(0, 7) === ym).sort((a, b) => a.paid_on.localeCompare(b.paid_on)).forEach((p) => { const d = new Date(p.paid_on); const m = byId(p.member_id); rows.push(line([`${isoDate(d)} ${pad(d.getHours())}:${pad(d.getMinutes())}`, m ? m.name : '(eliminado)', codeOf(p.member_id), p.months, p.method, p.amount, p.covers_until])); });
+        } else if (kind === 'asistencias') {
+          rows.push(line(['Fecha', 'Hora', 'Miembro', 'Código']));
+          db.attendance.filter((a) => isoDate(new Date(a.at)).slice(0, 7) === ym).sort((a, b) => a.at.localeCompare(b.at)).forEach((a) => { const d = new Date(a.at); const m = byId(a.member_id); rows.push(line([isoDate(d), `${pad(d.getHours())}:${pad(d.getMinutes())}`, m ? m.name : '(eliminado)', codeOf(a.member_id)])); });
+        } else if (kind === 'horas') {
+          rows.push(line(['Entrenador', 'Turnos del mes', 'Horas del mes']));
+          const [y, mo] = ym.split('-').map(Number); const first = new Date(y, mo - 1, 1, 12); const last = new Date(y, mo, 0, 12); const upto = last < new Date() ? last : new Date();
+          const slots = upto >= first ? effSlots(first, upto) : [];
+          acct.users.filter((u) => u.role === 'trainer').sort((a, b) => a.name.localeCompare(b.name)).forEach((u) => { const n = slots.filter((x) => x.uid === u.id).length; if (n || u.active) rows.push(line([u.name, n, n * 6])); });
+        } else return fail('Reporte no encontrado');
+        return reply({ filename: `gympro-${kind}-${ym}.csv`, text: rows.join('\r\n') + '\r\n' });
+      },
+      audit: () => reply([...db.audit].sort((a, b) => b.id - a.id).slice(0, 100)),
+    },
     shifts: {
       swaps: () => {
         const me = currentAcct();
@@ -2063,6 +2286,31 @@ html{scroll-padding-top:env(safe-area-inset-top,0px);}
   Object.keys(window.api.trainers).forEach((k) => { window.api.trainers[k] = guard(OWNER, window.api.trainers[k]); });
   window.api.trainers.list = guard(STAFF, () => trainersList().then((r) => (currentAcct().role === 'owner' ? r : { ...r, invitations: [] })));
   window.api.trainers.schedule = guard(STAFF, () => reply({ shifts: acct.shifts }));
+  Object.keys(window.api.inventory).forEach((k) => { window.api.inventory[k] = guard(STAFF, window.api.inventory[k]); });
+  window.api.alerts.get = guard(STAFF, window.api.alerts.get);
+  Object.keys(window.api.reports).forEach((k) => { window.api.reports[k] = guard(OWNER, window.api.reports[k]); });
+  // Registro de cambios: se anota solo cuando la operación salió bien (igual que el servidor).
+  const logAudit = (action, detail) => {
+    const me = currentAcct(); const d = new Date();
+    db.audit.push({ id: nextId(db.audit), user: me ? me.name : '?', action, detail: String(detail || '').slice(0, 300), at: `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}` });
+    save();
+  };
+  const audited = (obj, key, action, detail) => {
+    const orig = obj[key];
+    obj[key] = (...args) => orig(...args).then((res) => { try { logAudit(action, detail(args, res)); } catch (_) { /* ignorar */ } return res; });
+  };
+  const memName = (id) => (db.members.find((m) => m.id === id) || {}).name || `#${id}`;
+  audited(window.api.members, 'create', 'miembro.crear', (a, r) => `${r.name} (${r.plan[0]})`);
+  audited(window.api.members, 'update', 'miembro.editar', (a, r) => `${r.name} (${r.plan[0]}, ${r.active ? 'activo' : 'inactivo'})`);
+  const membersRemove = window.api.members.remove;
+  window.api.members.remove = (id) => { const n = memName(id); return membersRemove(id).then((r) => { logAudit('miembro.borrar', n); return r; }); };
+  audited(window.api.payments, 'register', 'pago.registrar', (a, r) => `${r.payment.member}: ${r.payment.amount} COP, ${r.payment.months} mes(es), ${r.payment.method}`);
+  audited(window.api.shifts, 'decide', 'turno.' + 'decisión', (a, r) => `${r.requester} · ${r.date} ${r.block} ${r.post} → ${r.status}`);
+  audited(window.api.inventory, 'create', 'inventario.crear', (a, r) => `${r.name} (${r.category}, ${r.qty})`);
+  audited(window.api.inventory, 'update', 'inventario.editar', (a, r) => `${r.name}: cantidad ${r.qty}, estado ${r.status}`);
+  audited(window.api.trainers, 'saveSchedule', 'horario.guardar', (a) => `${(a[0] || []).length} turnos`);
+  audited(window.api.trainers, 'invite', 'entrenador.invitar', (a, r) => `${r.email} → ${r.username}`);
+  audited(window.api.trainers, 'setActive', 'entrenador.cambiar-estado', (a) => `entrenador #${a[0]} → ${a[1] ? 'activo' : 'inactivo'}`);
 })();
 
 </script>
@@ -2171,7 +2419,7 @@ const chartData = {
 };
 
 // ── CHART INSTANCES ───────────────────────────────────────────
-const pages = {home:'Dashboard',profile:'Mi Perfil',tables:'Miembros',notifications:'Alertas',trainers:'Entrenadores',access:'Acceso',classes:'Clases',payments:'Pagos'};
+const pages = {home:'Dashboard',profile:'Mi Perfil',tables:'Miembros',notifications:'Alertas',trainers:'Entrenadores',access:'Acceso',classes:'Clases',payments:'Pagos',inventory:'Inventario',reports:'Reportes'};
 let chartUsers = null, chartSales = null, chartTasks = null;
 
 const baseOpts = {
@@ -2441,23 +2689,6 @@ function renderActividad() {
         <div class="timeline-desc">${o.desc}</div>
       </div>
     </div>`).join('');
-}
-
-function renderAlerts() {
-  const alerts = [
-    {color:'green',text:'3 membresías renovadas hoy. ¡Excelente retención!'},
-    {color:'orange',text:'5 membresías vencen esta semana. Considera enviar recordatorios.'},
-    {color:'red',text:'La piscina está en mantenimiento. Notifica a los miembros afectados.'},
-    {color:'gray',text:'Respaldo automático del sistema completado exitosamente.'},
-  ];
-  ['alerts-container','alerts-icon-container'].forEach((cid, withIcon) => {
-    document.getElementById(cid).innerHTML = alerts.map((a,i) => `
-      <div class="alert ${a.color}" id="${cid}-${i}">
-        ${withIcon ? `<svg class="alert-icon" width="20" height="20" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>` : ''}
-        <span>${a.text}</span>
-        <button class="alert-close" onclick="this.parentElement.style.display='none'" aria-label="Cerrar">&times;</button>
-      </div>`).join('');
-  });
 }
 
 // ── DATA LOADERS (backend) ────────────────────────────────────
@@ -2749,7 +2980,7 @@ async function enterApp() {
   document.body.classList.remove('is-guest');
   applyRole();
   loadProfile();
-  await Promise.all([loadPrograms(), loadMembers(), loadTrainers(), loadAttendance()]);
+  await Promise.all([loadPrograms(), loadMembers(), loadTrainers(), loadAttendance(), loadAlerts()]);
   navigate('home', document.querySelector('.sidebar-nav .nav-item'));
   document.body.classList.remove('booting');
 }
@@ -2763,13 +2994,13 @@ async function enterGuest(message) {
 
   // No dejar en pantalla nada de la sesión anterior.
   membersData = []; programsData = []; trainersData = { trainers: [], invitations: [] }; scheduleShifts = []; schedulePending = {};
-  attendanceToday = { count: 0, items: [], by_hour: {} }; paymentsData = { due: [], history: [], summary: null }; classesData = []; classDay = null; swapsData = []; hoursData = null;
+  attendanceToday = { count: 0, items: [], by_hour: {} }; paymentsData = { due: [], history: [], summary: null }; classesData = []; classDay = null; swapsData = []; hoursData = null; alertsData = null; invData = []; reportsMonth = '';
   renderAttendance();
   refreshMembersView();
   renderProgramsTable('projects-table-body');
   renderProgramsTable('projects-table-body-2');
   renderTrainers();
-  ['editModal', 'authModal', 'profileModal', 'inviteModal', 'specModal', 'payModal', 'classModal', 'swapModal', 'notesModal'].forEach(closeModal);
+  ['editModal', 'authModal', 'profileModal', 'inviteModal', 'specModal', 'payModal', 'classModal', 'swapModal', 'notesModal', 'itemModal'].forEach(closeModal);
   document.getElementById('configPanel').classList.remove('open');
   document.getElementById('searchInput').value = '';
   document.querySelectorAll('#page-auth form').forEach(f => f.reset());
@@ -3624,6 +3855,205 @@ function attachNotes() {
   });
 }
 
+// ── ALERTAS, INVENTARIO Y REPORTES ────────────────────────────
+let alertsData = null;
+async function loadAlerts() {
+  if (!currentUser) return;
+  const sel = document.getElementById('alertDays');
+  try {
+    alertsData = await api.alerts.get(sel ? Number(sel.value) : 14);
+    renderAlertsPage();
+  } catch (e) { console.error('Error cargando alertas:', e); }
+}
+function renderAlertsPage() {
+  const d = alertsData;
+  if (!d) return;
+  const dot = document.querySelector('.icon-btn[aria-label="Alertas"] .badge-dot');
+  if (dot) dot.style.display = (d.equipment.length + d.gaps.length + d.inactive.length) ? '' : 'none';
+  const eq = document.getElementById('alert-equipment-body');
+  if (eq) {
+    const REASON = { danado: ['bad', 'DAÑADO'], mantenimiento: ['warn', 'EN MANTENIMIENTO'], stock: ['warn', 'STOCK BAJO'] };
+    eq.innerHTML = d.equipment.length ? d.equipment.map(x => {
+      const [cls, label] = REASON[x.reason] || REASON.stock;
+      return `<tr><td><strong>${esc(x.name)}</strong></td><td><span class="chip ${cls}">${label}</span></td>
+        <td>${x.reason === 'stock' ? `${Number(x.qty)} <span class="job-dept" style="display:inline">(mínimo ${Number(x.min_qty)})</span>` : Number(x.qty)}</td></tr>`;
+    }).join('') : '<tr><td colspan="3" class="empty-cell">Todo el equipo y el stock están bien ✔</td></tr>';
+  }
+  const gp = document.getElementById('alert-gaps-body');
+  if (gp) {
+    gp.innerHTML = d.gaps.length ? d.gaps.map(g => {
+      const l = dayLabel(g.date);
+      return `<tr><td><strong>${esc(WD_SHORT[l.wd])} ${l.num}</strong>${l.today ? ' <span class="chip ok">HOY</span>' : ''}</td>
+        <td><span class="inst-b ${esc(g.block)}">${esc(BLOCK_INFO[g.block].label)}</span> <span class="job-dept" style="display:inline">${esc(BLOCK_INFO[g.block].hours)}</span></td>
+        <td>${g.missing.map(m => `<span class="chip bad" style="margin-right:4px">${esc(m === 'clase' ? 'UNA CLASE' : (SPECIALTY_LABEL[m] || m).toUpperCase())}</span>`).join('')}</td></tr>`;
+    }).join('') : '<tr><td colspan="3" class="empty-cell">Todos los turnos de la semana están cubiertos ✔</td></tr>';
+  }
+  const ia = document.getElementById('alert-inactive-body');
+  if (ia) {
+    ia.innerHTML = d.inactive.length ? d.inactive.map(m => {
+      const subject = encodeURIComponent('Te extrañamos en GymPro');
+      const body = encodeURIComponent(`Hola ${m.name.split(' ')[0]}, hace un tiempo no te vemos por GymPro. ¿Todo bien? Aquí te esperamos para retomar tu rutina de ${m.plan[1] || m.plan[0]}.`);
+      const last = m.last_visit ? `${fmtIso(m.last_visit)} <span class="job-dept" style="display:inline">· hace ${Number(m.days_away)} días</span>` : '<span class="job-dept" style="display:inline">Nunca ha venido</span>';
+      return `<tr><td><div class="author-cell"><div class="mini-avatar" style="background:${safeColor(m.color)}">${esc(m.initials)}</div>
+        <div><div class="author-name">${esc(m.name)}</div><div class="author-email">${esc(m.code)}</div></div></div></td>
+        <td><div class="job-title">${esc(m.plan[0])}</div><div class="job-dept">${esc(m.plan[1] || '')}</div></td>
+        <td>${last}</td>
+        <td class="tbl-actions"><a href="mailto:${encodeURIComponent(m.email)}?subject=${subject}&body=${body}">Escribirle</a></td></tr>`;
+    }).join('') : `<tr><td colspan="4" class="empty-cell">Nadie lleva ${Number(d.inactive_days)}+ días sin venir ✔</td></tr>`;
+  }
+}
+
+let invData = [];
+let invCat = 'all';
+const INV_CAT = { maquina: 'Máquina', accesorio: 'Accesorio', suplemento: 'Suplemento' };
+const INV_STATUS = { ok: 'Funciona', mantenimiento: 'En mantenimiento', danado: 'Dañado' };
+async function loadInventory() {
+  if (!currentUser) return;
+  try { invData = await api.inventory.list(); renderInventory(); }
+  catch (e) { setFeedback(document.getElementById('inventoryFeedback'), 'err', e.message); }
+}
+function renderInventory() {
+  const filter = document.getElementById('invFilter');
+  if (!filter) return;
+  const cats = [['all', 'Todo'], ['maquina', 'Máquinas'], ['accesorio', 'Accesorios'], ['suplemento', 'Suplementos']];
+  filter.innerHTML = cats.map(([k, l]) => `<button type="button" class="day-chip${k === invCat ? ' active' : ''}" data-inv-cat="${k}">${l}</button>`).join('');
+  const isOwner = currentUser && currentUser.role === 'owner';
+  const list = invData.filter(i => invCat === 'all' || i.category === invCat);
+  document.getElementById('inventory-table-body').innerHTML = list.length ? list.map(i => `
+    <tr>
+      <td><strong>${esc(i.name)}</strong>${i.notes ? `<div class="job-dept">${esc(i.notes)}</div>` : ''}</td>
+      <td>${esc(INV_CAT[i.category] || i.category)}</td>
+      <td><div class="qty-step"><button type="button" data-inv-qty="${Number(i.id)}|-1" aria-label="Quitar uno de ${esc(i.name)}">−</button><strong>${Number(i.qty)}</strong><button type="button" data-inv-qty="${Number(i.id)}|1" aria-label="Agregar uno de ${esc(i.name)}">+</button></div>
+        ${i.low ? `<span class="chip warn" style="margin-left:6px">BAJO</span>` : ''}</td>
+      <td><select class="sch-select inv-status" data-inv-status="${Number(i.id)}" aria-label="Estado de ${esc(i.name)}">${Object.entries(INV_STATUS).map(([k, l]) => `<option value="${k}"${k === i.status ? ' selected' : ''}>${l}</option>`).join('')}</select></td>
+      <td class="tbl-actions">${isOwner ? `<a href="#" data-inv-del="${Number(i.id)}">Borrar</a>` : ''}</td>
+    </tr>`).join('') : '<tr><td colspan="5" class="empty-cell">Sin artículos en esta categoría</td></tr>';
+}
+function attachInventory() {
+  const page = document.getElementById('page-inventory');
+  if (!page) return;
+  const fbEl = () => document.getElementById('inventoryFeedback');
+  const patch = async (id, data) => {
+    try {
+      const upd = await api.inventory.update(id, data);
+      invData = invData.map(i => i.id === id ? upd : i);
+      renderInventory();
+      loadAlerts();
+    } catch (err) { setFeedback(fbEl(), 'err', err.message); renderInventory(); }
+  };
+  page.addEventListener('click', async (e) => {
+    const cat = e.target.closest('[data-inv-cat]');
+    if (cat) { invCat = cat.dataset.invCat; renderInventory(); return; }
+    const q = e.target.closest('[data-inv-qty]');
+    if (q) {
+      const [id, delta] = q.dataset.invQty.split('|').map(Number);
+      const item = invData.find(i => i.id === id);
+      if (item) patch(id, { qty: Math.max(0, item.qty + delta) });
+      return;
+    }
+    const del = e.target.closest('[data-inv-del]');
+    if (del) {
+      e.preventDefault();
+      const id = Number(del.dataset.invDel);
+      const item = invData.find(i => i.id === id);
+      if (!item || !window.confirm(`¿Borrar "${item.name}" del inventario?`)) return;
+      try { await api.inventory.remove(id); invData = invData.filter(i => i.id !== id); renderInventory(); loadAlerts(); }
+      catch (err) { setFeedback(fbEl(), 'err', err.message); }
+    }
+  });
+  page.addEventListener('change', (e) => {
+    const s = e.target.closest('[data-inv-status]');
+    if (s) patch(Number(s.dataset.invStatus), { status: s.value });
+  });
+  document.getElementById('newItemBtn').addEventListener('click', () => {
+    document.getElementById('itemForm').reset();
+    document.getElementById('itemQty').value = 1;
+    document.getElementById('itemMin').value = 0;
+    setFeedback(document.getElementById('itemFeedback'), '', '');
+    openModal('itemModal');
+    setTimeout(() => document.getElementById('itemName').focus(), 100);
+  });
+  document.getElementById('itemCancel').addEventListener('click', () => closeModal('itemModal'));
+  document.getElementById('itemForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const fb = document.getElementById('itemFeedback');
+    const name = document.getElementById('itemName').value.trim();
+    if (!name) { setFeedback(fb, 'err', 'Escribe el nombre del artículo.'); return; }
+    const btn = document.getElementById('itemSubmit');
+    setBusy(btn, true, 'Guardando…');
+    try {
+      await api.inventory.create({
+        name, category: document.getElementById('itemCategory').value,
+        qty: Number(document.getElementById('itemQty').value) || 0, min_qty: Number(document.getElementById('itemMin').value) || 0,
+        notes: document.getElementById('itemNotes').value.trim() || null,
+      });
+      closeModal('itemModal');
+      await loadInventory();
+      loadAlerts();
+      setFeedback(fbEl(), 'ok', `"${name}" agregado al inventario.`);
+    } catch (err) { setFeedback(fb, 'err', err.message); }
+    finally { setBusy(btn, false); }
+  });
+  const days = document.getElementById('alertDays');
+  if (days) days.addEventListener('change', loadAlerts);
+}
+
+const AUDIT_LABEL = {
+  'miembro.crear': 'Alta de miembro', 'miembro.editar': 'Edición de miembro', 'miembro.borrar': 'Miembro borrado',
+  'pago.registrar': 'Pago registrado', 'programa.crear': 'Programa creado', 'programa.editar': 'Programa editado', 'programa.borrar': 'Programa borrado',
+  'entrenador.invitar': 'Invitación a entrenador', 'entrenador.revocar': 'Invitación revocada', 'entrenador.activar': 'Entrenador activado',
+  'entrenador.desactivar': 'Entrenador desactivado', 'entrenador.cambiar-estado': 'Estado de entrenador', 'entrenador.especialidades': 'Especialidades editadas',
+  'horario.guardar': 'Horario guardado', 'turno.aprobar': 'Cambio de turno aprobado', 'turno.rechazar': 'Cambio de turno rechazado',
+  'turno.cancelar': 'Cambio de turno cancelado', 'turno.decisión': 'Cambio de turno',
+  'inventario.crear': 'Artículo agregado', 'inventario.editar': 'Inventario editado', 'inventario.borrar': 'Artículo borrado',
+};
+let reportsMonth = '';
+async function loadReports() {
+  if (!currentUser || currentUser.role !== 'owner') return;
+  const input = document.getElementById('reportMonth');
+  if (!reportsMonth) reportsMonth = todayIso().slice(0, 7);
+  input.value = reportsMonth;
+  try {
+    const [sm, audit] = await Promise.all([api.reports.summary(reportsMonth), api.reports.audit()]);
+    document.getElementById('repSummary').innerHTML = [
+      ['Ingresos', fmtMoney(sm.income), `${sm.payments} ${sm.payments === 1 ? 'pago' : 'pagos'}`, 'blue'],
+      ['Visitas', sm.visits, `${sm.visitors} ${sm.visitors === 1 ? 'miembro distinto' : 'miembros distintos'}`, 'blue'],
+      ['Miembros nuevos', sm.new_members, `${sm.members_active} activos · ${sm.members_inactive} inactivos`, 'green'],
+      ['Por cobrar', sm.overdue, 'membresías vencidas o sin pago', sm.overdue ? 'red' : 'green'],
+    ].map(([t, v, sub, c]) => `<div class="pay-tile ${c}"><div class="pay-tile-title">${t}</div><div class="pay-tile-value">${esc(v)}</div><div class="pay-tile-sub">${esc(sub)}</div></div>`).join('');
+    document.getElementById('audit-table-body').innerHTML = audit.length ? audit.map(r => `
+      <tr><td style="white-space:nowrap">${esc(r.at)}</td><td><strong>${esc(r.user)}</strong></td><td>${esc(AUDIT_LABEL[r.action] || r.action)}</td><td>${esc(r.detail || '')}</td></tr>`).join('')
+      : '<tr><td colspan="4" class="empty-cell">Aún no hay cambios registrados</td></tr>';
+  } catch (e) { setFeedback(document.getElementById('reportsFeedback'), 'err', e.message); }
+}
+function downloadCsv(filename, text) {
+  const blob = new Blob(['\ufeff' + text.replace(/^\ufeff/, '')], { type: 'text/csv;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = filename;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+function attachReports() {
+  const page = document.getElementById('page-reports');
+  if (!page) return;
+  document.getElementById('reportMonth').addEventListener('change', (e) => {
+    if (/^\d{4}-\d{2}$/.test(e.target.value)) { reportsMonth = e.target.value; loadReports(); }
+  });
+  document.getElementById('exportGrid').addEventListener('click', async (e) => {
+    const b = e.target.closest('[data-export]');
+    if (!b) return;
+    const fb = document.getElementById('reportsFeedback');
+    b.disabled = true;
+    try {
+      const { filename, text } = await api.reports.exportCsv(b.dataset.export, reportsMonth);
+      downloadCsv(filename, text);
+      setFeedback(fb, 'ok', `Descargado: ${filename}. Ábrelo con Excel.`);
+    } catch (err) { setFeedback(fb, 'err', err.message); }
+    finally { b.disabled = false; }
+  });
+}
+
 function attachTrainers() {
   const page = document.getElementById('page-trainers');
   if (!page) return;
@@ -4004,6 +4434,9 @@ function navigate(id, btn) {
   if (id === 'access') { loadAttendance(); setTimeout(() => { const i = document.getElementById('checkinInput'); if (i) i.focus(); }, 200); }
   if (id === 'classes') loadClasses();
   if (id === 'payments') loadPayments();
+  if (id === 'notifications') loadAlerts();
+  if (id === 'inventory') loadInventory();
+  if (id === 'reports') loadReports();
   if(btn) btn.classList.add('active');
   document.getElementById('topbar').style.display = isAuth ? 'none' : 'flex';
   document.getElementById('main-footer').style.display = isAuth ? 'none' : 'flex';
@@ -4086,7 +4519,6 @@ document.body.classList.add('booting'); // oculta el panel hasta saber si hay se
 document.addEventListener('DOMContentLoaded', async () => {
   restoreSettings();
   renderActividad();
-  renderAlerts();
   // Si el CDN de ApexCharts no carga, el resto del panel debe seguir funcionando.
   try { initCharts(); } catch (e) { console.error('Gráficas no disponibles:', e); }
   attachSearch();
@@ -4097,6 +4529,8 @@ document.addEventListener('DOMContentLoaded', async () => {
   attachAccess();
   attachClasses();
   attachSwaps();
+  attachInventory();
+  attachReports();
   attachNotes();
   attachPayments();
   attachSchedule();

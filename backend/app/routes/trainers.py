@@ -6,6 +6,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 
+from .. import audit
 from ..database import get_db
 from ..deps import require_owner, require_staff
 from ..models import ROLE_OWNER, ROLE_TRAINER, Invitation, SessionToken, Shift, SwapRequest, TrainerProfile, User
@@ -129,6 +130,7 @@ def put_schedule(payload: ScheduleIn, owner: User = Depends(require_owner), db: 
             raise HTTPException(status_code=422, detail="Un entrenador no puede superar 42 horas a la semana.")
     db.query(Shift).delete()
     db.add_all(Shift(user_id=s.user_id, weekday=s.weekday, block=s.block, post=s.post) for s in payload.shifts)
+    audit.record(db, owner, "horario.guardar", f"{len(payload.shifts)} turnos")
     db.commit()
     return get_schedule(owner, db)
 
@@ -166,6 +168,7 @@ def invite_trainer(payload: InviteIn, owner: User = Depends(require_owner), db: 
         expires_at=utcnow() + timedelta(days=INVITE_DAYS),
     )
     db.add(invite)
+    audit.record(db, owner, "entrenador.invitar", f"{email} → {username}")
     db.commit()
     db.refresh(invite)
     # El token solo se devuelve aquí, una vez; en la base de datos queda únicamente su hash.
@@ -181,6 +184,7 @@ def revoke_invitation(invitation_id: int, owner: User = Depends(require_owner), 
     )
     if invite is None:
         raise HTTPException(status_code=404, detail="Invitación no encontrada")
+    audit.record(db, owner, "entrenador.revocar", invite.email)
     db.delete(invite)
     db.commit()
     return Response(status_code=204)
@@ -217,6 +221,9 @@ def update_trainer(
             db.add(TrainerProfile(user_id=trainer.id, specialties=",".join(wanted)))
         else:
             profile.specialties = ",".join(wanted)
+        audit.record(db, owner, "entrenador.especialidades", f"{trainer.name}: {', '.join(wanted) or 'ninguna'}")
+    if payload.active is not None:
+        audit.record(db, owner, "entrenador.activar" if payload.active else "entrenador.desactivar", trainer.name)
     db.commit()
     db.refresh(trainer)
     return _trainer_out(trainer, _specialties_of(db, trainer.id))

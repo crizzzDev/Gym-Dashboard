@@ -5,8 +5,9 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from ..database import get_db
-from ..deps import require_owner, require_staff
-from ..models import Attendance, Member, MemberNote, Payment, Reservation
+from .. import audit
+from ..deps import get_current_user, require_owner, require_staff
+from ..models import Attendance, Member, MemberNote, Payment, Reservation, User
 from ..billing import member_code
 from ..schemas import MemberCreate, MemberOut, MemberUpdate
 
@@ -63,7 +64,7 @@ def list_members(
 
 
 @router.post("", response_model=MemberOut, status_code=status.HTTP_201_CREATED)
-def create_member(payload: MemberCreate, db: Session = Depends(get_db)):
+def create_member(payload: MemberCreate, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
     existing = db.query(Member).filter(Member.email == payload.email).first()
     if existing:
         raise HTTPException(status_code=409, detail="Ya existe un miembro con ese email")
@@ -84,6 +85,7 @@ def create_member(payload: MemberCreate, db: Session = Depends(get_db)):
         date=payload.date or _today_short(),
     )
     db.add(member)
+    audit.record(db, user, "miembro.crear", f"{member.name} ({member.plan_tier})")
     try:
         db.commit()
     except IntegrityError:
@@ -95,7 +97,7 @@ def create_member(payload: MemberCreate, db: Session = Depends(get_db)):
 
 
 @router.put("/{member_id}", response_model=MemberOut)
-def update_member(member_id: int, payload: MemberUpdate, db: Session = Depends(get_db)):
+def update_member(member_id: int, payload: MemberUpdate, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
     member = db.query(Member).filter(Member.id == member_id).first()
     if not member:
         raise HTTPException(status_code=404, detail="Miembro no encontrado")
@@ -118,6 +120,7 @@ def update_member(member_id: int, payload: MemberUpdate, db: Session = Depends(g
             member.plan_activity = payload.plan[1]
     if payload.active is not None:
         member.active = payload.active
+    audit.record(db, user, "miembro.editar", f"{member.name} ({member.plan_tier}, {'activo' if member.active else 'inactivo'})")
 
     try:
         db.commit()
@@ -129,7 +132,7 @@ def update_member(member_id: int, payload: MemberUpdate, db: Session = Depends(g
 
 
 @router.delete("/{member_id}", status_code=status.HTTP_204_NO_CONTENT)
-def delete_member(member_id: int, db: Session = Depends(get_db), _owner=Depends(require_owner)):
+def delete_member(member_id: int, db: Session = Depends(get_db), _owner: User = Depends(require_owner)):
     member = db.query(Member).filter(Member.id == member_id).first()
     if not member:
         raise HTTPException(status_code=404, detail="Miembro no encontrado")
@@ -138,6 +141,7 @@ def delete_member(member_id: int, db: Session = Depends(get_db), _owner=Depends(
     db.query(Payment).filter(Payment.member_id == member_id).delete()
     db.query(Reservation).filter(Reservation.member_id == member_id).delete()
     db.query(MemberNote).filter(MemberNote.member_id == member_id).delete()
+    audit.record(db, _owner, "miembro.borrar", member.name)
     db.delete(member)
     db.commit()
     return None

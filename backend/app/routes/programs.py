@@ -3,6 +3,7 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
 from ..database import get_db
+from .. import audit
 from ..deps import require_owner, require_staff
 from ..models import ROLE_OWNER, Program, User
 from ..schemas import ProgramCreate, ProgramOut, ProgramUpdate
@@ -32,7 +33,7 @@ def list_programs(db: Session = Depends(get_db), user: User = Depends(require_st
 
 
 @router.post("", response_model=ProgramOut, status_code=status.HTTP_201_CREATED)
-def create_program(payload: ProgramCreate, db: Session = Depends(get_db), _owner=Depends(require_owner)):
+def create_program(payload: ProgramCreate, db: Session = Depends(get_db), _owner: User = Depends(require_owner)):
     program = Program(
         logo=(payload.logo or payload.name[:2]).upper(),
         color=payload.color or "#0891b2",
@@ -42,13 +43,14 @@ def create_program(payload: ProgramCreate, db: Session = Depends(get_db), _owner
         completion=payload.completion,
     )
     db.add(program)
+    audit.record(db, _owner, "programa.crear", program.name)
     db.commit()
     db.refresh(program)
     return _to_out(program)
 
 
 @router.put("/{program_id}", response_model=ProgramOut)
-def update_program(program_id: int, payload: ProgramUpdate, db: Session = Depends(get_db), _owner=Depends(require_owner)):
+def update_program(program_id: int, payload: ProgramUpdate, db: Session = Depends(get_db), _owner: User = Depends(require_owner)):
     program = db.query(Program).filter(Program.id == program_id).first()
     if not program:
         raise HTTPException(status_code=404, detail="Programa no encontrado")
@@ -66,16 +68,18 @@ def update_program(program_id: int, payload: ProgramUpdate, db: Session = Depend
     if payload.completion is not None:
         program.completion = payload.completion
 
+    audit.record(db, _owner, "programa.editar", program.name)
     db.commit()
     db.refresh(program)
     return _to_out(program)
 
 
 @router.delete("/{program_id}", status_code=status.HTTP_204_NO_CONTENT)
-def delete_program(program_id: int, db: Session = Depends(get_db), _owner=Depends(require_owner)):
+def delete_program(program_id: int, db: Session = Depends(get_db), _owner: User = Depends(require_owner)):
     program = db.query(Program).filter(Program.id == program_id).first()
     if not program:
         raise HTTPException(status_code=404, detail="Programa no encontrado")
+    audit.record(db, _owner, "programa.borrar", program.name)
     db.delete(program)
     db.commit()
     return None

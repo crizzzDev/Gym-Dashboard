@@ -102,7 +102,7 @@ const chartData = {
 };
 
 // ── CHART INSTANCES ───────────────────────────────────────────
-const pages = {home:'Dashboard',profile:'Mi Perfil',tables:'Miembros',notifications:'Alertas',trainers:'Entrenadores',access:'Acceso',classes:'Clases',payments:'Pagos'};
+const pages = {home:'Dashboard',profile:'Mi Perfil',tables:'Miembros',notifications:'Alertas',trainers:'Entrenadores',access:'Acceso',classes:'Clases',payments:'Pagos',inventory:'Inventario',reports:'Reportes'};
 let chartUsers = null, chartSales = null, chartTasks = null;
 
 const baseOpts = {
@@ -372,23 +372,6 @@ function renderActividad() {
         <div class="timeline-desc">${o.desc}</div>
       </div>
     </div>`).join('');
-}
-
-function renderAlerts() {
-  const alerts = [
-    {color:'green',text:'3 membresías renovadas hoy. ¡Excelente retención!'},
-    {color:'orange',text:'5 membresías vencen esta semana. Considera enviar recordatorios.'},
-    {color:'red',text:'La piscina está en mantenimiento. Notifica a los miembros afectados.'},
-    {color:'gray',text:'Respaldo automático del sistema completado exitosamente.'},
-  ];
-  ['alerts-container','alerts-icon-container'].forEach((cid, withIcon) => {
-    document.getElementById(cid).innerHTML = alerts.map((a,i) => `
-      <div class="alert ${a.color}" id="${cid}-${i}">
-        ${withIcon ? `<svg class="alert-icon" width="20" height="20" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>` : ''}
-        <span>${a.text}</span>
-        <button class="alert-close" onclick="this.parentElement.style.display='none'" aria-label="Cerrar">&times;</button>
-      </div>`).join('');
-  });
 }
 
 // ── DATA LOADERS (backend) ────────────────────────────────────
@@ -680,7 +663,7 @@ async function enterApp() {
   document.body.classList.remove('is-guest');
   applyRole();
   loadProfile();
-  await Promise.all([loadPrograms(), loadMembers(), loadTrainers(), loadAttendance()]);
+  await Promise.all([loadPrograms(), loadMembers(), loadTrainers(), loadAttendance(), loadAlerts()]);
   navigate('home', document.querySelector('.sidebar-nav .nav-item'));
   document.body.classList.remove('booting');
 }
@@ -694,13 +677,13 @@ async function enterGuest(message) {
 
   // No dejar en pantalla nada de la sesión anterior.
   membersData = []; programsData = []; trainersData = { trainers: [], invitations: [] }; scheduleShifts = []; schedulePending = {};
-  attendanceToday = { count: 0, items: [], by_hour: {} }; paymentsData = { due: [], history: [], summary: null }; classesData = []; classDay = null; swapsData = []; hoursData = null;
+  attendanceToday = { count: 0, items: [], by_hour: {} }; paymentsData = { due: [], history: [], summary: null }; classesData = []; classDay = null; swapsData = []; hoursData = null; alertsData = null; invData = []; reportsMonth = '';
   renderAttendance();
   refreshMembersView();
   renderProgramsTable('projects-table-body');
   renderProgramsTable('projects-table-body-2');
   renderTrainers();
-  ['editModal', 'authModal', 'profileModal', 'inviteModal', 'specModal', 'payModal', 'classModal', 'swapModal', 'notesModal'].forEach(closeModal);
+  ['editModal', 'authModal', 'profileModal', 'inviteModal', 'specModal', 'payModal', 'classModal', 'swapModal', 'notesModal', 'itemModal'].forEach(closeModal);
   document.getElementById('configPanel').classList.remove('open');
   document.getElementById('searchInput').value = '';
   document.querySelectorAll('#page-auth form').forEach(f => f.reset());
@@ -1555,6 +1538,205 @@ function attachNotes() {
   });
 }
 
+// ── ALERTAS, INVENTARIO Y REPORTES ────────────────────────────
+let alertsData = null;
+async function loadAlerts() {
+  if (!currentUser) return;
+  const sel = document.getElementById('alertDays');
+  try {
+    alertsData = await api.alerts.get(sel ? Number(sel.value) : 14);
+    renderAlertsPage();
+  } catch (e) { console.error('Error cargando alertas:', e); }
+}
+function renderAlertsPage() {
+  const d = alertsData;
+  if (!d) return;
+  const dot = document.querySelector('.icon-btn[aria-label="Alertas"] .badge-dot');
+  if (dot) dot.style.display = (d.equipment.length + d.gaps.length + d.inactive.length) ? '' : 'none';
+  const eq = document.getElementById('alert-equipment-body');
+  if (eq) {
+    const REASON = { danado: ['bad', 'DAÑADO'], mantenimiento: ['warn', 'EN MANTENIMIENTO'], stock: ['warn', 'STOCK BAJO'] };
+    eq.innerHTML = d.equipment.length ? d.equipment.map(x => {
+      const [cls, label] = REASON[x.reason] || REASON.stock;
+      return `<tr><td><strong>${esc(x.name)}</strong></td><td><span class="chip ${cls}">${label}</span></td>
+        <td>${x.reason === 'stock' ? `${Number(x.qty)} <span class="job-dept" style="display:inline">(mínimo ${Number(x.min_qty)})</span>` : Number(x.qty)}</td></tr>`;
+    }).join('') : '<tr><td colspan="3" class="empty-cell">Todo el equipo y el stock están bien ✔</td></tr>';
+  }
+  const gp = document.getElementById('alert-gaps-body');
+  if (gp) {
+    gp.innerHTML = d.gaps.length ? d.gaps.map(g => {
+      const l = dayLabel(g.date);
+      return `<tr><td><strong>${esc(WD_SHORT[l.wd])} ${l.num}</strong>${l.today ? ' <span class="chip ok">HOY</span>' : ''}</td>
+        <td><span class="inst-b ${esc(g.block)}">${esc(BLOCK_INFO[g.block].label)}</span> <span class="job-dept" style="display:inline">${esc(BLOCK_INFO[g.block].hours)}</span></td>
+        <td>${g.missing.map(m => `<span class="chip bad" style="margin-right:4px">${esc(m === 'clase' ? 'UNA CLASE' : (SPECIALTY_LABEL[m] || m).toUpperCase())}</span>`).join('')}</td></tr>`;
+    }).join('') : '<tr><td colspan="3" class="empty-cell">Todos los turnos de la semana están cubiertos ✔</td></tr>';
+  }
+  const ia = document.getElementById('alert-inactive-body');
+  if (ia) {
+    ia.innerHTML = d.inactive.length ? d.inactive.map(m => {
+      const subject = encodeURIComponent('Te extrañamos en GymPro');
+      const body = encodeURIComponent(`Hola ${m.name.split(' ')[0]}, hace un tiempo no te vemos por GymPro. ¿Todo bien? Aquí te esperamos para retomar tu rutina de ${m.plan[1] || m.plan[0]}.`);
+      const last = m.last_visit ? `${fmtIso(m.last_visit)} <span class="job-dept" style="display:inline">· hace ${Number(m.days_away)} días</span>` : '<span class="job-dept" style="display:inline">Nunca ha venido</span>';
+      return `<tr><td><div class="author-cell"><div class="mini-avatar" style="background:${safeColor(m.color)}">${esc(m.initials)}</div>
+        <div><div class="author-name">${esc(m.name)}</div><div class="author-email">${esc(m.code)}</div></div></div></td>
+        <td><div class="job-title">${esc(m.plan[0])}</div><div class="job-dept">${esc(m.plan[1] || '')}</div></td>
+        <td>${last}</td>
+        <td class="tbl-actions"><a href="mailto:${encodeURIComponent(m.email)}?subject=${subject}&body=${body}">Escribirle</a></td></tr>`;
+    }).join('') : `<tr><td colspan="4" class="empty-cell">Nadie lleva ${Number(d.inactive_days)}+ días sin venir ✔</td></tr>`;
+  }
+}
+
+let invData = [];
+let invCat = 'all';
+const INV_CAT = { maquina: 'Máquina', accesorio: 'Accesorio', suplemento: 'Suplemento' };
+const INV_STATUS = { ok: 'Funciona', mantenimiento: 'En mantenimiento', danado: 'Dañado' };
+async function loadInventory() {
+  if (!currentUser) return;
+  try { invData = await api.inventory.list(); renderInventory(); }
+  catch (e) { setFeedback(document.getElementById('inventoryFeedback'), 'err', e.message); }
+}
+function renderInventory() {
+  const filter = document.getElementById('invFilter');
+  if (!filter) return;
+  const cats = [['all', 'Todo'], ['maquina', 'Máquinas'], ['accesorio', 'Accesorios'], ['suplemento', 'Suplementos']];
+  filter.innerHTML = cats.map(([k, l]) => `<button type="button" class="day-chip${k === invCat ? ' active' : ''}" data-inv-cat="${k}">${l}</button>`).join('');
+  const isOwner = currentUser && currentUser.role === 'owner';
+  const list = invData.filter(i => invCat === 'all' || i.category === invCat);
+  document.getElementById('inventory-table-body').innerHTML = list.length ? list.map(i => `
+    <tr>
+      <td><strong>${esc(i.name)}</strong>${i.notes ? `<div class="job-dept">${esc(i.notes)}</div>` : ''}</td>
+      <td>${esc(INV_CAT[i.category] || i.category)}</td>
+      <td><div class="qty-step"><button type="button" data-inv-qty="${Number(i.id)}|-1" aria-label="Quitar uno de ${esc(i.name)}">−</button><strong>${Number(i.qty)}</strong><button type="button" data-inv-qty="${Number(i.id)}|1" aria-label="Agregar uno de ${esc(i.name)}">+</button></div>
+        ${i.low ? `<span class="chip warn" style="margin-left:6px">BAJO</span>` : ''}</td>
+      <td><select class="sch-select inv-status" data-inv-status="${Number(i.id)}" aria-label="Estado de ${esc(i.name)}">${Object.entries(INV_STATUS).map(([k, l]) => `<option value="${k}"${k === i.status ? ' selected' : ''}>${l}</option>`).join('')}</select></td>
+      <td class="tbl-actions">${isOwner ? `<a href="#" data-inv-del="${Number(i.id)}">Borrar</a>` : ''}</td>
+    </tr>`).join('') : '<tr><td colspan="5" class="empty-cell">Sin artículos en esta categoría</td></tr>';
+}
+function attachInventory() {
+  const page = document.getElementById('page-inventory');
+  if (!page) return;
+  const fbEl = () => document.getElementById('inventoryFeedback');
+  const patch = async (id, data) => {
+    try {
+      const upd = await api.inventory.update(id, data);
+      invData = invData.map(i => i.id === id ? upd : i);
+      renderInventory();
+      loadAlerts();
+    } catch (err) { setFeedback(fbEl(), 'err', err.message); renderInventory(); }
+  };
+  page.addEventListener('click', async (e) => {
+    const cat = e.target.closest('[data-inv-cat]');
+    if (cat) { invCat = cat.dataset.invCat; renderInventory(); return; }
+    const q = e.target.closest('[data-inv-qty]');
+    if (q) {
+      const [id, delta] = q.dataset.invQty.split('|').map(Number);
+      const item = invData.find(i => i.id === id);
+      if (item) patch(id, { qty: Math.max(0, item.qty + delta) });
+      return;
+    }
+    const del = e.target.closest('[data-inv-del]');
+    if (del) {
+      e.preventDefault();
+      const id = Number(del.dataset.invDel);
+      const item = invData.find(i => i.id === id);
+      if (!item || !window.confirm(`¿Borrar "${item.name}" del inventario?`)) return;
+      try { await api.inventory.remove(id); invData = invData.filter(i => i.id !== id); renderInventory(); loadAlerts(); }
+      catch (err) { setFeedback(fbEl(), 'err', err.message); }
+    }
+  });
+  page.addEventListener('change', (e) => {
+    const s = e.target.closest('[data-inv-status]');
+    if (s) patch(Number(s.dataset.invStatus), { status: s.value });
+  });
+  document.getElementById('newItemBtn').addEventListener('click', () => {
+    document.getElementById('itemForm').reset();
+    document.getElementById('itemQty').value = 1;
+    document.getElementById('itemMin').value = 0;
+    setFeedback(document.getElementById('itemFeedback'), '', '');
+    openModal('itemModal');
+    setTimeout(() => document.getElementById('itemName').focus(), 100);
+  });
+  document.getElementById('itemCancel').addEventListener('click', () => closeModal('itemModal'));
+  document.getElementById('itemForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const fb = document.getElementById('itemFeedback');
+    const name = document.getElementById('itemName').value.trim();
+    if (!name) { setFeedback(fb, 'err', 'Escribe el nombre del artículo.'); return; }
+    const btn = document.getElementById('itemSubmit');
+    setBusy(btn, true, 'Guardando…');
+    try {
+      await api.inventory.create({
+        name, category: document.getElementById('itemCategory').value,
+        qty: Number(document.getElementById('itemQty').value) || 0, min_qty: Number(document.getElementById('itemMin').value) || 0,
+        notes: document.getElementById('itemNotes').value.trim() || null,
+      });
+      closeModal('itemModal');
+      await loadInventory();
+      loadAlerts();
+      setFeedback(fbEl(), 'ok', `"${name}" agregado al inventario.`);
+    } catch (err) { setFeedback(fb, 'err', err.message); }
+    finally { setBusy(btn, false); }
+  });
+  const days = document.getElementById('alertDays');
+  if (days) days.addEventListener('change', loadAlerts);
+}
+
+const AUDIT_LABEL = {
+  'miembro.crear': 'Alta de miembro', 'miembro.editar': 'Edición de miembro', 'miembro.borrar': 'Miembro borrado',
+  'pago.registrar': 'Pago registrado', 'programa.crear': 'Programa creado', 'programa.editar': 'Programa editado', 'programa.borrar': 'Programa borrado',
+  'entrenador.invitar': 'Invitación a entrenador', 'entrenador.revocar': 'Invitación revocada', 'entrenador.activar': 'Entrenador activado',
+  'entrenador.desactivar': 'Entrenador desactivado', 'entrenador.cambiar-estado': 'Estado de entrenador', 'entrenador.especialidades': 'Especialidades editadas',
+  'horario.guardar': 'Horario guardado', 'turno.aprobar': 'Cambio de turno aprobado', 'turno.rechazar': 'Cambio de turno rechazado',
+  'turno.cancelar': 'Cambio de turno cancelado', 'turno.decisión': 'Cambio de turno',
+  'inventario.crear': 'Artículo agregado', 'inventario.editar': 'Inventario editado', 'inventario.borrar': 'Artículo borrado',
+};
+let reportsMonth = '';
+async function loadReports() {
+  if (!currentUser || currentUser.role !== 'owner') return;
+  const input = document.getElementById('reportMonth');
+  if (!reportsMonth) reportsMonth = todayIso().slice(0, 7);
+  input.value = reportsMonth;
+  try {
+    const [sm, audit] = await Promise.all([api.reports.summary(reportsMonth), api.reports.audit()]);
+    document.getElementById('repSummary').innerHTML = [
+      ['Ingresos', fmtMoney(sm.income), `${sm.payments} ${sm.payments === 1 ? 'pago' : 'pagos'}`, 'blue'],
+      ['Visitas', sm.visits, `${sm.visitors} ${sm.visitors === 1 ? 'miembro distinto' : 'miembros distintos'}`, 'blue'],
+      ['Miembros nuevos', sm.new_members, `${sm.members_active} activos · ${sm.members_inactive} inactivos`, 'green'],
+      ['Por cobrar', sm.overdue, 'membresías vencidas o sin pago', sm.overdue ? 'red' : 'green'],
+    ].map(([t, v, sub, c]) => `<div class="pay-tile ${c}"><div class="pay-tile-title">${t}</div><div class="pay-tile-value">${esc(v)}</div><div class="pay-tile-sub">${esc(sub)}</div></div>`).join('');
+    document.getElementById('audit-table-body').innerHTML = audit.length ? audit.map(r => `
+      <tr><td style="white-space:nowrap">${esc(r.at)}</td><td><strong>${esc(r.user)}</strong></td><td>${esc(AUDIT_LABEL[r.action] || r.action)}</td><td>${esc(r.detail || '')}</td></tr>`).join('')
+      : '<tr><td colspan="4" class="empty-cell">Aún no hay cambios registrados</td></tr>';
+  } catch (e) { setFeedback(document.getElementById('reportsFeedback'), 'err', e.message); }
+}
+function downloadCsv(filename, text) {
+  const blob = new Blob(['\ufeff' + text.replace(/^\ufeff/, '')], { type: 'text/csv;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = filename;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+function attachReports() {
+  const page = document.getElementById('page-reports');
+  if (!page) return;
+  document.getElementById('reportMonth').addEventListener('change', (e) => {
+    if (/^\d{4}-\d{2}$/.test(e.target.value)) { reportsMonth = e.target.value; loadReports(); }
+  });
+  document.getElementById('exportGrid').addEventListener('click', async (e) => {
+    const b = e.target.closest('[data-export]');
+    if (!b) return;
+    const fb = document.getElementById('reportsFeedback');
+    b.disabled = true;
+    try {
+      const { filename, text } = await api.reports.exportCsv(b.dataset.export, reportsMonth);
+      downloadCsv(filename, text);
+      setFeedback(fb, 'ok', `Descargado: ${filename}. Ábrelo con Excel.`);
+    } catch (err) { setFeedback(fb, 'err', err.message); }
+    finally { b.disabled = false; }
+  });
+}
+
 function attachTrainers() {
   const page = document.getElementById('page-trainers');
   if (!page) return;
@@ -1935,6 +2117,9 @@ function navigate(id, btn) {
   if (id === 'access') { loadAttendance(); setTimeout(() => { const i = document.getElementById('checkinInput'); if (i) i.focus(); }, 200); }
   if (id === 'classes') loadClasses();
   if (id === 'payments') loadPayments();
+  if (id === 'notifications') loadAlerts();
+  if (id === 'inventory') loadInventory();
+  if (id === 'reports') loadReports();
   if(btn) btn.classList.add('active');
   document.getElementById('topbar').style.display = isAuth ? 'none' : 'flex';
   document.getElementById('main-footer').style.display = isAuth ? 'none' : 'flex';
@@ -2017,7 +2202,6 @@ document.body.classList.add('booting'); // oculta el panel hasta saber si hay se
 document.addEventListener('DOMContentLoaded', async () => {
   restoreSettings();
   renderActividad();
-  renderAlerts();
   // Si el CDN de ApexCharts no carga, el resto del panel debe seguir funcionando.
   try { initCharts(); } catch (e) { console.error('Gráficas no disponibles:', e); }
   attachSearch();
@@ -2028,6 +2212,8 @@ document.addEventListener('DOMContentLoaded', async () => {
   attachAccess();
   attachClasses();
   attachSwaps();
+  attachInventory();
+  attachReports();
   attachNotes();
   attachPayments();
   attachSchedule();

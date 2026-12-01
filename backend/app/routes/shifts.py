@@ -6,6 +6,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
+from .. import audit
 from ..billing import GYM_TZ, today_local
 from ..database import get_db
 from ..deps import require_owner, require_staff
@@ -142,6 +143,8 @@ def decide_swap(swap_id: int, payload: SwapDecision, user: User = Depends(requir
             swap.status = "approved"
         swap.decided_by = user.id
         swap.decided_at = utcnow()
+    audit.record(db, user, "turno." + {"approve": "aprobar", "reject": "rechazar", "cancel": "cancelar"}[payload.action],
+                 f"{_user_name(db, swap.requester_id)} · {swap.class_date} {swap.block} {swap.post}" + (f" → {_user_name(db, swap.cover_id)}" if swap.cover_id else ""))
     db.commit()
     db.refresh(swap)
     return _swap_out(db, swap)
