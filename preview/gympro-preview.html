@@ -658,6 +658,16 @@ body.theme-dark .export-btn{border-color:rgba(255,255,255,.14);}
 @media (max-width:560px){.rep-summary{grid-template-columns:1fr;}}
 .tables-page > .form-feedback{margin:0 0 12px;}
 
+/* Instalaciones: todas las tarjetas del mismo alto, con el pie alineado abajo */
+.projects-grid{align-items:stretch;}
+.project-card{display:flex;flex-direction:column;height:100%;}
+.project-img-placeholder{flex:0 0 auto;}
+.project-body{flex:1 1 auto;}
+.project-footer{flex:0 0 auto;margin-top:auto;}
+@media (max-width:1180px){.projects-grid{grid-template-columns:repeat(2,1fr);}}
+@media (max-width:480px){.projects-grid{grid-template-columns:1fr;}}
+.project-footer{min-height:60px;flex-wrap:wrap;gap:6px 10px;}
+
 /* ── Solo vista previa ── */
 :root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);}
 html{scroll-padding-top:env(safe-area-inset-top,0px);}
