@@ -764,6 +764,11 @@ body.theme-dark .export-btn{border-color:rgba(255,255,255,.14);}
   .qty-step{gap:6px;}
 }
 
+/* Etiqueta discreta para los datos de ejemplo del Dashboard y los mensajes */
+.sample-tag{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:99px;border:1px dashed var(--gray-300);background:transparent;color:var(--gray-500);font-size:9.5px;font-weight:700;letter-spacing:.3px;text-transform:uppercase;vertical-align:middle;white-space:nowrap;line-height:1.6;}
+.chart-card-title .sample-tag{display:table;margin:4px 0 2px;}
+.stat-label .sample-tag{display:table;margin:3px 0 0 auto;}
+
 /* ── Solo vista previa ── */
 :root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);}
 html{scroll-padding-top:env(safe-area-inset-top,0px);}
@@ -883,7 +888,7 @@ html{scroll-padding-top:env(safe-area-inset-top,0px);}
           <svg viewBox="0 0 24 24"><path d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
         </div>
         <div class="stat-body">
-          <div class="stat-label">Ingresos de Hoy</div>
+          <div class="stat-label">Ingresos de Hoy <span class="sample-tag" title="Datos de ejemplo">Ejemplo</span></div>
           <div class="stat-value">$1.84M</div>
           <div class="stat-footer"><strong class="text-green">+12%</strong> vs semana pasada</div>
         </div>
@@ -903,7 +908,7 @@ html{scroll-padding-top:env(safe-area-inset-top,0px);}
           <svg viewBox="0 0 24 24"><path d="M12 11a4 4 0 100-8 4 4 0 000 8zM4 21a8 8 0 0116 0z"/></svg>
         </div>
         <div class="stat-body">
-          <div class="stat-label">Nuevas Inscripciones</div>
+          <div class="stat-label">Nuevas Inscripciones <span class="sample-tag" title="Datos de ejemplo">Ejemplo</span></div>
           <div class="stat-value">47</div>
           <div class="stat-footer"><strong class="text-red">-3%</strong> vs ayer</div>
         </div>
@@ -927,7 +932,7 @@ html{scroll-padding-top:env(safe-area-inset-top,0px);}
       <div class="chart-card">
         <div class="chart-card-header">
           <div>
-            <div class="chart-card-title">Usuarios Activos</div>
+            <div class="chart-card-title">Usuarios Activos <span class="sample-tag">Datos de ejemplo</span></div>
             <div class="chart-card-desc" id="desc-users">Visitas esta semana por día</div>
           </div>
           <div class="period-toggle">
@@ -946,7 +951,7 @@ html{scroll-padding-top:env(safe-area-inset-top,0px);}
       <div class="chart-card" data-roles="owner" hidden>
         <div class="chart-card-header">
           <div>
-            <div class="chart-card-title">Ventas</div>
+            <div class="chart-card-title">Ventas <span class="sample-tag">Datos de ejemplo</span></div>
             <div class="chart-card-desc" id="desc-sales">Ingresos de esta semana por día (millones COP)</div>
           </div>
           <div class="period-toggle">
@@ -965,7 +970,7 @@ html{scroll-padding-top:env(safe-area-inset-top,0px);}
       <div class="chart-card">
         <div class="chart-card-header">
           <div>
-            <div class="chart-card-title">Clases Completadas</div>
+            <div class="chart-card-title">Clases Completadas <span class="sample-tag">Datos de ejemplo</span></div>
             <div class="chart-card-desc" id="desc-tasks">Clases dictadas esta semana por día</div>
           </div>
           <div class="period-toggle">
@@ -1000,7 +1005,7 @@ html{scroll-padding-top:env(safe-area-inset-top,0px);}
 
       <div class="card">
         <div class="card-header">
-          <div style="font-size:14px;font-weight:700;color:var(--gray-800);">Actividad Reciente</div>
+          <div style="font-size:14px;font-weight:700;color:var(--gray-800);">Actividad Reciente <span class="sample-tag">Datos de ejemplo</span></div>
           <div style="font-size:12px;color:var(--gray-400);margin-top:2px;">↑ <strong>+18%</strong> este mes</div>
         </div>
         <div class="card-body">
@@ -1075,7 +1080,7 @@ html{scroll-padding-top:env(safe-area-inset-top,0px);}
         <div class="inbox">
           <div class="inbox-list">
             <div class="inbox-toolbar">
-              <div class="section-title" style="margin:0;">Bandeja de entrada</div>
+              <div class="section-title" style="margin:0;">Bandeja de entrada <span class="sample-tag">Datos de ejemplo</span></div>
               <div class="inbox-filters" role="group" aria-label="Filtrar mensajes">
                 <button class="inbox-filter active" data-inbox-filter="all">Todos</button>
                 <button class="inbox-filter" data-inbox-filter="unread">No leídos</button>

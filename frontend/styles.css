@@ -754,3 +754,8 @@ body.theme-dark .export-btn{border-color:rgba(255,255,255,.14);}
   .cl-x,.sch-remove,.qty-step button{min-width:36px;min-height:36px;}
   .qty-step{gap:6px;}
 }
+
+/* Etiqueta discreta para los datos de ejemplo del Dashboard y los mensajes */
+.sample-tag{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:99px;border:1px dashed var(--gray-300);background:transparent;color:var(--gray-500);font-size:9.5px;font-weight:700;letter-spacing:.3px;text-transform:uppercase;vertical-align:middle;white-space:nowrap;line-height:1.6;}
+.chart-card-title .sample-tag{display:table;margin:4px 0 2px;}
+.stat-label .sample-tag{display:table;margin:3px 0 0 auto;}
