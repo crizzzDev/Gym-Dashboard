@@ -709,6 +709,44 @@ tr.row-click:focus-visible{outline:2px solid var(--blue-600);outline-offset:-2px
 .kv.wide{grid-column:1/-1;}
 @media (max-width:480px){.detail-box{padding:20px 16px;}}
 
+/* ── Alertas: columnas centradas ── */
+.center-cols th,.center-cols td{text-align:center;}
+
+/* ── Móvil: filas como tarjetas en vez de deslizar la tabla ── */
+@media (max-width:768px){
+  .tbl-stack,.tbl-stack tbody{display:block;width:100%;}
+  .tbl-stack thead{display:none;}
+  .tbl-stack tr{display:block;padding:12px 16px;border-bottom:1px solid var(--gray-200);}
+  .tbl-stack tr:last-child{border-bottom:0;}
+  .tbl-stack td{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:5px 0;border:0;text-align:right;min-width:0;overflow-wrap:anywhere;}
+  .tbl-stack td::before{content:attr(data-label);flex-shrink:0;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.4px;color:var(--gray-400);text-align:left;}
+  .tbl-stack td:not([data-label])::before{display:none;}
+  .tbl-stack td[data-primary]{justify-content:flex-start;text-align:left;padding-bottom:8px;}
+  .tbl-stack td:not([data-label]):not([data-primary]){justify-content:flex-end;}
+  .tbl-stack td[colspan]{justify-content:center;text-align:center;}
+  .tbl-stack .tbl-actions{gap:14px;}
+  .tbl-stack tbody tr:hover td{background:transparent;}
+  .center-cols td{text-align:right;}
+  /* Turnos de la semana: día y turno como cabeceras, los dos selectores lado a lado */
+  .schedule-table,.schedule-table tbody{display:block;width:100%;}
+  .schedule-table thead{display:none;}
+  .schedule-table tr{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:8px 14px;border:0;}
+  .schedule-table td{display:block;padding:0;border:0 !important;min-width:0;}
+  .schedule-table td.sch-day{grid-column:1/-1;border-radius:8px;padding:8px 12px;text-align:left;margin-top:8px;}
+  .schedule-table td.sch-block{grid-column:1/-1;text-align:left;}
+  .schedule-table td.sch-block .author-email{display:inline;margin-left:8px;}
+  .schedule-table .sch-select{min-width:0;width:100%;}
+  .sch-area-cell{min-width:0;}
+}
+@media (max-width:768px){
+  .hrs-cell{min-width:0;width:100%;justify-content:flex-end;flex-wrap:wrap;gap:4px 10px;}
+  .hrs-bar{flex:1 1 80px;min-width:60px;}
+}
+
+@media (max-width:768px){
+  .tbl-stack .cell-val{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:4px 8px;min-width:0;text-align:right;}
+}
+
 /* ── Solo vista previa ── */
 :root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);}
 html{scroll-padding-top:env(safe-area-inset-top,0px);}
@@ -1065,7 +1103,7 @@ html{scroll-padding-top:env(safe-area-inset-top,0px);}
     </div>
     <div class="card">
       <div class="card-header-gradient card-header-actions"><h3>Turnos sin cubrir · próximos 7 días</h3></div>
-      <div style="overflow-x:auto;"><table class="data-table">
+      <div style="overflow-x:auto;"><table class="data-table center-cols">
         <thead><tr><th>Día</th><th>Turno</th><th>Falta</th></tr></thead>
         <tbody id="alert-gaps-body"></tbody>
       </table></div>
@@ -2823,6 +2861,40 @@ function attachDetails() {
   });
   document.getElementById('mdEdit').addEventListener('click', () => { const id = detailMemberId; closeDetail(); openEditModal(id); });
   document.getElementById('mdNotes').addEventListener('click', () => { const id = detailMemberId; closeDetail(); openNotes(id); });
+}
+
+
+// ── Tablas en móvil: cada fila pasa a ser una tarjeta (sin deslizamiento horizontal) ──
+const STACK_PAGES = '#page-notifications,#page-access,#page-payments,#page-inventory,#page-reports,#page-trainers';
+function labelStackTables() {
+  document.querySelectorAll(STACK_PAGES.split(',').map(s => `${s} table.data-table:not(.schedule-table)`).join(',')).forEach(tbl => {
+    tbl.classList.add('tbl-stack');
+    const heads = [...tbl.querySelectorAll('thead th')].map(th => th.textContent.trim());
+    tbl.querySelectorAll('tbody tr').forEach(tr => {
+      if (tr.dataset.stacked) return;
+      const cells = [...tr.children];
+      if (!cells.length) return;
+      tr.dataset.stacked = '1';
+      if (cells.length === 1 || cells[0].colSpan > 1) return;      // fila de "sin datos"
+      cells.forEach((td, i) => {
+        if (i === 0) td.dataset.primary = '1';
+        else if (heads[i]) {
+          td.dataset.label = heads[i];
+          const w = document.createElement('span');
+          w.className = 'cell-val';
+          while (td.firstChild) w.appendChild(td.firstChild);
+          td.appendChild(w);
+        }
+      });
+    });
+  });
+}
+function attachStackTables() {
+  let queued = false;
+  const run = () => { queued = false; labelStackTables(); };
+  new MutationObserver(() => { if (!queued) { queued = true; requestAnimationFrame(run); } })
+    .observe(document.body, { childList: true, subtree: true });
+  labelStackTables();
 }
 
 function renderActividad() {
@@ -4686,6 +4758,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   attachReports();
   attachNotes();
   attachDetails();
+  attachStackTables();
   attachPayments();
   attachSchedule();
   attachSpecialties();

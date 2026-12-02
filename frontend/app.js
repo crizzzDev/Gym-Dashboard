@@ -439,6 +439,40 @@ function attachDetails() {
   document.getElementById('mdNotes').addEventListener('click', () => { const id = detailMemberId; closeDetail(); openNotes(id); });
 }
 
+
+// ── Tablas en móvil: cada fila pasa a ser una tarjeta (sin deslizamiento horizontal) ──
+const STACK_PAGES = '#page-notifications,#page-access,#page-payments,#page-inventory,#page-reports,#page-trainers';
+function labelStackTables() {
+  document.querySelectorAll(STACK_PAGES.split(',').map(s => `${s} table.data-table:not(.schedule-table)`).join(',')).forEach(tbl => {
+    tbl.classList.add('tbl-stack');
+    const heads = [...tbl.querySelectorAll('thead th')].map(th => th.textContent.trim());
+    tbl.querySelectorAll('tbody tr').forEach(tr => {
+      if (tr.dataset.stacked) return;
+      const cells = [...tr.children];
+      if (!cells.length) return;
+      tr.dataset.stacked = '1';
+      if (cells.length === 1 || cells[0].colSpan > 1) return;      // fila de "sin datos"
+      cells.forEach((td, i) => {
+        if (i === 0) td.dataset.primary = '1';
+        else if (heads[i]) {
+          td.dataset.label = heads[i];
+          const w = document.createElement('span');
+          w.className = 'cell-val';
+          while (td.firstChild) w.appendChild(td.firstChild);
+          td.appendChild(w);
+        }
+      });
+    });
+  });
+}
+function attachStackTables() {
+  let queued = false;
+  const run = () => { queued = false; labelStackTables(); };
+  new MutationObserver(() => { if (!queued) { queued = true; requestAnimationFrame(run); } })
+    .observe(document.body, { childList: true, subtree: true });
+  labelStackTables();
+}
+
 function renderActividad() {
   document.getElementById('orders-timeline').innerHTML = actividadData.map(o => `
     <div class="timeline-item">
@@ -2300,6 +2334,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   attachReports();
   attachNotes();
   attachDetails();
+  attachStackTables();
   attachPayments();
   attachSchedule();
   attachSpecialties();
