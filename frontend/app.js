@@ -193,18 +193,19 @@ function renderProgramsTable(tbodyId) {
   if (tbodyId === 'projects-table-body') return renderDashPrograms();   // el dashboard muestra instructores y horarios
   const tbody = document.getElementById(tbodyId);
   if (!tbody) return;
-  if (!programsData.length) { tbody.innerHTML = `<tr><td colspan="2" class="empty-cell">Aún no hay programas.</td></tr>`; return; }
-  tbody.innerHTML = programsData.map(p => {
-    const names = programInstructors(p);
-    return `
-    <tr class="row-click" tabindex="0" role="button" data-program-detail="${Number(p.id)}" aria-label="Ver detalle de ${esc(p.name)}">
+  tbody.innerHTML = programsData.map(p => `
+    <tr class="row-click" data-program-detail="${Number(p.id)}">
       <td><div class="tbl-company">
-        <div class="prog-logo" style="background:${safeColor(p.color)}">${esc(p.logo)}</div>
-        <span>${esc(p.name)}</span>
+        <div style="width:30px;height:30px;border-radius:6px;background:${safeColor(p.color)};display:grid;place-items:center;font-size:11px;font-weight:700;color:white;">${esc(p.logo)}</div>
+        ${esc(p.name)}
       </div></td>
-      <td><div class="member-stack">${names.slice(0, 4).map((n, i) => `<div class="member-placeholder" title="${esc(n)}" style="background:${memberColors[i % memberColors.length]}">${esc(initialsOf(n))}</div>`).join('') || '<span class="wk-none">—</span>'}${names.length > 4 ? `<div class="member-placeholder more">+${names.length - 4}</div>` : ''}</div></td>
-    </tr>`;
-  }).join('');
+      <td class="col-extra"><div class="member-stack">${p.members.map((m,i)=>`<div class="member-placeholder" style="background:${memberColors[i%memberColors.length]}">${esc(m)}</div>`).join('')}</div></td>
+      ${isOwner() ? `<td class="col-budget">${esc(p.budget)}</td>` : ''}
+      <td class="col-extra"><div class="progress-bar-wrap">
+        <span class="progress-pct">${Number(p.completion) || 0}%</span>
+        <div class="progress-bar"><div class="progress-bar-fill${p.completion===100?' done':''}" style="width:${Number(p.completion) || 0}%"></div></div>
+      </div></td>
+    </tr>`).join('');
 }
 
 // ── Dashboard: Programas (instructores con horarios) y Planes (Básico vs Premium) ──
@@ -345,20 +346,23 @@ function renderMembersTable(list = membersData) {
   const tbody = document.getElementById('authors-table-body');
   if (!tbody) return;
   if (list.length === 0) {
-    tbody.innerHTML = `<tr><td colspan="2" style="text-align:center;padding:24px;color:var(--gray-400);font-size:13px;">Sin resultados</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;padding:24px;color:var(--gray-400);font-size:13px;">Sin resultados</td></tr>`;
     return;
   }
   tbody.innerHTML = list.map(m => `
-    <tr class="row-click" tabindex="0" role="button" data-member-detail="${Number(m.id)}" aria-label="Ver detalle de ${esc(m.name)}">
+    <tr class="row-click" data-member-detail="${Number(m.id)}">
       <td><div class="author-cell">
-        <div class="avatar-box" style="background:${safeColor(m.color)};">${esc(m.initials)}</div>
-        <div class="author-main"><div class="author-name">${esc(m.name)}</div>
+        <div style="width:36px;height:36px;border-radius:8px;background:${safeColor(m.color)};display:grid;place-items:center;font-size:13px;font-weight:700;color:white;flex-shrink:0;">${esc(m.initials)}</div>
+        <div class="author-main"><div class="author-name">${esc(m.name)}</div><div class="author-email">${esc(m.email)}</div>
           <div class="author-sub">${membershipChip(m.paid_until)}<span>${esc(memberDueShort(m.paid_until))}</span></div></div>
       </div></td>
+      <td class="col-extra"><div class="job-title">${esc(m.plan[0])}</div><div class="job-dept">${esc(m.plan[1] || '')}</div></td>
       <td class="plan-col"><span class="chip ${m.active ? (m.plan[0]==='Premium'?'premium':'basic') : 'inactive'}">${m.active ? esc((m.plan[0] || '').toUpperCase()) : 'INACTIVO'}</span></td>
+      <td class="col-extra">${membershipChip(m.paid_until)}<div class="job-dept">${esc(m.code || '')}</div></td>
+      <td class="col-extra">${esc(m.date)}</td>
+      <td class="tbl-actions col-extra"><a href="#" data-notes-member="${Number(m.id)}">Notas</a><a href="#" data-member-id="${Number(m.id)}">Editar</a></td>
     </tr>`).join('');
 }
-
 
 // ── Cuadros de detalle (Miembros y Programas): fondo borroso hasta cerrar ──
 function memberDueShort(paidUntil) {
@@ -425,9 +429,14 @@ function openProgramDetail(id) {
 
 function attachDetails() {
   document.addEventListener('click', (e) => {
-    const mr = e.target.closest('[data-member-detail]');
+    const nl = e.target.closest('a[data-notes-member]');
+    if (nl) { e.preventDefault(); openNotes(Number(nl.dataset.notesMember)); return; }
+    const el = e.target.closest('a[data-member-id]');
+    if (el) { e.preventDefault(); openEditModal(Number(el.dataset.memberId)); return; }
+    const mobile = window.matchMedia('(max-width:768px)').matches;
+    const mr = mobile && e.target.closest('[data-member-detail]');
     if (mr) { openMemberDetail(Number(mr.dataset.memberDetail)); return; }
-    const pr = e.target.closest('[data-program-detail]');
+    const pr = mobile && e.target.closest('[data-program-detail]');
     if (pr) { openProgramDetail(Number(pr.dataset.programDetail)); return; }
     if (e.target.closest('.detail-close') || DETAIL_MODALS.includes(e.target.id)) closeDetail();
   });
@@ -443,7 +452,7 @@ function attachDetails() {
 // ── Tablas en móvil: cada fila pasa a ser una tarjeta (sin deslizamiento horizontal) ──
 const STACK_PAGES = '#page-notifications,#page-access,#page-payments,#page-inventory,#page-reports,#page-trainers';
 function labelStackTables() {
-  document.querySelectorAll(STACK_PAGES.split(',').map(s => `${s} table.data-table:not(.schedule-table)`).join(',')).forEach(tbl => {
+  document.querySelectorAll(STACK_PAGES.split(',').map(s => `${s} table.data-table:not(.schedule-table):not(.center-cols)`).join(',')).forEach(tbl => {
     tbl.classList.add('tbl-stack');
     const heads = [...tbl.querySelectorAll('thead th')].map(th => th.textContent.trim());
     tbl.querySelectorAll('tbody tr').forEach(tr => {

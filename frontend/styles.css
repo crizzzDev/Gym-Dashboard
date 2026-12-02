@@ -675,13 +675,11 @@ body.theme-dark .export-btn{border-color:rgba(255,255,255,.14);}
 }
 
 /* ── Cuadros de detalle (Miembros / Programas) ── */
-tr.row-click{cursor:pointer;}
-tr.row-click:focus-visible{outline:2px solid var(--blue-600);outline-offset:-2px;}
+
 .avatar-box{width:36px;height:36px;border-radius:8px;display:grid;place-items:center;font-size:13px;font-weight:700;color:#fff;flex-shrink:0;}
 .avatar-box.lg{width:52px;height:52px;border-radius:12px;font-size:17px;}
 .author-main{min-width:0;}
-.author-sub{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin-top:3px;font-size:12px;color:var(--gray-400);}
-.plan-col{text-align:right;white-space:nowrap;}
+.author-sub{display:none;}
 .member-placeholder.more{background:var(--gray-400);}
 .prog-logo.lg{width:52px;height:52px;border-radius:12px;font-size:16px;display:grid;place-items:center;color:#fff;font-weight:700;flex-shrink:0;}
 .detail-backdrop{backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px);background:rgba(2,6,23,.5);}
@@ -717,7 +715,6 @@ tr.row-click:focus-visible{outline:2px solid var(--blue-600);outline-offset:-2px
   .tbl-stack td[colspan]{justify-content:center;text-align:center;}
   .tbl-stack .tbl-actions{gap:14px;}
   .tbl-stack tbody tr:hover td{background:transparent;}
-  .center-cols td{text-align:right;}
   /* Turnos de la semana: día y turno como cabeceras, los dos selectores lado a lado */
   .schedule-table,.schedule-table tbody{display:block;width:100%;}
   .schedule-table thead{display:none;}
@@ -736,4 +733,14 @@ tr.row-click:focus-visible{outline:2px solid var(--blue-600);outline-offset:-2px
 
 @media (max-width:768px){
   .tbl-stack .cell-val{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:4px 8px;min-width:0;text-align:right;}
+}
+
+/* Móvil: Miembros y Programas en lista compacta (el detalle se abre en un cuadro) */
+@media (max-width:768px){
+  .col-extra{display:none;}
+  tr.row-click{cursor:pointer;}
+  .author-email{display:none;}
+  .author-sub{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin-top:3px;font-size:12px;color:var(--gray-400);}
+  .plan-col{text-align:right;white-space:nowrap;}
+  .col-budget{text-align:right;white-space:nowrap;font-weight:600;}
 }
