@@ -1,19 +1,66 @@
-# GymPro — Panel Administrativo Full-Stack
+# GymPro — Panel de gestión para gimnasios
 
-Panel administrativo para gimnasios con frontend en HTML/CSS/JS vanilla + ApexCharts y backend en **FastAPI + SQLite**.
+Panel administrativo para un gimnasio: miembros, membresías y pagos, control de acceso, reservas de clases,
+turnos del equipo, inventario, alertas y reportes. **Proyecto de portafolio** con frontend en HTML/CSS/JS vanilla y
+backend en **FastAPI + SQLAlchemy** (SQLite en local, Postgres en producción). Funciona en escritorio y en móvil.
 
-```
-gym-dashboard-fullstack/
-├── backend/
-│   ├── app/             # FastAPI app: rutas, modelos, esquemas, seed
-│   ├── requirements.txt
-│   └── run.py           # entrypoint (uvicorn)
-└── frontend/
-    ├── index.html       # markup
-    ├── styles.css       # estilos
-    ├── app.js           # lógica del dashboard
-    └── api.js           # cliente fetch
-```
+> Las tarjetas "Ingresos de Hoy" y "Nuevas Inscripciones", las gráficas del Dashboard, la actividad reciente y la
+> bandeja de mensajes son **datos de ejemplo** a propósito, para mostrar cómo se vería el panel con actividad
+> (llevan la etiqueta *Datos de ejemplo*). Todo lo demás sale de la API.
+
+## Capturas
+
+| | |
+|---|---|
+| ![Miembros](docs/screenshots/escritorio-miembros.png) | ![Pagos](docs/screenshots/escritorio-pagos.png) |
+| ![Clases](docs/screenshots/escritorio-clases.png) | ![Acceso](docs/screenshots/escritorio-acceso.png) |
+| ![Turnos de la semana](docs/screenshots/escritorio-entrenadores.png) | ![Inventario](docs/screenshots/escritorio-inventario.png) |
+| ![Alertas](docs/screenshots/escritorio-alertas.png) | ![Reportes](docs/screenshots/escritorio-reportes.png) |
+
+**En el móvil** las tablas pasan a tarjetas (sin deslizar de lado) y Miembros y Programas se abren en un cuadro de detalle:
+
+| Menú | Miembros | Detalle | Pagos | Turnos |
+|---|---|---|---|---|
+| <img src="docs/screenshots/movil-menu.png" width="150"> | <img src="docs/screenshots/movil-miembros.png" width="150"> | <img src="docs/screenshots/movil-detalle.png" width="150"> | <img src="docs/screenshots/movil-pagos.png" width="150"> | <img src="docs/screenshots/movil-turnos.png" width="150"> |
+
+## Qué incluye
+
+- **Miembros y membresías**: directorio con buscador en vivo, código por miembro (`GP-0001`), estado de la membresía
+  (al día, por vencer, vencida, sin pago) y notas de evolución.
+- **Pagos** (administrador): cobros pendientes, pagos de 1 a 12 meses, historial e ingresos del mes.
+- **Acceso**: registro de entradas con lector de códigos o a mano, con aviso del estado de la membresía.
+- **Clases**: reservas con cupo por área, lista de espera automática y regla de membresía vigente.
+- **Equipo**: invitaciones de un solo uso, horario semanal con validación (cobertura y máximo 42 h), cambios de
+  turno con aprobación y horas trabajadas.
+- **Alertas, inventario y reportes**: equipos dañados o con poco stock, turnos sin cubrir, miembros que dejaron de
+  venir, exportación a CSV y registro de cambios.
+- **Roles**: administrador y entrenador, con permisos distintos en la interfaz y en la API.
+- **Tema claro y oscuro**, y diseño adaptable a móvil.
+
+## Entrar a la demostración
+
+| Rol | Usuario | Contraseña |
+|---|---|---|
+| Administrador | `admin@gymanalytics.co` | `gympro123` |
+| Entrenador | `Trainer646` (también `Trainer214`, `387`, `520`, `733`, `158`, `902`, `471`) | `entrena123` |
+
+Son credenciales de **demostración** de la vista previa simulada (`preview/`); en el backend real el primer uso crea
+la cuenta del administrador y los entrenadores entran con una invitación (ver más abajo).
+
+## Decisiones técnicas
+
+- **Contraseñas con scrypt** y sesiones con **token opaco en cookie HttpOnly** (no JWT en `localStorage`); límite de
+  intentos de inicio de sesión.
+- **Permisos en el servidor**: dependencias `require_staff` / `require_owner` en cada ruta; la interfaz solo oculta,
+  nunca es la barrera.
+- **Reglas de negocio en un solo lugar**: precios y estado de membresía en `backend/app/billing.py`; horario efectivo
+  (turnos fijos + cambios aprobados) en `backend/app/schedule.py`.
+- **Registro de cambios** (`audit.py`) guardado en la misma transacción que cada operación.
+- **CSV seguros**: BOM para que Excel respete las tildes y escape de celdas que empiezan con `=`, `+`, `-` o `@`.
+- **Móvil**: en pantallas pequeñas las filas pasan a tarjetas con la etiqueta de cada dato, los modales atrapan el
+  foco y las zonas táctiles miden al menos ~36 px.
+- **Vista previa sin backend**: `preview/mock-api.js` replica las reglas del servidor para poder probar la interfaz
+  con un solo archivo HTML.
 
 ## Cómo correrlo
 
@@ -108,16 +155,16 @@ el archivo `render.yaml` crea el servicio web y una base Postgres y conecta `DAT
 
 ## Persistencia
 
-En local, los datos se guardan en `backend/gympro.db` (SQLite, creado en el primer arranque y excluido de git). En el primer inicio se cargan **6 miembros y 6 programas de ejemplo** (seed). Para resetear la base, eliminá el archivo `gympro.db` y reiniciá.
+En local, los datos se guardan en `backend/gympro.db` (SQLite, creado en el primer arranque y excluido de git). En el primer inicio se cargan miembros, programas, pagos, asistencias e inventario de ejemplo (seed). Para resetear la base, eliminá el archivo `gympro.db` y reiniciá.
 
 ## Funcionalidades destacadas
 
 - **Buscador en vivo**: el input del topbar filtra por nombre, email o disciplina y actualiza la tabla en tiempo real. Si estás en otra vista, salta automáticamente a la lista de Miembros.
 - **Editar y eliminar miembros**: el enlace "Editar" de la tabla abre un modal para modificar nombre, email, plan, disciplina y estado, o eliminar al miembro. Un email repetido devuelve un error claro (409).
-- **Registro de miembros**: el formulario "Registrarse" (lateral izquierdo → Acceso → Registrarse) crea un miembro nuevo en la base de datos. Aparece al instante en la tabla y queda persistido entre recargas.
+- **Alta de miembros**: el botón "+ Agregar miembro" crea un miembro nuevo en la base de datos. Aparece al instante en la tabla y queda persistido entre recargas.
 - **Stats reactivos**: el contador "Miembros Activos" se lee de `/api/stats` y se actualiza con cada alta, edición o baja.
 
-> Nota: el resto de tarjetas, gráficas, actividad y alertas del dashboard son datos de ejemplo (aún no vienen de la API). El panel tampoco tiene autenticación todavía.
+> Nota: las tarjetas "Ingresos de Hoy" y "Nuevas Inscripciones", las gráficas, la actividad reciente y los mensajes del dashboard son datos de ejemplo (llevan la etiqueta *Datos de ejemplo*).
 - **Sección "Mi Perfil"**: ajustada para que el banner y el avatar no se superpongan con la barra superior.
 
 ## Stack
@@ -161,3 +208,12 @@ Las reglas (horas, máximo semanal, quién cubre a quién) están en `backend/ro
 - **Inventario** (administrador y entrenadores): máquinas, accesorios y suplementos con cantidad (botones + y −), mínimo para avisar y estado (funciona / en mantenimiento / dañado). Borrar es solo del administrador.
 - **Reportes** (solo administrador): resumen del mes (ingresos, visitas, miembros nuevos, por cobrar) y exportación a CSV de miembros, pagos, asistencias y horas del equipo. Los CSV llevan BOM para que Excel respete las tildes y escapan celdas que empiezan con `=`, `+`, `-` o `@` (inyección de fórmulas).
 - **Registro de cambios** (solo administrador): quién creó, editó o borró miembros, pagos, programas, turnos, entrenadores e inventario (`backend/app/audit.py`). Se guarda junto con cada operación.
+
+## Próximos pasos
+
+- **Portal del miembro** con su código QR de acceso, sus reservas y su estado de membresía.
+- **Migraciones con Alembic** en lugar de agregar columnas al arrancar.
+- **Pagos en línea** (pasarela) con conciliación automática.
+- **Habeas Data** (Ley 1581 de 2012, Colombia): consentimiento, política de privacidad y exportación o borrado de datos.
+- **Copias de seguridad** de la base de datos y límite de intentos compartido (Redis) si se corre en varias instancias.
+- **Recordatorios por WhatsApp o correo** para membresías por vencer y clases reservadas.
