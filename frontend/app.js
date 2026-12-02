@@ -193,19 +193,18 @@ function renderProgramsTable(tbodyId) {
   if (tbodyId === 'projects-table-body') return renderDashPrograms();   // el dashboard muestra instructores y horarios
   const tbody = document.getElementById(tbodyId);
   if (!tbody) return;
-  tbody.innerHTML = programsData.map(p => `
-    <tr>
+  if (!programsData.length) { tbody.innerHTML = `<tr><td colspan="2" class="empty-cell">Aún no hay programas.</td></tr>`; return; }
+  tbody.innerHTML = programsData.map(p => {
+    const names = programInstructors(p);
+    return `
+    <tr class="row-click" tabindex="0" role="button" data-program-detail="${Number(p.id)}" aria-label="Ver detalle de ${esc(p.name)}">
       <td><div class="tbl-company">
-        <div style="width:30px;height:30px;border-radius:6px;background:${safeColor(p.color)};display:grid;place-items:center;font-size:11px;font-weight:700;color:white;">${esc(p.logo)}</div>
-        ${esc(p.name)}
+        <div class="prog-logo" style="background:${safeColor(p.color)}">${esc(p.logo)}</div>
+        <span>${esc(p.name)}</span>
       </div></td>
-      <td><div class="member-stack">${p.members.map((m,i)=>`<div class="member-placeholder" style="background:${memberColors[i%memberColors.length]}">${esc(m)}</div>`).join('')}</div></td>
-      ${isOwner() ? `<td>${esc(p.budget)}</td>` : ''}
-      <td><div class="progress-bar-wrap">
-        <span class="progress-pct">${Number(p.completion) || 0}%</span>
-        <div class="progress-bar"><div class="progress-bar-fill${p.completion===100?' done':''}" style="width:${Number(p.completion) || 0}%"></div></div>
-      </div></td>
-    </tr>`).join('');
+      <td><div class="member-stack">${names.slice(0, 4).map((n, i) => `<div class="member-placeholder" title="${esc(n)}" style="background:${memberColors[i % memberColors.length]}">${esc(initialsOf(n))}</div>`).join('') || '<span class="wk-none">—</span>'}${names.length > 4 ? `<div class="member-placeholder more">+${names.length - 4}</div>` : ''}</div></td>
+    </tr>`;
+  }).join('');
 }
 
 // ── Dashboard: Programas (instructores con horarios) y Planes (Básico vs Premium) ──
@@ -346,21 +345,98 @@ function renderMembersTable(list = membersData) {
   const tbody = document.getElementById('authors-table-body');
   if (!tbody) return;
   if (list.length === 0) {
-    tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;padding:24px;color:var(--gray-400);font-size:13px;">Sin resultados</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="2" style="text-align:center;padding:24px;color:var(--gray-400);font-size:13px;">Sin resultados</td></tr>`;
     return;
   }
   tbody.innerHTML = list.map(m => `
-    <tr>
+    <tr class="row-click" tabindex="0" role="button" data-member-detail="${Number(m.id)}" aria-label="Ver detalle de ${esc(m.name)}">
       <td><div class="author-cell">
-        <div style="width:36px;height:36px;border-radius:8px;background:${safeColor(m.color)};display:grid;place-items:center;font-size:13px;font-weight:700;color:white;flex-shrink:0;">${esc(m.initials)}</div>
-        <div><div class="author-name">${esc(m.name)}</div><div class="author-email">${esc(m.email)}</div></div>
+        <div class="avatar-box" style="background:${safeColor(m.color)};">${esc(m.initials)}</div>
+        <div class="author-main"><div class="author-name">${esc(m.name)}</div>
+          <div class="author-sub">${membershipChip(m.paid_until)}<span>${esc(memberDueShort(m.paid_until))}</span></div></div>
       </div></td>
-      <td><div class="job-title">${esc(m.plan[0])}</div><div class="job-dept">${esc(m.plan[1] || '')}</div></td>
-      <td><span class="chip ${m.active ? (m.plan[0]==='Premium'?'premium':'basic') : 'inactive'}">${m.active ? esc((m.plan[0] || '').toUpperCase()) : 'INACTIVO'}</span></td>
-      <td>${membershipChip(m.paid_until)}<div class="job-dept">${esc(m.code || '')}</div></td>
-      <td>${esc(m.date)}</td>
-      <td class="tbl-actions"><a href="#" data-notes-member="${Number(m.id)}">Notas</a><a href="#" data-member-id="${Number(m.id)}">Editar</a></td>
+      <td class="plan-col"><span class="chip ${m.active ? (m.plan[0]==='Premium'?'premium':'basic') : 'inactive'}">${m.active ? esc((m.plan[0] || '').toUpperCase()) : 'INACTIVO'}</span></td>
     </tr>`).join('');
+}
+
+
+// ── Cuadros de detalle (Miembros y Programas): fondo borroso hasta cerrar ──
+function memberDueShort(paidUntil) {
+  const { state, days } = membershipOf(paidUntil);
+  if (state === 'sin_pago') return 'nunca ha pagado';
+  if (state === 'vencida') return `venció ${fmtIso(paidUntil).slice(0, 5)}`;
+  return `vence ${fmtIso(paidUntil).slice(0, 5)}`;
+}
+function programInstructors(p) {
+  const real = instructorsOf(areaOfProgram(p.name)).map(x => x.trainer.name);
+  return real.length ? real : (p.members || []);
+}
+const DETAIL_MODALS = ['memberDetailModal', 'programDetailModal'];
+function closeDetail() { DETAIL_MODALS.forEach(id => closeModal(id)); document.body.classList.remove('detail-open'); }
+function openDetail(id) { openModal(id); document.body.classList.add('detail-open'); document.querySelector('#' + id + ' .detail-close')?.focus(); }
+const kv = (k, v) => `<div class="kv"><span>${k}</span><strong>${v}</strong></div>`;
+
+let detailMemberId = null;
+function openMemberDetail(id) {
+  const m = membersData.find(x => x.id === id);
+  if (!m) return;
+  detailMemberId = id;
+  const { state, days } = membershipOf(m.paid_until);
+  document.getElementById('mdAvatar').textContent = m.initials;
+  document.getElementById('mdAvatar').style.background = safeColor(m.color);
+  document.getElementById('mdName').textContent = m.name;
+  document.getElementById('mdCode').textContent = m.code || '';
+  document.getElementById('mdBody').innerHTML = `
+    <div class="detail-status ${MSHIP[state].cls}">${membershipChip(m.paid_until)}<span>${esc(m.paid_until ? dueText(days) : 'Nunca ha pagado')}</span></div>
+    <div class="kv-grid">
+      ${kv('Correo', esc(m.email)).replace('class="kv"','class="kv wide"')}
+      ${kv('Plan', esc(m.plan[0] || '—'))}
+      ${kv('Disciplina', esc(m.plan[1] || '—'))}
+      ${kv('Estado', m.active ? 'Activo' : 'Inactivo')}
+      ${kv('Paga hasta', esc(fmtIso(m.paid_until)))}
+      ${kv('Inscrito', esc(m.date))}
+    </div>`;
+  openDetail('memberDetailModal');
+}
+
+function openProgramDetail(id) {
+  const p = programsData.find(x => x.id === id);
+  if (!p) return;
+  const area = areaOfProgram(p.name);
+  const inst = instructorsOf(area);
+  const slotText = (s) => ['am', 'pm'].map(b => s[b].length ? `${BLOCK_INFO[b].label} (${[...new Set(s[b])].sort().map(d => DAY_SHORT[d]).join(', ')})` : '').filter(Boolean).join(' · ');
+  const pct = Number(p.completion) || 0;
+  document.getElementById('pdLogo').textContent = p.logo;
+  document.getElementById('pdLogo').style.background = safeColor(p.color);
+  document.getElementById('pdName').textContent = p.name;
+  document.getElementById('pdBody').innerHTML = `
+    <div class="kv-grid">
+      ${isOwner() ? kv('Presupuesto', esc(p.budget || 'No asignado')) : ''}
+      ${kv('Instructores', String(inst.length || (p.members || []).length))}
+    </div>
+    <div class="kv-block"><span>Avance</span>
+      <div class="progress-bar-wrap"><span class="progress-pct">${pct}%</span><div class="progress-bar"><div class="progress-bar-fill${pct === 100 ? ' done' : ''}" style="width:${pct}%"></div></div></div></div>
+    <div class="kv-block"><span>Instructores y horarios</span>
+      ${inst.length ? inst.map(x => `<div class="inst-row"><div class="inst-av" style="background:${safeColor(memberColors[Number(x.trainer.id) % memberColors.length])}">${esc(initialsOf(x.trainer.name))}</div><div><div class="inst-name">${esc(x.trainer.name)}</div><div class="job-dept">${esc(slotText(x.slots))}</div></div></div>`).join('')
+        : `<p class="modal-hint" style="margin:6px 0 0;">${(p.members || []).length ? 'Instructores: ' + esc(p.members.join(', ')) + '. Aún sin turnos en el horario.' : 'Sin instructor asignado en el horario.'}</p>`}
+    </div>`;
+  openDetail('programDetailModal');
+}
+
+function attachDetails() {
+  document.addEventListener('click', (e) => {
+    const mr = e.target.closest('[data-member-detail]');
+    if (mr) { openMemberDetail(Number(mr.dataset.memberDetail)); return; }
+    const pr = e.target.closest('[data-program-detail]');
+    if (pr) { openProgramDetail(Number(pr.dataset.programDetail)); return; }
+    if (e.target.closest('.detail-close') || DETAIL_MODALS.includes(e.target.id)) closeDetail();
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') { closeDetail(); return; }
+    if ((e.key === 'Enter' || e.key === ' ') && e.target.matches?.('tr.row-click')) { e.preventDefault(); e.target.click(); }
+  });
+  document.getElementById('mdEdit').addEventListener('click', () => { const id = detailMemberId; closeDetail(); openEditModal(id); });
+  document.getElementById('mdNotes').addEventListener('click', () => { const id = detailMemberId; closeDetail(); openNotes(id); });
 }
 
 function renderActividad() {
@@ -510,12 +586,6 @@ function attachEditModal() {
   if (!tbody || !modal || !form) return;
 
   // Delegación de eventos: funciona aunque la tabla se vuelva a pintar.
-  tbody.addEventListener('click', (e) => {
-    const link = e.target.closest('a[data-member-id]');
-    if (!link) return;
-    e.preventDefault();
-    openEditModal(Number(link.dataset.memberId));
-  });
   document.getElementById('addMemberBtn').addEventListener('click', openCreateModal);
 
   modal.addEventListener('click', (e) => { if (e.target === modal) closeEditModal(); });
@@ -1504,12 +1574,6 @@ async function openNotes(memberId) {
 function attachNotes() {
   const tbody = document.getElementById('authors-table-body');
   if (!tbody) return;
-  tbody.addEventListener('click', (e) => {
-    const a = e.target.closest('a[data-notes-member]');
-    if (!a) return;
-    e.preventDefault();
-    openNotes(Number(a.dataset.notesMember));
-  });
   document.getElementById('notesClose').addEventListener('click', () => closeModal('notesModal'));
   document.getElementById('notesList').addEventListener('click', async (e) => {
     const x = e.target.closest('[data-del-note]');
@@ -2235,6 +2299,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   attachInventory();
   attachReports();
   attachNotes();
+  attachDetails();
   attachPayments();
   attachSchedule();
   attachSpecialties();

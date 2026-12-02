@@ -673,3 +673,29 @@ body.theme-dark .export-btn{border-color:rgba(255,255,255,.14);}
   .stat-icon{width:44px;height:44px;margin-top:-24px;}
   .stat-body{min-width:0;}
 }
+
+/* ── Cuadros de detalle (Miembros / Programas) ── */
+tr.row-click{cursor:pointer;}
+tr.row-click:focus-visible{outline:2px solid var(--blue-600);outline-offset:-2px;}
+.avatar-box{width:36px;height:36px;border-radius:8px;display:grid;place-items:center;font-size:13px;font-weight:700;color:#fff;flex-shrink:0;}
+.avatar-box.lg{width:52px;height:52px;border-radius:12px;font-size:17px;}
+.author-main{min-width:0;}
+.author-sub{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin-top:3px;font-size:12px;color:var(--gray-400);}
+.plan-col{text-align:right;white-space:nowrap;}
+.member-placeholder.more{background:var(--gray-400);}
+.prog-logo.lg{width:52px;height:52px;border-radius:12px;font-size:16px;display:grid;place-items:center;color:#fff;font-weight:700;flex-shrink:0;}
+.detail-backdrop{backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px);background:rgba(2,6,23,.5);}
+.detail-box{position:relative;max-width:520px;max-height:calc(100vh - 32px);overflow-y:auto;}
+.detail-close{position:absolute;top:10px;right:12px;width:34px;height:34px;border:0;border-radius:8px;background:transparent;color:var(--gray-400);font-size:26px;line-height:1;cursor:pointer;}
+.detail-close:hover{background:var(--gray-100);color:var(--gray-800);}
+.detail-head{display:flex;align-items:center;gap:14px;margin:0 36px 16px 0;}
+.detail-head h3{margin:0;font-size:18px;}
+.detail-status{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:10px;background:var(--gray-100);font-size:13px;font-weight:600;margin-bottom:14px;}
+.kv-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px 16px;margin-bottom:14px;}
+.kv{display:flex;flex-direction:column;gap:2px;min-width:0;}
+.kv span,.kv-block>span{font-size:11px;text-transform:uppercase;letter-spacing:.4px;color:var(--gray-400);font-weight:600;}
+.kv strong{font-size:14px;color:var(--gray-800);overflow-wrap:anywhere;}
+.kv-block{margin-bottom:14px;display:flex;flex-direction:column;gap:8px;}
+.kv-block .inst-row{display:flex;align-items:center;gap:10px;}
+.kv.wide{grid-column:1/-1;}
+@media (max-width:480px){.detail-box{padding:20px 16px;}}

@@ -327,7 +327,7 @@
       <div class="card-header-gradient card-header-actions"><h3>Directorio de Miembros</h3><button type="button" class="btn-header" id="addMemberBtn">+ Agregar miembro</button></div>
       <div style="overflow-x:auto;">
         <table class="data-table">
-          <thead><tr><th>Miembro</th><th>Plan / Disciplina</th><th>Estado</th><th>Membresía</th><th>Inscrito</th><th></th></tr></thead>
+          <thead><tr><th>Miembro · membresía</th><th class="plan-col">Plan</th></tr></thead>
           <tbody id="authors-table-body"></tbody>
         </table>
       </div>
@@ -336,7 +336,7 @@
       <div class="card-header-gradient"><h3>Programas & Instructores</h3></div>
       <div style="overflow-x:auto;">
         <table class="data-table">
-          <thead><tr><th>Programa</th><th>Instructores</th><th data-roles="owner" hidden>Presupuesto</th><th>Avance</th><th></th></tr></thead>
+          <thead><tr><th>Programa</th><th>Instructor</th></tr></thead>
           <tbody id="projects-table-body-2"></tbody>
         </table>
       </div>
@@ -841,6 +841,23 @@
         <button type="submit" class="btn-dark" id="specSubmit">Guardar</button>
       </div>
     </form>
+  </div>
+</div>
+
+<div class="modal-backdrop detail-backdrop" id="memberDetailModal" role="dialog" aria-modal="true" aria-labelledby="mdName">
+  <div class="modal-box detail-box">
+    <button type="button" class="detail-close" aria-label="Cerrar">×</button>
+    <div class="detail-head"><div class="avatar-box lg" id="mdAvatar"></div><div><h3 id="mdName"></h3><div class="job-dept" id="mdCode"></div></div></div>
+    <div id="mdBody"></div>
+    <div class="modal-actions"><span style="flex:1"></span><button type="button" class="btn-border" id="mdNotes">Notas</button><button type="button" class="btn-dark" id="mdEdit">Editar</button></div>
+  </div>
+</div>
+
+<div class="modal-backdrop detail-backdrop" id="programDetailModal" role="dialog" aria-modal="true" aria-labelledby="pdName">
+  <div class="modal-box detail-box">
+    <button type="button" class="detail-close" aria-label="Cerrar">×</button>
+    <div class="detail-head"><div class="prog-logo lg" id="pdLogo"></div><div><h3 id="pdName"></h3></div></div>
+    <div id="pdBody"></div>
   </div>
 </div>
 
