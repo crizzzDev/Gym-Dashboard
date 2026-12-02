@@ -362,9 +362,10 @@ body.theme-light .sidebar:not(.tinted) .sidebar-close:is(:hover,:focus-visible) 
   .sidebar{transform:translateX(-100%);}
   .sidebar.open{transform:translateX(0);}
   .main{margin-left:0;}
-  .stat-cards{grid-template-columns:1fr 1fr;}
-  .chart-cards{grid-template-columns:1fr;}
-  .bottom-grid{grid-template-columns:1fr;}
+  .stat-cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;}
+  .chart-cards{grid-template-columns:minmax(0,1fr);}
+  .bottom-grid{grid-template-columns:minmax(0,1fr);}
+  .bottom-grid>.card,.chart-cards>*,.stat-cards>*{min-width:0;}
   .profile-grid{grid-template-columns:1fr;}
   .projects-grid{grid-template-columns:1fr 1fr;}
   .menu-btn{display:grid;}
@@ -668,6 +669,20 @@ body.theme-dark .export-btn{border-color:rgba(255,255,255,.14);}
 @media (max-width:480px){.projects-grid{grid-template-columns:1fr;}}
 .project-footer{min-height:60px;flex-wrap:wrap;gap:6px 10px;}
 
+/* ── Móvil: menú con fondo atenuado, chips que no se salen ── */
+.sidebar-backdrop{display:none;}
+@media (max-width:768px){
+  .sidebar.open + .sidebar-backdrop{display:block;position:fixed;inset:0;background:rgba(2,6,23,.55);z-index:99;}
+  .day-filter{padding:12px 14px 8px;gap:6px;}
+  .day-filter .day-chip.week{margin-left:0;}
+}
+
+@media (max-width:768px){
+  .stat-card{padding:14px 12px 12px;gap:8px;}
+  .stat-icon{width:44px;height:44px;margin-top:-24px;}
+  .stat-body{min-width:0;}
+}
+
 /* ── Solo vista previa ── */
 :root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);}
 html{scroll-padding-top:env(safe-area-inset-top,0px);}
@@ -746,6 +761,7 @@ html{scroll-padding-top:env(safe-area-inset-top,0px);}
     </div>
   </div>
 </aside>
+<div class="sidebar-backdrop" id="sidebarBackdrop" aria-hidden="true"></div>
 
 <!-- MAIN -->
 <div class="main">
@@ -4442,6 +4458,14 @@ function showPage(id) {
   setTimeout(reveal, PAGE_FADE_MS);
 }
 
+// En el celular el menú es un panel que se abre sobre la pantalla: se cierra al elegir, al tocar fuera o con Escape.
+function closeSidebar() {
+  const sb = document.getElementById('sidebar');
+  if (sb) sb.classList.remove('open');
+}
+document.addEventListener('click', (e) => { if (e.target && e.target.id === 'sidebarBackdrop') closeSidebar(); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeSidebar(); });
+
 function navigate(id, btn) {
   const homeBtn = document.querySelector('.sidebar-nav .nav-item');
   const wantsAuth = id === 'signin' || id === 'signup';
@@ -4459,6 +4483,7 @@ function navigate(id, btn) {
   if (id === 'inventory') loadInventory();
   if (id === 'reports') loadReports();
   if(btn) btn.classList.add('active');
+  closeSidebar();
   document.getElementById('topbar').style.display = isAuth ? 'none' : 'flex';
   document.getElementById('main-footer').style.display = isAuth ? 'none' : 'flex';
   // Sin sesión iniciada (login / registro) no se pueden cambiar los ajustes.

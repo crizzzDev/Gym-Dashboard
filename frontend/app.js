@@ -2115,6 +2115,14 @@ function showPage(id) {
   setTimeout(reveal, PAGE_FADE_MS);
 }
 
+// En el celular el menú es un panel que se abre sobre la pantalla: se cierra al elegir, al tocar fuera o con Escape.
+function closeSidebar() {
+  const sb = document.getElementById('sidebar');
+  if (sb) sb.classList.remove('open');
+}
+document.addEventListener('click', (e) => { if (e.target && e.target.id === 'sidebarBackdrop') closeSidebar(); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeSidebar(); });
+
 function navigate(id, btn) {
   const homeBtn = document.querySelector('.sidebar-nav .nav-item');
   const wantsAuth = id === 'signin' || id === 'signup';
@@ -2132,6 +2140,7 @@ function navigate(id, btn) {
   if (id === 'inventory') loadInventory();
   if (id === 'reports') loadReports();
   if(btn) btn.classList.add('active');
+  closeSidebar();
   document.getElementById('topbar').style.display = isAuth ? 'none' : 'flex';
   document.getElementById('main-footer').style.display = isAuth ? 'none' : 'flex';
   // Sin sesión iniciada (login / registro) no se pueden cambiar los ajustes.
