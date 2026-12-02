@@ -482,6 +482,39 @@ function attachStackTables() {
   labelStackTables();
 }
 
+// ── Modales accesibles: el foco entra, no se escapa con Tab y vuelve al cerrar ──
+function attachModalFocus() {
+  const FOCUSABLE = 'a[href],button:not([disabled]),input:not([disabled]):not([type=hidden]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])';
+  const opener = new WeakMap();
+  const visible = (el) => !!(el.offsetWidth || el.offsetHeight || el.getClientRects().length);
+  const openModals = () => [...document.querySelectorAll('.modal-backdrop.open')];
+  document.querySelectorAll('.modal-backdrop').forEach(m => {
+    new MutationObserver(() => {
+      if (m.classList.contains('open')) {
+        if (!opener.has(m)) opener.set(m, document.activeElement);
+        if (!m.contains(document.activeElement)) {
+          const first = [...m.querySelectorAll(FOCUSABLE)].find(visible);
+          (first || m.querySelector('.modal-box'))?.focus?.({ preventScroll: true });
+        }
+      } else if (opener.has(m)) {
+        const back = opener.get(m); opener.delete(m);
+        if (back && document.contains(back) && !openModals().length) back.focus?.({ preventScroll: true });
+      }
+    }).observe(m, { attributes: true, attributeFilter: ['class'] });
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Tab') return;
+    const m = openModals().pop();
+    if (!m) return;
+    const items = [...m.querySelectorAll(FOCUSABLE)].filter(visible);
+    if (!items.length) { e.preventDefault(); return; }
+    const first = items[0], last = items[items.length - 1];
+    if (!m.contains(document.activeElement)) { e.preventDefault(); first.focus(); }
+    else if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+  });
+}
+
 function renderActividad() {
   document.getElementById('orders-timeline').innerHTML = actividadData.map(o => `
     <div class="timeline-item">
@@ -2344,6 +2377,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   attachNotes();
   attachDetails();
   attachStackTables();
+  attachModalFocus();
   attachPayments();
   attachSchedule();
   attachSpecialties();

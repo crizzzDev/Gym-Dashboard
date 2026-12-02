@@ -31,8 +31,10 @@ EXTRA_CSS = """
 :root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);}
 html{scroll-padding-top:env(safe-area-inset-top,0px);}
 .sidebar{padding-top:env(safe-area-inset-top,0px);}
-.preview-badge{position:fixed;left:50%;bottom:calc(10px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:50;pointer-events:none;
+.preview-badge{position:fixed;left:50%;bottom:calc(10px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:50;cursor:pointer;
   background:rgba(26,26,46,.88);color:#fff;font:600 11px/1 var(--font);letter-spacing:.3px;padding:7px 12px;border-radius:99px;white-space:nowrap;border:1px solid rgba(255,255,255,.18);}
+.preview-badge b{margin-left:8px;opacity:.7;font-weight:700;}
+@media (max-width:768px){.preview-badge{left:auto;right:10px;transform:none;font-size:10px;padding:6px 10px;opacity:.9;}.preview-badge .pb-long{display:none;}}
 """
 
 html = read(FRONT / "index.html")
@@ -51,7 +53,7 @@ html = replace_once(html, '<script src="app.js"></script>', f"<script>\n{inline_
 html = replace_once(
     html,
     "</body>",
-    '<div class="preview-badge">Vista previa · datos simulados en tu navegador</div>\n</body>',
+    '<div class="preview-badge" role="button" tabindex="0" title="Toca para ocultar" onclick="this.remove()" onkeydown="if(event.key===\'Enter\')this.remove()">Vista previa<span class="pb-long"> · datos simulados en tu navegador</span><b aria-hidden="true">×</b></div>\n</body>',
 )
 
 OUT.write_text(html, encoding="utf-8")
