@@ -157,7 +157,9 @@ pip install -r requirements-dev.txt
 pytest -q
 ```
 
-Cubre el flujo completo: crear al administrador, login, invitaciones, permisos por rol y límite de intentos.
+Cubren el flujo completo (cuentas, invitaciones, permisos por rol, límite de intentos, pagos, clases, turnos, inventario, reportes), el cambio de contraseña, las cabeceras de seguridad y el `DEMO_MODE`. Necesitan Python 3.11.
+
+También se ejecutan solas en **GitHub Actions** en cada subida a `main` (insignia al inicio de este README), así que no hace falta instalar nada para ver si pasan.
 
 ## Despliegue en Render
 
