@@ -1,5 +1,7 @@
 # GymPro — Panel de gestión para gimnasios
 
+[![Pruebas del backend](https://github.com/crizzzDev/Gym-Dashboard/actions/workflows/tests.yml/badge.svg)](https://github.com/crizzzDev/Gym-Dashboard/actions/workflows/tests.yml)
+
 Panel administrativo para un gimnasio: miembros, membresías y pagos, control de acceso, reservas de clases,
 turnos del equipo, inventario, alertas y reportes. **Proyecto de portafolio** con frontend en HTML/CSS/JS vanilla y
 backend en **FastAPI + SQLAlchemy** (SQLite en local, Postgres en producción). Funciona en escritorio y en móvil.

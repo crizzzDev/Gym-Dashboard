@@ -1,0 +1,22 @@
+name: Pruebas del backend
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  pytest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+          cache-dependency-path: backend/requirements-dev.txt
+      - name: Instalar dependencias
+        run: pip install -r backend/requirements-dev.txt
+      - name: Ejecutar pruebas
+        working-directory: backend
+        run: pytest -q
