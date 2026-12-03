@@ -4,6 +4,9 @@ Panel administrativo para un gimnasio: miembros, membresías y pagos, control de
 turnos del equipo, inventario, alertas y reportes. **Proyecto de portafolio** con frontend en HTML/CSS/JS vanilla y
 backend en **FastAPI + SQLAlchemy** (SQLite en local, Postgres en producción). Funciona en escritorio y en móvil.
 
+**▶ Demo en vivo:** https://crizzzdev.github.io/Gym-Dashboard/ (datos simulados en tu navegador, sin backend).
+Entra con `admin@gymanalytics.co` / `gympro123` (administrador) o `Trainer646` / `entrena123` (entrenador).
+
 > Las tarjetas "Ingresos de Hoy" y "Nuevas Inscripciones", las gráficas del Dashboard, la actividad reciente y la
 > bandeja de mensajes son **datos de ejemplo** a propósito, para mostrar cómo se vería el panel con actividad
 > (llevan la etiqueta *Datos de ejemplo*). Todo lo demás sale de la API.
