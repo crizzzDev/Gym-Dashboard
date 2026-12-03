@@ -1399,6 +1399,10 @@ html{scroll-padding-top:env(safe-area-inset-top,0px);}
       <span>Editar perfil</span>
     </button>
     <p class="config-hint">Protegido: te pediremos tus credenciales para continuar.</p>
+    <button type="button" class="btn-edit-profile" id="changePasswordBtn" style="margin-top:10px;">
+      <svg class="lock-icon" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M15 7a4 4 0 11-3.9 4.9L4 19v2h3v-2h2v-2h2l1.6-1.6A4 4 0 0115 7z"/></svg>
+      <span>Cambiar contraseña</span>
+    </button>
   </div>
 </aside>
 
@@ -1444,6 +1448,25 @@ html{scroll-padding-top:env(safe-area-inset-top,0px);}
         <span style="flex:1"></span>
         <button type="button" class="btn-border" id="authCancel">Cancelar</button>
         <button type="submit" class="btn-dark" id="authSubmit">Confirmar</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Modal: cambiar contraseña -->
+<div class="modal-backdrop" id="passwordModal" role="dialog" aria-modal="true" aria-labelledby="passwordModalTitle">
+  <div class="modal-box">
+    <h3 id="passwordModalTitle">Cambiar contraseña</h3>
+    <form id="passwordForm" novalidate>
+      <div class="form-group"><label class="form-label" for="pwCurrent">Contraseña actual</label><input class="form-input" type="password" id="pwCurrent" autocomplete="current-password" maxlength="128"/></div>
+      <div class="form-group"><label class="form-label" for="pwNew">Contraseña nueva</label><input class="form-input" type="password" id="pwNew" autocomplete="new-password" maxlength="128"/></div>
+      <div class="form-group"><label class="form-label" for="pwConfirm">Repite la contraseña nueva</label><input class="form-input" type="password" id="pwConfirm" autocomplete="new-password" maxlength="128"/></div>
+      <p class="modal-hint">Mínimo 8 caracteres. Al cambiarla se cerrarán tus sesiones abiertas en otros dispositivos.</p>
+      <div class="form-feedback" id="passwordFeedback" role="alert"></div>
+      <div class="modal-actions">
+        <span style="flex:1"></span>
+        <button type="button" class="btn-border" id="pwCancel">Cancelar</button>
+        <button type="submit" class="btn-dark" id="pwSubmit">Cambiar</button>
       </div>
     </form>
   </div>
@@ -1979,6 +2002,24 @@ html{scroll-padding-top:env(safe-area-inset-top,0px);}
         inv.accepted_at = new Date().toISOString();
         return startSession(u);
       },
+      updateMe: (name) => {
+        const u = currentAcct();
+        if (!u) return unauthorized();
+        const n = String(name || '').trim();
+        if (!n) return fail('El nombre no puede estar vacío.');
+        u.name = n; saveAcct();
+        return reply(userOut(u));
+      },
+      changePassword: (current, next) => {
+        const u = currentAcct();
+        if (!u) return unauthorized();
+        if (u.password !== current) return fail('La contraseña actual es incorrecta');
+        const problem = pwProblem(next);
+        if (problem) return fail(problem);
+        if (next === current) return fail('La nueva contraseña debe ser distinta de la actual.');
+        u.password = next; saveAcct();
+        return reply({ ok: true });
+      },
       // Reconfirma la contraseña de quien tiene la sesión (403 si es incorrecta, como el servidor).
       verify: (password) => {
         const u = currentAcct();
@@ -2430,6 +2471,8 @@ html{scroll-padding-top:env(safe-area-inset-top,0px);}
     const orig = obj[key];
     obj[key] = (...args) => orig(...args).then((res) => { try { logAudit(action, detail(args, res)); } catch (_) { /* ignorar */ } return res; });
   };
+  audited(window.api.auth, 'updateMe', 'perfil.editar', (a, r) => `Nombre: ${r.name}`);
+  audited(window.api.auth, 'changePassword', 'cuenta.password', () => 'Cambió su contraseña');
   const memName = (id) => (db.members.find((m) => m.id === id) || {}).name || `#${id}`;
   audited(window.api.members, 'create', 'miembro.crear', (a, r) => `${r.name} (${r.plan[0]})`);
   audited(window.api.members, 'update', 'miembro.editar', (a, r) => `${r.name} (${r.plan[0]}, ${r.active ? 'activo' : 'inactivo'})`);
@@ -4583,9 +4626,9 @@ function loadProfile() {
     const saved = JSON.parse(localStorage.getItem(`${PROFILE_KEY}:${currentUser.id}`) || 'null');
     if (saved && typeof saved === 'object') {
       Object.keys(profileDefaults).forEach(k => { if (typeof saved[k] === 'string') profileData[k] = saved[k].slice(0, 160); });
-      if (!profileData.name.trim()) profileData.name = profileDefaults.name;
     }
   } catch (_) { /* sin almacenamiento: valores por defecto */ }
+  profileData.name = currentUser.name; // el nombre vive en la cuenta (servidor), no en este navegador
   applyProfile();
 }
 
@@ -4652,7 +4695,7 @@ function attachProfileEdit() {
     }
   });
 
-  profileForm.addEventListener('submit', (e) => {
+  profileForm.addEventListener('submit', async (e) => {
     e.preventDefault();
     const next = {};
     Object.entries(PROFILE_FIELDS).forEach(([k, id]) => { next[k] = document.getElementById(id).value.trim(); });
@@ -4660,8 +4703,17 @@ function attachProfileEdit() {
     if (next.gymEmail && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(next.gymEmail)) {
       setFeedback(profileFb, 'err', 'El email debe tener formato nombre@dominio.com.'); return;
     }
+    if (next.name !== currentUser.name) {  // el nombre se guarda en el servidor
+      try {
+        const updated = await api.auth.updateMe(next.name);
+        currentUser.name = updated.name;
+        profileDefaults.name = updated.name;
+        next.name = updated.name;
+      } catch (err) { setFeedback(profileFb, 'err', err.message || 'No se pudo guardar el nombre.'); return; }
+    }
     profileData = next;
-    try { localStorage.setItem(`${PROFILE_KEY}:${currentUser.id}`, JSON.stringify(profileData)); } catch (_) { /* ignorar */ }
+    const { name: _n, ...localOnly } = profileData;  // el resto (gimnasio, teléfono…) sigue en este navegador
+    try { localStorage.setItem(`${PROFILE_KEY}:${currentUser.id}`, JSON.stringify(localOnly)); } catch (_) { /* ignorar */ }
     applyProfile();
     closeModal('profileModal');
   });
@@ -4676,6 +4728,47 @@ function attachProfileEdit() {
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') { closeModal('authModal'); closeModal('profileModal'); }
   });
+}
+
+// ── CAMBIAR CONTRASEÑA ─────────────────────────────────────────
+function attachPasswordChange() {
+  const btn = document.getElementById('changePasswordBtn');
+  const form = document.getElementById('passwordForm');
+  if (!btn || !form) return;
+  const fb = document.getElementById('passwordFeedback');
+  const submit = document.getElementById('pwSubmit');
+  btn.addEventListener('click', () => {
+    form.reset();
+    setFeedback(fb, '', '');
+    document.getElementById('configPanel').classList.remove('open');
+    openModal('passwordModal');
+    document.getElementById('pwCurrent').focus();
+  });
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const cur = document.getElementById('pwCurrent').value;
+    const next = document.getElementById('pwNew').value;
+    const again = document.getElementById('pwConfirm').value;
+    if (!cur) { setFeedback(fb, 'err', 'Escribe tu contraseña actual.'); return; }
+    if (next.length < 8) { setFeedback(fb, 'err', 'La contraseña nueva debe tener al menos 8 caracteres.'); return; }
+    if (next !== again) { setFeedback(fb, 'err', 'Las contraseñas nuevas no coinciden.'); return; }
+    if (next === cur) { setFeedback(fb, 'err', 'La nueva contraseña debe ser distinta de la actual.'); return; }
+    setBusy(submit, true, 'Guardando…');
+    try {
+      await api.auth.changePassword(cur, next);
+      form.reset();
+      setFeedback(fb, 'ok', 'Contraseña actualizada.');
+      setTimeout(() => closeModal('passwordModal'), 1200);
+    } catch (err) {
+      setFeedback(fb, 'err', err.message || 'No se pudo cambiar la contraseña.');
+    } finally {
+      setBusy(submit, false);
+    }
+  });
+  document.getElementById('pwCancel').addEventListener('click', () => closeModal('passwordModal'));
+  const m = document.getElementById('passwordModal');
+  m.addEventListener('click', (e) => { if (e.target === m) closeModal('passwordModal'); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeModal('passwordModal'); });
 }
 
 // ── NAVIGATION ────────────────────────────────────────────────
@@ -4831,6 +4924,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   attachSpecialties();
   attachProfile();
   attachProfileEdit();
+  attachPasswordChange();
   // Si el servidor responde 401 en cualquier llamada, la sesión terminó: volver al acceso.
   window.addEventListener('gympro:unauthorized', () => {
     if (currentUser) enterGuest('Tu sesión venció. Inicia sesión de nuevo.');

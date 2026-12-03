@@ -342,6 +342,24 @@
         inv.accepted_at = new Date().toISOString();
         return startSession(u);
       },
+      updateMe: (name) => {
+        const u = currentAcct();
+        if (!u) return unauthorized();
+        const n = String(name || '').trim();
+        if (!n) return fail('El nombre no puede estar vacío.');
+        u.name = n; saveAcct();
+        return reply(userOut(u));
+      },
+      changePassword: (current, next) => {
+        const u = currentAcct();
+        if (!u) return unauthorized();
+        if (u.password !== current) return fail('La contraseña actual es incorrecta');
+        const problem = pwProblem(next);
+        if (problem) return fail(problem);
+        if (next === current) return fail('La nueva contraseña debe ser distinta de la actual.');
+        u.password = next; saveAcct();
+        return reply({ ok: true });
+      },
       // Reconfirma la contraseña de quien tiene la sesión (403 si es incorrecta, como el servidor).
       verify: (password) => {
         const u = currentAcct();
@@ -793,6 +811,8 @@
     const orig = obj[key];
     obj[key] = (...args) => orig(...args).then((res) => { try { logAudit(action, detail(args, res)); } catch (_) { /* ignorar */ } return res; });
   };
+  audited(window.api.auth, 'updateMe', 'perfil.editar', (a, r) => `Nombre: ${r.name}`);
+  audited(window.api.auth, 'changePassword', 'cuenta.password', () => 'Cambió su contraseña');
   const memName = (id) => (db.members.find((m) => m.id === id) || {}).name || `#${id}`;
   audited(window.api.members, 'create', 'miembro.crear', (a, r) => `${r.name} (${r.plan[0]})`);
   audited(window.api.members, 'update', 'miembro.editar', (a, r) => `${r.name} (${r.plan[0]}, ${r.active ? 'activo' : 'inactivo'})`);

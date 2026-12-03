@@ -2,7 +2,7 @@ import os
 from pathlib import Path
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
@@ -49,6 +49,42 @@ if _origins:
         allow_methods=["*"],
         allow_headers=["*"],
     )
+
+# Cabeceras de seguridad en todas las respuestas. La política de contenido (CSP) permite lo que el
+# front usa hoy: sus propios archivos, ApexCharts desde jsDelivr y las fuentes de Google. Se omite en
+# /docs y /redoc, que cargan Swagger/ReDoc desde otro CDN con scripts propios.
+_CSP = "; ".join([
+    "default-src 'self'",
+    "script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net",
+    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+    "font-src 'self' https://fonts.gstatic.com data:",
+    "img-src 'self' data: blob:",
+    "connect-src 'self'",
+    "object-src 'none'",
+    "base-uri 'self'",
+    "form-action 'self'",
+    "frame-ancestors 'none'",
+])
+_NO_CSP_PATHS = ("/docs", "/redoc", "/openapi.json")
+
+
+@app.middleware("http")
+async def security_headers(request: Request, call_next):
+    response = await call_next(request)
+    h = response.headers
+    h.setdefault("X-Content-Type-Options", "nosniff")
+    h.setdefault("X-Frame-Options", "DENY")
+    h.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+    h.setdefault("Permissions-Policy", "camera=(), microphone=(), geolocation=(), payment=()")
+    if not request.url.path.startswith(_NO_CSP_PATHS):
+        h.setdefault("Content-Security-Policy", _CSP)
+    forwarded = request.headers.get("x-forwarded-proto", "").split(",")[0].strip()
+    if request.url.scheme == "https" or forwarded == "https":
+        h.setdefault("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
+    if request.url.path.startswith("/api/"):
+        h.setdefault("Cache-Control", "no-store")  # los datos de la API no se guardan en cachés
+    return response
+
 
 app.include_router(members.router, prefix="/api")
 app.include_router(programs.router, prefix="/api")

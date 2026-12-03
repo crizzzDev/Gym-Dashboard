@@ -111,6 +111,8 @@ window.api = {
     acceptInvite: (data) => _request(`/auth/accept-invite`, _json("POST", data)),
     // Reconfirma la contraseña de quien ya tiene sesión (candado de "Editar perfil").
     verify:       (password) => _request(`/auth/verify`, _json("POST", { password })),
+    updateMe:     (name) => _request(`/auth/me`, _json("PATCH", { name })),
+    changePassword: (current_password, new_password) => _request(`/auth/password`, _json("POST", { current_password, new_password })),
   },
   trainers: {
     list:             ()  => _request(`/trainers`),

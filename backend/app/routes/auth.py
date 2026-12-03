@@ -6,6 +6,7 @@ from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from .. import ratelimit
+from .. import audit
 from ..database import get_db
 from ..deps import SESSION_COOKIE, SESSION_DAYS, get_current_user
 from ..models import ROLE_OWNER, ROLE_TRAINER, Invitation, SessionToken, User
@@ -46,6 +47,15 @@ class AcceptIn(BaseModel):
 
 class VerifyIn(BaseModel):
     password: str = Field(..., min_length=1, max_length=200)
+
+
+class ProfileIn(BaseModel):
+    name: str = Field(..., min_length=1, max_length=120)
+
+
+class PasswordChangeIn(BaseModel):
+    current_password: str = Field(..., min_length=1, max_length=200)
+    new_password: str = Field(..., min_length=1, max_length=200)
 
 
 def _client(request: Request) -> str:
@@ -143,6 +153,46 @@ def logout(request: Request, response: Response, db: Session = Depends(get_db)):
 @router.get("/me")
 def me(user: User = Depends(get_current_user)):
     return _user_out(user)
+
+
+@router.patch("/me")
+def update_me(payload: ProfileIn, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    """Cambia el nombre visible de la cuenta (el correo y el usuario no se editan aquí)."""
+    name = payload.name.strip()
+    if not name:
+        raise HTTPException(status_code=422, detail="El nombre no puede estar vacío.")
+    if name != user.name:
+        old = user.name
+        user.name = name
+        audit.record(db, user, "perfil.editar", f"{old} → {name}")
+        db.commit()
+        db.refresh(user)
+    return _user_out(user)
+
+
+@router.post("/password")
+def change_password(payload: PasswordChangeIn, request: Request, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    """Cambia la contraseña de quien tiene la sesión abierta.
+
+    Pide la contraseña actual (403 si es incorrecta), exige que la nueva cumpla las reglas y sea
+    distinta, y cierra todas las demás sesiones de la cuenta; la actual sigue abierta.
+    """
+    ratelimit.check(f"password:{user.id}", 5, 60)
+    if not verify_password(payload.current_password, user.password_hash):
+        raise HTTPException(status_code=403, detail="La contraseña actual es incorrecta")
+    problem = password_problem(payload.new_password)
+    if problem:
+        raise HTTPException(status_code=422, detail=problem)
+    if payload.new_password == payload.current_password:
+        raise HTTPException(status_code=422, detail="La nueva contraseña debe ser distinta de la actual.")
+    user.password_hash = hash_password(payload.new_password)
+    current = request.cookies.get(SESSION_COOKIE)
+    keep = hash_token(current) if current else ""
+    db.query(SessionToken).filter(SessionToken.user_id == user.id, SessionToken.token_hash != keep).delete()
+    audit.record(db, user, "cuenta.password", "Cambió su contraseña")
+    db.commit()
+    ratelimit.reset(f"password:{user.id}")
+    return {"ok": True}
 
 
 @router.post("/verify")

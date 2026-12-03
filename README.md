@@ -53,6 +53,8 @@ la cuenta del administrador y los entrenadores entran con una invitación (ver m
   intentos de inicio de sesión.
 - **Permisos en el servidor**: dependencias `require_staff` / `require_owner` en cada ruta; la interfaz solo oculta,
   nunca es la barrera.
+- **Cabeceras de seguridad** en todas las respuestas: `Content-Security-Policy` (solo recursos propios, jsDelivr y Google Fonts), `X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`, `Strict-Transport-Security` bajo https y `Cache-Control: no-store` en la API.
+- **Cambio de contraseña** que exige la actual, valida la nueva y cierra las demás sesiones de la cuenta; todo queda en el registro de cambios.
 - **Reglas de negocio en un solo lugar**: precios y estado de membresía en `backend/app/billing.py`; horario efectivo
   (turnos fijos + cambios aprobados) en `backend/app/schedule.py`.
 - **Registro de cambios** (`audit.py`) guardado en la misma transacción que cada operación.

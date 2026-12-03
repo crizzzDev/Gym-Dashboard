@@ -2135,9 +2135,9 @@ function loadProfile() {
     const saved = JSON.parse(localStorage.getItem(`${PROFILE_KEY}:${currentUser.id}`) || 'null');
     if (saved && typeof saved === 'object') {
       Object.keys(profileDefaults).forEach(k => { if (typeof saved[k] === 'string') profileData[k] = saved[k].slice(0, 160); });
-      if (!profileData.name.trim()) profileData.name = profileDefaults.name;
     }
   } catch (_) { /* sin almacenamiento: valores por defecto */ }
+  profileData.name = currentUser.name; // el nombre vive en la cuenta (servidor), no en este navegador
   applyProfile();
 }
 
@@ -2204,7 +2204,7 @@ function attachProfileEdit() {
     }
   });
 
-  profileForm.addEventListener('submit', (e) => {
+  profileForm.addEventListener('submit', async (e) => {
     e.preventDefault();
     const next = {};
     Object.entries(PROFILE_FIELDS).forEach(([k, id]) => { next[k] = document.getElementById(id).value.trim(); });
@@ -2212,8 +2212,17 @@ function attachProfileEdit() {
     if (next.gymEmail && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(next.gymEmail)) {
       setFeedback(profileFb, 'err', 'El email debe tener formato nombre@dominio.com.'); return;
     }
+    if (next.name !== currentUser.name) {  // el nombre se guarda en el servidor
+      try {
+        const updated = await api.auth.updateMe(next.name);
+        currentUser.name = updated.name;
+        profileDefaults.name = updated.name;
+        next.name = updated.name;
+      } catch (err) { setFeedback(profileFb, 'err', err.message || 'No se pudo guardar el nombre.'); return; }
+    }
     profileData = next;
-    try { localStorage.setItem(`${PROFILE_KEY}:${currentUser.id}`, JSON.stringify(profileData)); } catch (_) { /* ignorar */ }
+    const { name: _n, ...localOnly } = profileData;  // el resto (gimnasio, teléfono…) sigue en este navegador
+    try { localStorage.setItem(`${PROFILE_KEY}:${currentUser.id}`, JSON.stringify(localOnly)); } catch (_) { /* ignorar */ }
     applyProfile();
     closeModal('profileModal');
   });
@@ -2228,6 +2237,47 @@ function attachProfileEdit() {
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') { closeModal('authModal'); closeModal('profileModal'); }
   });
+}
+
+// ── CAMBIAR CONTRASEÑA ─────────────────────────────────────────
+function attachPasswordChange() {
+  const btn = document.getElementById('changePasswordBtn');
+  const form = document.getElementById('passwordForm');
+  if (!btn || !form) return;
+  const fb = document.getElementById('passwordFeedback');
+  const submit = document.getElementById('pwSubmit');
+  btn.addEventListener('click', () => {
+    form.reset();
+    setFeedback(fb, '', '');
+    document.getElementById('configPanel').classList.remove('open');
+    openModal('passwordModal');
+    document.getElementById('pwCurrent').focus();
+  });
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const cur = document.getElementById('pwCurrent').value;
+    const next = document.getElementById('pwNew').value;
+    const again = document.getElementById('pwConfirm').value;
+    if (!cur) { setFeedback(fb, 'err', 'Escribe tu contraseña actual.'); return; }
+    if (next.length < 8) { setFeedback(fb, 'err', 'La contraseña nueva debe tener al menos 8 caracteres.'); return; }
+    if (next !== again) { setFeedback(fb, 'err', 'Las contraseñas nuevas no coinciden.'); return; }
+    if (next === cur) { setFeedback(fb, 'err', 'La nueva contraseña debe ser distinta de la actual.'); return; }
+    setBusy(submit, true, 'Guardando…');
+    try {
+      await api.auth.changePassword(cur, next);
+      form.reset();
+      setFeedback(fb, 'ok', 'Contraseña actualizada.');
+      setTimeout(() => closeModal('passwordModal'), 1200);
+    } catch (err) {
+      setFeedback(fb, 'err', err.message || 'No se pudo cambiar la contraseña.');
+    } finally {
+      setBusy(submit, false);
+    }
+  });
+  document.getElementById('pwCancel').addEventListener('click', () => closeModal('passwordModal'));
+  const m = document.getElementById('passwordModal');
+  m.addEventListener('click', (e) => { if (e.target === m) closeModal('passwordModal'); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeModal('passwordModal'); });
 }
 
 // ── NAVIGATION ────────────────────────────────────────────────
@@ -2383,6 +2433,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   attachSpecialties();
   attachProfile();
   attachProfileEdit();
+  attachPasswordChange();
   // Si el servidor responde 401 en cualquier llamada, la sesión terminó: volver al acceso.
   window.addEventListener('gympro:unauthorized', () => {
     if (currentUser) enterGuest('Tu sesión venció. Inicia sesión de nuevo.');
