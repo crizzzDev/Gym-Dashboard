@@ -62,13 +62,14 @@ def test_flow(client):
     listing = client.get("/api/trainers").json()
     assert len(listing["invitations"]) == 1 and "token" not in listing["invitations"][0]
 
+    # Cédula inválida y usuario ya reservado por otra invitación pendiente
+    assert client.post("/api/trainers/invitations", json={"email": "z@gym.co", "cedula": "12"}).status_code == 422
+    assert client.post("/api/trainers/invitations", json={"email": "z@gym.co", "cedula": "646"}).status_code == 409
+
     # Cerrar sesión invalida la cookie
     assert client.post("/api/auth/logout").status_code == 200
     assert client.get("/api/auth/me").status_code == 401
 
-    # Cédula inválida y usuario ya reservado por otra invitación pendiente
-    assert client.post("/api/trainers/invitations", json={"email": "z@gym.co", "cedula": "12"}).status_code == 422
-    assert client.post("/api/trainers/invitations", json={"email": "z@gym.co", "cedula": "646"}).status_code == 409
     # El entrenador acepta la invitación (token inválido y de un solo uso)
     assert client.post("/api/auth/accept-invite", json={**TRAINER, "token": "x" * 20}).status_code == 400
     r = client.post("/api/auth/accept-invite", json={**TRAINER, "token": token})
