@@ -19,4 +19,14 @@ jobs:
         run: pip install -r backend/requirements-dev.txt
       - name: Ejecutar pruebas
         working-directory: backend
-        run: pytest -q
+        run: |
+          set +e
+          pytest -q > ../pytest-out.txt 2>&1
+          code=$?
+          cat ../pytest-out.txt
+          if [ "$code" -ne 0 ]; then
+            # Resume el final de la salida como aviso, visible en la página de la ejecución
+            msg=$(tail -n 40 ../pytest-out.txt | sed ':a;N;$!ba;s/%/%25/g;s/\r/%0D/g;s/\n/%0A/g')
+            echo "::error title=Fallo de pytest::$msg"
+          fi
+          exit $code
