@@ -51,6 +51,9 @@ def test_flow(client):
     assert client.get("/api/members").status_code == 200
     assert client.post("/api/auth/verify", json={"password": "mala"}).status_code == 403
     assert client.post("/api/auth/verify", json={"password": OWNER["password"]}).status_code == 200
+    # Sin DEMO_MODE la base arranca vacía (nada de datos de ejemplo); el administrador crea un programa con presupuesto
+    assert client.get("/api/members").json() == []
+    assert client.post("/api/programs", json={"name": "Yoga Flow", "logo": "YF", "color": "#7c3aed", "budget": "$1.200.000"}).status_code in (200, 201)
 
     # Invitar a un entrenador (el token solo se devuelve una vez)
     r = client.post("/api/trainers/invitations", json={"email": "Trainer@Gym.co", "name": "Entrenador", "cedula": "646"})
@@ -123,7 +126,8 @@ def test_flow(client):
     assert client.put("/api/trainers/schedule", json={"shifts": []}).status_code == 403
     assert client.patch(f"/api/trainers/{team.json()['trainers'][0]['id']}", json={"specialties": ["yoga"]}).status_code == 403
     # El presupuesto de los programas no llega a los entrenadores
-    assert all(p["budget"] is None for p in client.get("/api/programs").json())
+    progs = client.get("/api/programs").json()
+    assert progs and all(p["budget"] is None for p in progs)
     client.post("/api/auth/logout")
 
     # Login con contraseña incorrecta o correo inexistente: mismo mensaje

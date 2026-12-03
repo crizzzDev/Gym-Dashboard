@@ -8,7 +8,7 @@ from fastapi.staticfiles import StaticFiles
 
 from .database import Base, engine, SessionLocal, ensure_columns
 from .routes import alerts, attendance, auth, classes, inventory, notes, reports, shifts, members, payments, programs, stats, trainers
-from .seed import seed_if_empty
+from .seed import seed_demo_if_fresh
 
 
 FRONTEND_DIR = Path(__file__).resolve().parent.parent.parent / "frontend"
@@ -20,7 +20,7 @@ async def lifespan(app: FastAPI):
     ensure_columns()
     db = SessionLocal()
     try:
-        seed_if_empty(db)
+        seed_demo_if_fresh(db)
     finally:
         db.close()
     yield

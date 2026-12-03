@@ -1,9 +1,11 @@
+import os
+
 from sqlalchemy.orm import Session
 
 from datetime import datetime, timedelta
 
 from .billing import add_months, price_for, today_local
-from .models import InventoryItem, Member, Payment, Program
+from .models import InventoryItem, Member, Payment, Program, User
 
 
 SEED_MEMBERS = [
@@ -58,6 +60,22 @@ SEED_INVENTORY = [
 
 # Días que le quedan de membresía a cada miembro de ejemplo (negativo = vencida).
 SEED_DAYS_LEFT = [20, 4, -12, 18, -35, 9, 2, 26, 15, 22, -3, 11, 6, 28, 13, -8, 17, 24, 1, 30]
+
+
+def demo_mode() -> bool:
+    """DEMO_MODE=1 activa los datos de ejemplo (para demos y desarrollo)."""
+    return os.environ.get("DEMO_MODE", "").strip().lower() in ("1", "true", "yes", "si", "sí")
+
+
+def seed_demo_if_fresh(db: Session) -> None:
+    """Siembra los datos de ejemplo solo si DEMO_MODE está activo y la base es nueva.
+
+    "Nueva" = todavía no existe ninguna cuenta. Así, cuando alguien ya usó el sistema y
+    vacía la lista de miembros, un reinicio no vuelve a llenarla con datos de ejemplo.
+    """
+    if not demo_mode() or db.query(User).count() > 0:
+        return
+    seed_if_empty(db)
 
 
 def seed_if_empty(db: Session) -> None:

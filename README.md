@@ -136,6 +136,8 @@ El **primer uso** del sistema crea la cuenta del administrador (la pestaña *Reg
 | `DATABASE_URL` | Base de datos. Con Postgres los datos sobreviven a los redeploys | SQLite local (`backend/gympro.db`) |
 | `ENABLE_DOCS` | Pon `1` para mostrar `/docs` en producción. En local siempre está activo | desactivado con `DATABASE_URL` |
 | `FORWARDED_ALLOW_IPS` | Proxies de confianza para leer `X-Forwarded-*` (IP real y https) | `*` |
+| `DEMO_MODE` | `1` carga datos de ejemplo (miembros, programas, pagos, inventario) en una **base nueva**. No vuelve a sembrar si ya hubo un primer uso | desactivado |
+| `GYM_TZ_OFFSET` | Zona horaria del gimnasio (desfase respecto a UTC) | `-5` |
 | `CORS_ORIGINS` | Orígenes permitidos separados por coma. Solo si sirves el front desde otro dominio | desactivado (mismo origen) |
 
 ## Pruebas del backend
@@ -155,7 +157,7 @@ el archivo `render.yaml` crea el servicio web y una base Postgres y conecta `DAT
 
 ## Persistencia
 
-En local, los datos se guardan en `backend/gympro.db` (SQLite, creado en el primer arranque y excluido de git). En el primer inicio se cargan miembros, programas, pagos, asistencias e inventario de ejemplo (seed). Para resetear la base, eliminá el archivo `gympro.db` y reiniciá.
+En local, los datos se guardan en `backend/gympro.db` (SQLite, creado en el primer arranque y excluido de git). Por defecto la base arranca **vacía** y el primer uso crea la cuenta del administrador. Para ver el panel con miembros, programas, pagos e inventario de ejemplo, arranca con `DEMO_MODE=1` (solo se siembra en una base nueva, sin cuentas: si ya usaste el sistema y vacías la lista, un reinicio no la vuelve a llenar). Para resetear la base, elimina el archivo `gympro.db` y reinicia. Todas las variables están en `.env.example`.
 
 ## Funcionalidades destacadas
 
