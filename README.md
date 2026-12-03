@@ -103,6 +103,8 @@ navegador), para abrirlo con doble clic. Vuelve a ejecutarlo cada vez que edites
 | POST   | `/api/auth/login`         | Inicia sesión (cookie HttpOnly) |
 | POST   | `/api/auth/logout`        | Cierra la sesión |
 | GET    | `/api/auth/me`            | Usuario de la sesión actual |
+| PATCH  | `/api/auth/me`            | Cambia el nombre de la cuenta |
+| POST   | `/api/auth/password`      | Cambia la contraseña (pide la actual; cierra las demás sesiones de la cuenta) |
 | POST   | `/api/auth/verify`        | Reconfirma la contraseña de quien tiene sesión (candado de "Editar perfil") |
 | POST   | `/api/auth/accept-invite` | Un entrenador crea su cuenta con una invitación |
 | GET    | `/api/trainers`           | Entrenadores e invitaciones pendientes (solo administrador) |
